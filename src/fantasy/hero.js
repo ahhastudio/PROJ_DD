@@ -37,6 +37,7 @@ G.Fan = G.Fan || {};
       shop: Fan.newShop(), mail: Fan.newMail(),   // 잡화 상점(shop.js) · 우편함(mail.js)
       vip: Fan.newVip(),                          // VIP · 가짜 결제 소품(vip.js)
       delve: Fan.newDelve(),                      // 심층 탐사(delve.js)
+      puzzle: Fan.newPuzzle(),                    // 전술 시험(puzzle.js)
     };
   };
 
