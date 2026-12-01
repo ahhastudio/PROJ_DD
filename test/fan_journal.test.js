@@ -45,6 +45,16 @@ test('journal_xp_from_tasks', () => {
   assert.equal(Fan.journalLevel(f, MON), 0);
 });
 
+test('journal_xp_locked_before_unlock', () => {
+  const f = Fan.newGame(1, MON);
+  assert.ok(!f.unlocked.journal);
+  assert.equal(Fan.journalXp(f, 500, MON), 0);
+  assert.equal(Fan.journalState(f, MON).xp, 0);
+  f.best = '2-1'; Fan.syncUnlocks(f);
+  assert.ok(f.unlocked.journal);
+  assert.equal(Fan.journalXp(f, 500, MON), 500);
+});
+
 test('journal_claim_free_only', () => {
   const f = mk();
   Fan.journalXp(f, 500, MON);

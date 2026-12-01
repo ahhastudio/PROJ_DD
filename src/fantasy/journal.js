@@ -75,7 +75,9 @@ G.Fan = G.Fan || {};
   Fan.journalLevel = (fan, now = Date.now()) => levelOf(roll(fan, now));
 
   // 임무 점수 더하기(tasks.js의 taskClaim이 부른다). 30레벨(3000점)이 상한
+  //   수첩이 열리기 전(2-1 전)에는 점수를 쌓지 않는다
   Fan.journalXp = (fan, n, now = Date.now()) => {
+    if (!fan.unlocked || !fan.unlocked.journal) return fan.journal && Number.isFinite(fan.journal.xp) ? fan.journal.xp : 0;
     const j = roll(fan, now);
     if (Number.isFinite(n) && n > 0) j.xp = Math.min(LV * Fan.JOURNAL.xpPer, j.xp + Math.floor(n));
     return j.xp;
