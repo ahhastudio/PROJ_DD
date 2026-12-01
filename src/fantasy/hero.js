@@ -29,6 +29,7 @@ G.Fan = G.Fan || {};
       auto: { ult: false, push: true, retryEvery: true },   // push: 이기면 다음으로 · retryEvery: 물러난 뒤 자동 재도전
       unlocked: {}, stats: {},
       spire: Fan.newSpire(),                      // 첨탑 층 기록 + 진영 첨탑 하루 사용량(spire.js)
+      bond: Fan.newBond(),                        // 유대 칸(bond.js)
     };
   };
 
@@ -52,6 +53,7 @@ G.Fan = G.Fan || {};
   Fan.canLevel = (fan, id) => {
     const h = fan.heroes[id];
     if (!h || h.lv >= capOf(h)) return false;
+    if (Fan.isBonded && Fan.isBonded(fan, id)) return false;   // 유대 칸의 영웅은 기준 레벨을 따른다(레벨업 막힘)
     const c = Fan.levelCost(h.lv);
     return fan.cur.gold >= c.gold && fan.cur.xp >= c.xp && fan.cur.dust >= c.dust;
   };
@@ -77,6 +79,7 @@ G.Fan = G.Fan || {};
     const h = fan.heroes[id];
     if (h.copies < need) return false;
     h.copies -= need; h.tier++; h.star = FD.TIERS[h.tier].star;
+    if (Fan.bondSync) Fan.bondSync(fan);   // 각성으로 기준 5명에 들면 유대 칸이 빈다
     return true;
   };
 
@@ -87,11 +90,13 @@ G.Fan = G.Fan || {};
     return need != null && fan.heroes[id].copies >= need;
   };
 
-  // 능력치: 기본 × 레벨 × 단계 (+ 장비 훅)
-  Fan.stats = (fan, id) => {
+  // 실제로 쓰는 레벨: 유대 칸이면 공유 레벨(bond.js), 아니면 실제 레벨
+  Fan.levelOf = Fan.levelOf || ((fan, id) => (fan.heroes[id] ? fan.heroes[id].lv : 0));
+  // 능력치: 기본 × 레벨 × 단계 (+ 장비 훅). statsAt은 레벨을 직접 받는다
+  Fan.statsAt = (fan, id, lv) => {
     const h = fan.heroes[id], d = FD.HERO[id];
     if (!h || !d) return { hp: 0, atk: 0, def: 0, spd: 0, crit: 0 };
-    const m = (1 + K.lvGrow * (h.lv - 1)) * (1 + K.tierGrow * h.tier);
+    const m = (1 + K.lvGrow * (lv - 1)) * (1 + K.tierGrow * h.tier);
     const s = {
       hp: Math.round(d.base.hp * m), atk: Math.round(d.base.atk * m),
       def: Math.round(d.base.def * m), spd: d.base.spd, crit: K.crit,
@@ -102,6 +107,7 @@ G.Fan = G.Fan || {};
     }
     return s;
   };
+  Fan.stats = (fan, id) => Fan.statsAt(fan, id, Fan.levelOf(fan, id));
 
   Fan.power = (fan, id) => {
     if (!fan.heroes[id]) return 0;
@@ -120,7 +126,9 @@ G.Fan = G.Fan || {};
   // 스킬 n(0~3): 해금 레벨에 1, 이후 20레벨마다 +1. 못 열었으면 0
   Fan.skillLevel = (fan, id, n) => {
     const h = fan.heroes[id], u = FD.SKILL_UNLOCK[n];
-    if (!h || u == null || h.lv < u) return 0;
-    return 1 + Math.floor((h.lv - u) / FD.SKILL_LV_STEP);
+    if (!h || u == null) return 0;
+    const lv = Fan.levelOf(fan, id);
+    if (lv < u) return 0;
+    return 1 + Math.floor((lv - u) / FD.SKILL_LV_STEP);
   };
 })();

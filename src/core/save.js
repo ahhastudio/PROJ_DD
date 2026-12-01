@@ -79,6 +79,15 @@ G.Save = G.Save || {};
     if (!isObj(sp) || !isObj(sp.daily) || typeof sp.daily.day !== 'string' || !isObj(sp.daily.used)) return false;
     for (const k of G.Fan.spireKinds()) if (!Number.isInteger(sp[k]) || sp[k] < 0 || sp[k] > cap) return false;
     for (const k in sp.daily.used) if (!Number.isInteger(sp.daily.used[k]) || sp.daily.used[k] < 0) return false;
+    // 유대: 칸마다 {id: 가진 영웅|null, cdUntil}, 같은 영웅 두 칸 금지(옛 저장엔 없다 → 빈 칸)
+    const bd = f.bond;
+    if (!isObj(bd) || !Array.isArray(bd.slots) || bd.slots.length > G.Fan.BOND.slots0 + G.Fan.BOND.moreAt.length) return false;
+    const bids = new Set();
+    for (const s of bd.slots) {
+      if (!isObj(s) || !fin(s.cdUntil) || s.cdUntil < 0) return false;
+      if (s.id != null && (typeof s.id !== 'string' || !f.heroes[s.id] || bids.has(s.id))) return false;
+      if (s.id != null) bids.add(s.id);
+    }
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };

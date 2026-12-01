@@ -39,7 +39,7 @@ function makePlayer(G) {
   // 진형: 주력 수준(팀 최고 레벨)까지 키운다고 보고 전투력 상위 5명. 앞줄은 탱커 · 전사 우선(bestTeam과 같은 규칙)
   const pickTeam = fan => {
     const ids = Object.keys(fan.heroes).filter(id => FD.HERO[id]);
-    const ref = Math.max(1, ...fan.team.filter(Boolean).map(id => fan.heroes[id].lv));
+    const ref = Math.max(1, ...fan.team.filter(Boolean).map(id => Fan.levelOf(fan, id)));
     const top = ids.map(id => [id, projected(fan, id, ref)]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 5).map(x => x[0]);
     const front = top.filter(id => ['tank', 'warrior'].includes(FD.HERO[id].role)).slice(0, 2);
     for (const id of top) if (front.length < 2 && !front.includes(id)) front.push(id);
@@ -173,7 +173,7 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
       day: d, chapter: FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))].ch, stage: fan.stage, best: fan.best,
       power: Fan.teamPower(fan), rec: FD.stagePower(fan.stage),
       heroesAwakened: Object.values(fan.heroes).filter(h => h.tier >= 6).length,
-      maxLv: Math.max(...team.map(id => fan.heroes[id].lv)), tiers: team.map(id => fan.heroes[id].tier).join(''),
+      maxLv: Math.max(...team.map(id => Fan.levelOf(fan, id))), tiers: team.map(id => fan.heroes[id].tier).join(''),
       dia: fan.cur.dia, flyers: fan.cur.flyer, pulls: P.tally.pulls, gold: Object.assign({}, P.tally.gold), xp: Object.assign({}, P.tally.xp), heroes: Object.keys(fan.heroes).length, done: Fan.frontier(fan) == null,
     });
     if (byDay[byDay.length - 1].done) break;

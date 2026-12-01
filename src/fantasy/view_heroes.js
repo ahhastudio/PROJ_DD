@@ -27,7 +27,7 @@ G.FanHeroView = G.FanHeroView || {};
     const ids = Object.keys(fan.heroes).filter(id => (HV.st.fac === 'all' || FD.HERO[id].faction === HV.st.fac) && (HV.st.role === 'all' || FD.HERO[id].role === HV.st.role));
     const key = {
       power: id => -G.Fan.power(fan, id),
-      level: id => -fan.heroes[id].lv * 100 - fan.heroes[id].tier,
+      level: id => -G.Fan.levelOf(fan, id) * 100 - fan.heroes[id].tier,
       rarity: id => -RAR_ORDER[FD.HERO[id].rarity] * 1e7 - G.Fan.power(fan, id),
       faction: id => FD.FACTIONS.indexOf(FD.HERO[id].faction) * 1e7 - G.Fan.power(fan, id),
     }[HV.st.sort];
@@ -39,10 +39,11 @@ G.FanHeroView = G.FanHeroView || {};
     const d = FD.HERO[id], hs = fan.heroes[id];
     const up = G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id);
     const slot = fan.team.indexOf(id);
+    const bd = G.Fan.isBonded(fan, id);   // 유대 칸: 공유 레벨을 보여 주고 표시
     return h('button.fan-hcard' + (opts.on ? '.on' : '') + (opts.dim ? '.dim' : ''), { style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[d.rarity] }, onclick: opts.onclick },
       V.portrait(id, 62),
       h('span.rar', null, G.t('fan.rar.' + d.rarity)),
-      h('span.lv', null, 'Lv' + hs.lv),
+      h('span.lv' + (bd ? '.bd' : ''), bd ? { title: G.t('fan.ui.bonded') } : null, (bd ? '∞ ' : '') + 'Lv' + G.Fan.levelOf(fan, id)),
       hs.star ? h('span.st', null, '★' + hs.star) : hs.tier ? h('span.st', null, '+' + hs.tier) : null,
       slot >= 0 && opts.team !== false ? h('span.tm', null, String(slot + 1)) : null,
       up && opts.up !== false ? h('span.upd', null, V.icon('up')) : null,

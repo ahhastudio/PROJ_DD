@@ -1,0 +1,158 @@
+'use strict';
+// 유대(레벨 공유) (Stage 2 Task 2)
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadAll, P } = require('./helpers');
+const G = loadAll();
+const Fan = G.Fan, FD = G.FD;
+const NOW = new Date(2026, 11, 2, 12).getTime(), DAY = 86400000;
+
+const IDS = FD.HEROES.filter(h => h.rarity === 'ssr').map(h => h.id);
+// 영웅 n명: 앞 다섯은 기준 후보(레벨 지정), 나머지는 1레벨
+const setup = (lvs = [120, 110, 100, 90, 80], extra = 3) => {
+  const f = Fan.newState(1);
+  f.unlocked.bond = true;
+  lvs.forEach((lv, i) => { Fan.addCopy(f, IDS[i]); const h = f.heroes[IDS[i]]; h.tier = 8; h.lv = lv; });
+  for (let i = 0; i < extra; i++) Fan.addCopy(f, IDS[lvs.length + i]);
+  return f;
+};
+const X = i => IDS[5 + i];   // 기준 밖 영웅
+
+test('bond_unlock_and_slots', () => {
+  assert.equal(Fan.UNLOCK.bond, '4-36');
+  const f = setup();
+  assert.equal(Fan.bondSlots(f), 5);
+  f.best = '8-1'; assert.equal(Fan.bondSlots(f), 6);
+  f.best = '20-40'; assert.equal(Fan.bondSlots(f), 9);
+  const g = setup(); g.unlocked.bond = false;
+  assert.equal(Fan.bondSlots(g), 0);
+  assert.equal(Fan.bondPut(g, 0, X(0), NOW), false);
+});
+
+test('bond_level_min_of_top5', () => {
+  const f = setup();
+  assert.deepEqual(P(Fan.bondAnchors(f)).sort(), IDS.slice(0, 5).sort());
+  assert.equal(Fan.bondLevel(f), 80);
+  // 5명이 안 되면 0
+  const g = setup([50, 40, 30], 0);
+  assert.equal(Fan.bondLevel(g), 0);
+  // 같은 레벨이면 전투력 순 · 결정론
+  const h = setup([100, 100, 100, 100, 100], 2);
+  h.heroes[X(0)].lv = 100; h.heroes[X(0)].tier = 9;
+  assert.ok(Fan.bondAnchors(h).includes(X(0)));
+  assert.deepEqual(P(Fan.bondAnchors(h)), P(Fan.bondAnchors(h)));
+});
+
+test('bond_put_sets_level_of', () => {
+  const f = setup();
+  const id = X(0);
+  assert.equal(Fan.levelOf(f, id), 1);
+  f.heroes[id].tier = 8;
+  assert.ok(Fan.bondPut(f, 0, id, NOW));
+  assert.equal(Fan.levelOf(f, id), 80);
+  assert.equal(f.heroes[id].lv, 1);              // 실제 레벨은 그대로
+  // 기준 영웅은 칸에 못 넣는다 · 같은 영웅 두 칸 금지
+  assert.equal(Fan.bondPut(f, 1, IDS[0], NOW), false);
+  assert.equal(Fan.bondPut(f, 1, id, NOW), false);
+  assert.equal(Fan.bondPut(f, 9, X(1), NOW), false);
+  assert.equal(Fan.bondPut(f, 0, X(1), NOW), false);   // 찬 칸
+  // 기준 영웅은 자기 레벨
+  assert.equal(Fan.levelOf(f, IDS[0]), 120);
+});
+
+test('bond_respects_tier_cap', () => {
+  const f = setup([130, 130, 125, 122, 120]);
+  const id = X(0); f.heroes[id].tier = 2;   // 상한 100
+  Fan.bondPut(f, 0, id, NOW);
+  assert.equal(Fan.bondLevel(f), 120);
+  assert.equal(Fan.levelOf(f, id), 100);
+  // 실제 레벨이 더 높으면 실제 레벨
+  const g = setup([30, 30, 30, 30, 30]);
+  g.heroes[X(0)].lv = 25; g.heroes[X(0)].tier = 0;
+  Fan.bondPut(g, 0, X(0), NOW);
+  assert.equal(Fan.levelOf(g, X(0)), 30);
+  g.bond.slots[0].id = null; g.heroes[X(1)].lv = 20;
+  assert.equal(Fan.levelOf(g, X(1)), 20);
+});
+
+test('bond_take_cooldown', () => {
+  const f = setup();
+  Fan.bondPut(f, 0, X(0), NOW);
+  assert.ok(Fan.bondTake(f, 0, NOW));
+  assert.equal(Fan.levelOf(f, X(0)), 1);
+  assert.equal(f.bond.slots[0].cdUntil, NOW + DAY);
+  assert.equal(Fan.bondPut(f, 0, X(1), NOW + DAY - 1), false);
+  assert.ok(Fan.bondPut(f, 1, X(1), NOW));        // 다른 칸은 된다
+  assert.equal(Fan.bondTake(f, 2, NOW), false);    // 빈 칸
+  // 다이아로 건너뛴다
+  f.cur.dia = Fan.BOND.skipDia - 1;
+  assert.equal(Fan.bondSkip(f, 0, NOW), false);
+  f.cur.dia = Fan.BOND.skipDia;
+  assert.ok(Fan.bondSkip(f, 0, NOW));
+  assert.equal(f.cur.dia, 0);
+  assert.equal(Fan.bondSkip(f, 0, NOW), false);    // 쿨타임 없으면 못 건너뜀
+  assert.ok(Fan.bondPut(f, 0, X(0), NOW));
+  // 24시간 지나면 그냥 넣는다
+  Fan.bondTake(f, 2 - 1, NOW);
+  assert.ok(Fan.bondPut(f, 1, X(2), NOW + DAY));
+});
+
+test('bond_promoted_anchor_frees_slot', () => {
+  const f = setup([100, 100, 100, 100, 100], 2);
+  const id = X(0); f.heroes[id].lv = 100; f.heroes[id].tier = 2; f.heroes[id].copies = 50;
+  f.unlocked.awaken = true;
+  assert.ok(!Fan.bondAnchors(f).includes(id));
+  assert.ok(Fan.bondPut(f, 0, id, NOW));
+  // 각성 → 같은 레벨에서 전투력이 기준을 넘는다
+  while (!Fan.bondAnchors(f).includes(id)) assert.ok(Fan.awaken(f, id));
+  assert.equal(f.bond.slots[0].id, null);
+  assert.equal(f.bond.slots[0].cdUntil, 0);
+  assert.ok(Fan.bondPut(f, 0, X(1), NOW));         // 바로 다른 영웅
+});
+
+test('bond_stats_use_shared_level', () => {
+  const f = setup();
+  const id = X(0); f.heroes[id].tier = 8;
+  const p0 = Fan.power(f, id), s0 = Fan.skillLevel(f, id, 2);
+  f.team = [IDS[0], IDS[1], IDS[2], IDS[3], id];
+  const t0 = Fan.teamPower(f);
+  Fan.bondPut(f, 0, id, NOW);
+  assert.ok(Fan.power(f, id) > p0);
+  assert.ok(Fan.teamPower(f) > t0);
+  assert.equal(s0, 0); assert.ok(Fan.skillLevel(f, id, 2) > 0);   // 41레벨 스킬이 열린다
+  // 전투 사양도 공유 레벨
+  const at = Fan.stats(f, id);
+  const ref = Fan.newState(1); Fan.addCopy(ref, id); ref.heroes[id].tier = 8; ref.heroes[id].lv = 80;
+  assert.deepEqual(P(at), P(Fan.stats(ref, id)));
+});
+
+test('bond_blocks_levelup_in_slot', () => {
+  const f = setup();
+  f.cur.gold = f.cur.xp = f.cur.dust = 1e12;
+  const id = X(0);
+  assert.ok(Fan.canLevel(f, id));
+  Fan.bondPut(f, 0, id, NOW);
+  assert.equal(Fan.canLevel(f, id), false);
+  assert.equal(Fan.levelUp(f, id, Fan.NO_MODS), false);
+  assert.equal(f.heroes[id].lv, 1);
+  assert.ok(Fan.levelUp(f, IDS[0], Fan.NO_MODS));   // 기준 영웅은 오른다
+});
+
+test('save_compat_bond', () => {
+  const f = Fan.newGame(1, NOW);
+  assert.ok(f.bond && Array.isArray(f.bond.slots));
+  const old = JSON.parse(JSON.stringify(f)); delete old.bond;
+  const s = G.Save.deserialize(G.Save.serialize({ xiu: G.Xiu.newState(1), tr: G.TR.newState(), fan: old }), NOW);
+  assert.ok(s && Array.isArray(s.fan.bond.slots));
+  const xs = G.Xiu.newState(1); xs.xiuwei = 777;
+  const bad = JSON.parse(JSON.stringify(f)); bad.bond = { slots: [{ id: 'nope', cdUntil: 0 }] };
+  const s2 = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: bad }), NOW);
+  assert.equal(s2.xiu.xiuwei, 777); assert.deepEqual(P(s2.fan.bond.slots), []);
+  const dup = JSON.parse(JSON.stringify(f)); const hid = Object.keys(f.heroes)[0];
+  dup.bond = { slots: [{ id: hid, cdUntil: 0 }, { id: hid, cdUntil: 0 }] };
+  assert.deepEqual(P(G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: dup }), NOW).fan.bond.slots), []);
+  const good = JSON.parse(JSON.stringify(f));
+  good.bond = { slots: [{ id: hid, cdUntil: 0 }, { id: null, cdUntil: NOW + 5 }] };
+  const s3 = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: good }), NOW);
+  assert.deepEqual(P(s3.fan.bond.slots), P(good.bond.slots));
+});

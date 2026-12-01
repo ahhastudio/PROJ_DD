@@ -5,7 +5,7 @@ G.Fan = G.Fan || {};
   const FD = G.FD, Fan = G.Fan;
 
   // 해금: 1단계에서 쓰는 것만 연결. 나머지(4-22 표)는 이름만 둔다(2 · 3단계에서 연결).
-  Fan.UNLOCK = { recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1', spire: '2-12', spireFaction: '10-1' };
+  Fan.UNLOCK = { recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1', spire: '2-12', spireFaction: '10-1', bond: '4-36' };
   Fan.UNLOCK_LATER = ['tower', 'expedition-board', 'guild-hall', 'arena', 'trial-gate', 'relic-forge', 'rift', 'banner-shop', 'party-bonus', 'seasonal-quest'];
 
   // 첫 클리어 보상 — 봇으로 맞춤(2026-12-01). 스테이지 번호에 비례하고 보스는 크게.

@@ -23,6 +23,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
   HD.build = (V, fan, id) => {
     const d = FD.HERO[id], hs = fan.heroes[id], s = G.Fan.stats(fan, id), meta = FD.FACTION_META[d.faction];
     const tier = FD.TIERS[hs.tier], cap = tier.cap, cost = G.Fan.levelCost(hs.lv);
+    const lvNow = G.Fan.levelOf(fan, id), bd = G.Fan.isBonded(fan, id);   // 유대 칸이면 공유 레벨 · 레벨업 막힘
     const back = () => { G.FanHeroView.st.sel = null; V.dirty(); };
     const ids = Object.keys(fan.heroes).sort((a, b) => G.Fan.power(fan, b) - G.Fan.power(fan, a)), at = ids.indexOf(id);
     const go = k => { G.FanHeroView.st.sel = ids[(at + k + ids.length) % ids.length]; V.dirty(); };
@@ -46,9 +47,9 @@ G.FanHeroDetail = G.FanHeroDetail || {};
       h('div.fan-stats4', null, ...['hp', 'atk', 'def', 'spd'].map(k => h('div', null, h('span', null, G.t('fan.ui.st.' + k)), h('b', null, V.fmt(s[k]))))),
       // 레벨
       h('div.fan-card', null,
-        h('div.fan-h', null, 'Lv ' + hs.lv + ' / ' + cap, h('span.grow'), hs.lv >= cap ? h('span.fan-sub', null, G.t('fan.ui.capHit')) : null),
-        h('div.fan-prog', null, h('i', { style: { width: (100 * hs.lv / cap) + '%' } })),
-        hs.lv < cap ? h('div.fan-row', null,
+        h('div.fan-h', null, 'Lv ' + lvNow + ' / ' + cap, h('span.grow'), bd ? h('span.fan-sub', null, G.t('fan.ui.bonded')) : lvNow >= cap ? h('span.fan-sub', null, G.t('fan.ui.capHit')) : null),
+        h('div.fan-prog', null, h('i', { style: { width: (100 * lvNow / cap) + '%' } })),
+        !bd && hs.lv < cap ? h('div.fan-row', null,
           h('div.fan-costs', null, V.cost(fan, 'gold', cost.gold), V.cost(fan, 'xp', cost.xp), cost.dust ? V.cost(fan, 'dust', cost.dust) : null),
           h('button.fan-btn.g', { disabled: !G.Fan.canLevel(fan, id), onclick: () => lvUp(1) }, G.t('fan.ui.levelUp')),
           h('button.fan-btn.b.sm', { disabled: !G.Fan.canLevel(fan, id), onclick: () => lvUp(10) }, '+10')) : null),
