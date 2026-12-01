@@ -83,7 +83,7 @@ G.Save = G.Save || {};
     if (!Number.isInteger(R.revive) || R.revive < 0 || R.revive > 1 || typeof R.revivePick !== 'boolean' || typeof R.done !== 'boolean') return false;
     if (R.fight !== null) {
       const ft = R.fight;
-      if (!isObj(ft) || !Number.isInteger(ft.seed) || !Number.isInteger(ft.r) || !Number.isInteger(ft.c) || ft.r < 0 || ft.r >= n) return false;
+      if (!isObj(ft) || !Number.isInteger(ft.seed) || !Number.isInteger(ft.r) || !Number.isInteger(ft.c) || ft.r < 0 || ft.r >= n || (ft.started !== undefined && typeof ft.started !== 'boolean')) return false;
       const x = R.grid[ft.r][ft.c];
       if (!x || !['fight', 'elite', 'boss'].includes(x.k) || ft.r !== R.r + 1 || Math.abs(ft.c - R.c) > 1) return false;
     }

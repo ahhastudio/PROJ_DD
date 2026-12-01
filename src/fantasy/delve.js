@@ -4,7 +4,7 @@
 //   층 = 줄 × 3칸, 마지막 줄은 가운데 보스 한 칸. 지금 칸에서 다음 줄의 이웃 칸(같은 칸 · 좌우 한 칸)으로만 간다.
 //   고르면 그 줄의 다른 칸과 지나온 줄은 사라진다(gone). 처음 자리는 r = -1, c = 1(첫 줄 세 칸 어디로든).
 //   영웅 hp(비율) · 에너지는 판에 적혀 다음 전투로 이어진다. hp 0 = 쓰러짐(부활 칸 · 물약으로만 돌아온다).
-//   전투 칸은 run.fight = {r, c, seed}만 세우고 전투는 delveBattle이 연다 — 다시 열어도(새로 고침 뒤에도) 같은 시드 · 같은 시작 상태.
+//   전투 칸은 run.fight = {r, c, seed}만 세우고(전투를 처음 열면 started = true → 끝날 때까지 출전 명단 잠금) 전투는 delveBattle이 연다 — 다시 열어도(새로 고침 뒤에도) 같은 시드 · 같은 시작 상태.
 //   이기면 그 칸으로 자리를 옮긴다. 지면 쓰러진 영웅 hp 0 · 남은 적 hp를 칸에 적고 같은 칸에 다시 도전할 수 있다.
 //   고르기(축복 offer · 도우미 helperOffer · 부활 revivePick)는 다음 칸으로 가면 사라진다(건너뛰기).
 //   굴림은 fan.seed + 창 열쇠 + 층 + 칸으로 시드한다(fan.rs는 쓰지 않는다).
@@ -114,7 +114,8 @@ G.Fan = G.Fan || {};
   const isMember = (fan, R, id) => typeof id === 'string' && (isHelper(id) ? R.helpers.some(h => 'h:' + h.id === id) : !!(fan.heroes[id] && FD.HERO[id]));
   const deadList = (fan, R) => Object.keys(R.hp).filter(id => R.hp[id] === 0 && isMember(fan, R, id)).sort();
   const extra = (R, k) => R.boons.reduce((a, id) => a + ((FD.BOON[id] && FD.BOON[id].eff[k]) || 0), 0);
-  const fightLive = fan => { const l = Fan.sideLive(fan); return !!(l && l.mode === 'delve' && !l.bt.result); };
+  // 출전 명단 잠금: 그 칸 전투를 한 번 열었으면(run.fight.started) 끝날 때까지 — 새로 고침 뒤 다시 열어도 같은 명단
+  const locked = R => !!(R.fight && R.fight.started);
 
   // 축복 n개(가진 것 빼고, 희귀도 무게, 겹치지 않게)
   const rollBoons = (fan, R, salt, n) => {
@@ -186,7 +187,7 @@ G.Fan = G.Fan || {};
   // 도우미: 상위 5명(실제 레벨) 중 최저 레벨 · 최저 단계로. 진형에는 delveSetTeam으로 'h:<영웅>'을 넣는다
   Fan.delvePickHelper = (fan, i) => {
     const R = runOf(fan);
-    if (!R || R.done || !R.helperOffer || !Number.isInteger(i) || !R.helperOffer[i] || R.helpers.length >= D.helpersMax) return false;
+    if (!R || R.done || locked(R) || !R.helperOffer || !Number.isInteger(i) || !R.helperOffer[i] || R.helpers.length >= D.helpersMax) return false;
     const id = R.helperOffer[i];
     if (fan.heroes[id] || R.helpers.some(h => h.id === id)) return false;
     const top = top5(fan).map(x => fan.heroes[x[0]]);
@@ -198,7 +199,7 @@ G.Fan = G.Fan || {};
   // 부활 칸에서 쓰러진 영웅 한 명을 고른다
   Fan.delvePickRevive = (fan, id) => {
     const R = runOf(fan);
-    if (!R || R.done || !R.revivePick || !deadList(fan, R).includes(id)) return false;
+    if (!R || R.done || locked(R) || !R.revivePick || !deadList(fan, R).includes(id)) return false;
     R.hp[id] = D.revive.hp;
     R.revivePick = false;
     return true;
@@ -206,7 +207,7 @@ G.Fan = G.Fan || {};
   // 부활 물약(판마다 1)
   Fan.delveRevive = (fan, id) => {
     const R = runOf(fan);
-    if (!R || R.done || !(R.revive > 0) || !deadList(fan, R).includes(id)) return false;
+    if (!R || R.done || locked(R) || !(R.revive > 0) || !deadList(fan, R).includes(id)) return false;
     R.hp[id] = D.revive.hp;
     R.revive--;
     return true;
@@ -232,10 +233,10 @@ G.Fan = G.Fan || {};
     return { heal: FD.DELVE_HEAL, cost };
   };
 
-  // 진형: 5칸, 가진 영웅 또는 판의 도우미('h:<영웅>'), 겹침 · 쓰러진(hp 0) 영웅 금지. 전투 중엔 못 바꾼다
+  // 진형: 5칸, 가진 영웅 또는 판의 도우미('h:<영웅>'), 겹침 · 쓰러진(hp 0) 영웅 금지. 그 칸 전투를 연 뒤엔 끝날 때까지 못 바꾼다
   Fan.delveSetTeam = (fan, team) => {
     const R = runOf(fan);
-    if (!R || R.done || !Array.isArray(team) || team.length !== 5 || fightLive(fan)) return false;
+    if (!R || R.done || !Array.isArray(team) || team.length !== 5 || locked(R)) return false;
     const seen = new Set();
     for (const id of team) {
       if (id == null) continue;
@@ -281,6 +282,7 @@ G.Fan = G.Fan || {};
     for (const s of sp.allies) start.a[s.ref] = { hp: hpOf(R, s.ref), energy: R.en[s.ref] || 0 };
     const bt = G.FB.create(sp.allies, sp.foes, seed, Object.assign({}, sp.opts, { start }));
     bt.delve = { key: R.key, floor: R.floor, r, c, kind: cell.k, foeIdx: idx, nFoes: enemies.length, allyMod, claimed: false };
+    R.fight.started = true;
     return Fan.sideStart(fan, 'delve', bt);
   };
 

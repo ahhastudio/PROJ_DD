@@ -419,3 +419,42 @@ test('save_compat_delve', () => {
   const s3 = G.Save.deserialize(ser(JSON.parse(JSON.stringify(g))), NOW);
   assert.deepEqual(P(s3.fan.delve), P(g.delve));
 });
+
+// 리뷰 1차: 전투가 한 번 열린 칸은 끝날 때까지 진형 · 도우미 · 부활로 출전 명단을 못 바꾼다(새로 고침 뒤에도)
+test('delve_team_locked_after_reload', () => {
+  const f = started();
+  go(f, 0, 'fight');
+  const R = run(f), team0 = R.team.slice(), id = team0.find(Boolean);
+  // 칸에 올라섰지만 전투를 열기 전: 진형을 고를 수 있다
+  const t1 = team0.map(x => (x === id ? null : x));
+  assert.equal(Fan.delveSetTeam(f, t1), true);
+  assert.equal(Fan.delveSetTeam(f, team0), true);
+  const bt1 = Fan.delveBattle(f, NOW);
+  assert.equal(R.fight.started, true);
+  const s = G.Save.deserialize(G.Save.serialize({ xiu: G.Xiu.newState(1), tr: G.TR.newState(), fan: f }), NOW);
+  const f2 = s.fan, R2 = f2.delve.run;
+  assert.equal(Fan.sideLive(f2), null);
+  assert.equal(R2.fight.started, true);
+  assert.equal(Fan.delveSetTeam(f2, t1), false);
+  // 도우미 · 부활도 같은 잠금
+  R2.helperOffer = Object.keys(FD.HERO).filter(h => !f2.heroes[h]).slice(0, 1);
+  assert.equal(Fan.delvePickHelper(f2, 0), false);
+  R2.hp[id] = 0; R2.revivePick = true;
+  assert.equal(Fan.delveRevive(f2, id), false);
+  assert.equal(Fan.delvePickRevive(f2, id), false);
+  delete R2.hp[id]; R2.revivePick = false; R2.helperOffer = null;
+  assert.deepEqual(P(R2.team), P(team0));
+  const bt2 = Fan.delveBattle(f2, NOW);
+  assert.equal(bt2.seed, bt1.seed);
+  assert.deepEqual(P(bt2.allies.map(u => u.ref)), P(bt1.allies.map(u => u.ref)));
+  // 끝나면(여기선 물러나기) 다시 풀린다 — 진 칸 재도전 전에 진형을 바꿀 수 있다
+  Fan.delveFinish(f2, bt2, NOW);
+  assert.equal(R2.fight, null);
+  assert.equal(Fan.delveSetTeam(f2, t1), true);
+  // 깨진 started는 탐사 칸만 기본값
+  go(f2, 0);
+  Fan.delveBattle(f2, NOW);
+  const bad = JSON.parse(JSON.stringify(f2)); bad.delve.run.fight.started = 'yes';
+  const s3 = G.Save.deserialize(G.Save.serialize({ xiu: G.Xiu.newState(1), tr: G.TR.newState(), fan: bad }), NOW);
+  assert.deepEqual(P(s3.fan.delve), P(Fan.newDelve()));
+});
