@@ -101,14 +101,20 @@ G.Fan = G.Fan || {};
   // 실제로 쓰는 레벨: 유대 칸이면 공유 레벨(bond.js), 아니면 실제 레벨
   Fan.levelOf = Fan.levelOf || ((fan, id) => (fan.heroes[id] ? fan.heroes[id].lv : 0));
   // 능력치: 기본 × 레벨 × 단계 (+ 장비 훅). statsAt은 레벨을 직접 받는다
-  Fan.statsAt = (fan, id, lv) => {
-    const h = fan.heroes[id], d = FD.HERO[id];
-    if (!h || !d) return { hp: 0, atk: 0, def: 0, spd: 0, crit: 0 };
-    const m = (1 + K.lvGrow * (lv - 1)) * (1 + K.tierGrow * h.tier);
-    const s = {
+  // 장비 없는 맨 능력치(레벨 · 단계만) — 팬 상태 없이 쓴다(FB.heroSpec: 퍼즐 · 결투 상대 · 탐사 도우미)
+  Fan.baseStats = (id, lv, tier) => {
+    const d = FD.HERO[id];
+    if (!d) return { hp: 0, atk: 0, def: 0, spd: 0, crit: 0 };
+    const m = (1 + K.lvGrow * (lv - 1)) * (1 + K.tierGrow * tier);
+    return {
       hp: Math.round(d.base.hp * m), atk: Math.round(d.base.atk * m),
       def: Math.round(d.base.def * m), spd: d.base.spd, crit: K.crit,
     };
+  };
+  Fan.statsAt = (fan, id, lv) => {
+    const h = fan.heroes[id], d = FD.HERO[id];
+    if (!h || !d) return { hp: 0, atk: 0, def: 0, spd: 0, crit: 0 };
+    const s = Fan.baseStats(id, lv, h.tier);
     if (Fan.gearStats) {
       const g = Fan.gearStats(fan, id) || {};
       for (const k of ['hp', 'atk', 'def', 'spd', 'crit']) s[k] += g[k] || 0;
@@ -133,11 +139,10 @@ G.Fan = G.Fan || {};
   Fan.teamPower = fan => fan.team.reduce((p, id) => p + (id ? Fan.power(fan, id) : 0), 0);
 
   // 스킬 n(0~3): 해금 레벨에 1, 이후 20레벨마다 +1. 못 열었으면 0
-  Fan.skillLevel = (fan, id, n) => {
-    const h = fan.heroes[id], u = FD.SKILL_UNLOCK[n];
-    if (!h || u == null) return 0;
-    const lv = Fan.levelOf(fan, id);
-    if (lv < u) return 0;
+  Fan.skillLevelAt = (lv, n) => {
+    const u = FD.SKILL_UNLOCK[n];
+    if (u == null || lv < u) return 0;
     return 1 + Math.floor((lv - u) / FD.SKILL_LV_STEP);
   };
+  Fan.skillLevel = (fan, id, n) => (fan.heroes[id] ? Fan.skillLevelAt(Fan.levelOf(fan, id), n) : 0);
 })();

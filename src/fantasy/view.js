@@ -46,13 +46,20 @@ G.FanView = G.FanView || {};
     vip: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/><path d="M8 15.5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>',
     clock: '<circle cx="12" cy="12" r="9.5" fill="currentColor" opacity=".25"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5V12l3.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     flag: '<path d="M5 2v20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3h12l-3 4 3 4H6z" fill="currentColor"/>',
+    coin: '<circle cx="12" cy="12" r="9" fill="#b8c4cf" stroke="#4a5560" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#4a5560" stroke-width="1.2"/><path d="M12 8.5v7M9.5 12h5" stroke="#4a5560" stroke-width="1.6" stroke-linecap="round"/>',
+    trophy: '<path d="M7 3h10v3a5 5 0 0 1-10 0z" fill="#e8b04a" stroke="#6a3e10" stroke-width="1.3"/><path d="M8 11l-3 9 3-1.5L9.5 21 12 13M16 11l3 9-3-1.5-1.5 2.5L12 13" fill="#c9762e" stroke="#6a3e10" stroke-width="1.2" stroke-linejoin="round"/><path d="M10 3.5l1-1.5h2l1 1.5" fill="none" stroke="#6a3e10" stroke-width="1.2"/>',
+    medal: '<path d="M7 2h4l2 6H9zM13 2h4l-2 6h-4z" fill="#d84a5a"/><circle cx="12" cy="15" r="6.5" fill="#f2c94c" stroke="#7a5410" stroke-width="1.5"/><path d="M12 11.5l1.1 2.3 2.4.3-1.8 1.6.5 2.4-2.2-1.2-2.2 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#7a5410"/>',
+    treat: '<path d="M5 9a3 3 0 1 1 4-2.5l6 6A3 3 0 1 1 17.5 17a3 3 0 1 1-2.5 3.5l-6-6A3 3 0 1 1 5 9z" fill="#f3e2c0" stroke="#7a5430" stroke-width="1.4" stroke-linejoin="round"/>',
+    ess1: '<path d="M12 2c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="#5fb8e8" stroke="#2a1a3a" stroke-width="1.2"/><path d="M10 12.5a2.5 2.5 0 0 0 2.5 3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>',
+    ess2: '<path d="M12 2c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="#a35ee8" stroke="#2a1a3a" stroke-width="1.2"/><path d="M10 12.5a2.5 2.5 0 0 0 2.5 3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>',
+    ess3: '<path d="M12 2c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="#f39a1c" stroke="#2a1a3a" stroke-width="1.2"/><path d="M10 12.5a2.5 2.5 0 0 0 2.5 3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>',
   };
   V.icon = (name, cls) => {
     const s = h('span.fan-ico' + (cls ? '.' + cls : ''));
     s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SVG[name] || '') + '</svg>';
     return s;
   };
-  V.CUR_ICON = { gold: 'gold', xp: 'xp', dust: 'dust', dia: 'dia', flyer: 'flyer', badge: 'badge', stone: 'stone' };
+  V.CUR_ICON = { gold: 'gold', xp: 'xp', dust: 'dust', dia: 'dia', flyer: 'flyer', badge: 'badge', stone: 'stone', coin: 'coin', trophy: 'trophy', medal: 'medal', treat: 'treat', ess1: 'ess1', ess2: 'ess2', ess3: 'ess3' };
   V.SLOT_ICON = { weapon: 'weapon', head: 'head', chest: 'chest_s', boots: 'boots' };
   V.Q_COLOR = ['#9aa5b1', '#4cbb5e', '#3a8ee6', '#a35ee8', '#f39a1c', '#ff4f6a'];
   V.RAR_COLOR = { r: '#6fa0d0', sr: '#b06be0', ssr: '#ffb020', wanderer: '#2fc6a8' };

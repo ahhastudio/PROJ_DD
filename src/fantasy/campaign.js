@@ -4,9 +4,11 @@ G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
 
-  // 해금: 1단계에서 쓰는 것만 연결. 나머지(4-22 표)는 이름만 둔다(2 · 3단계에서 연결).
-  Fan.UNLOCK = { recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1', spire: '2-12', spireFaction: '10-1', bond: '4-36', quests: '3-12' };
-  Fan.UNLOCK_LATER = ['tower', 'expedition-board', 'guild-hall', 'arena', 'trial-gate', 'relic-forge', 'rift', 'banner-shop', 'party-bonus', 'seasonal-quest'];
+  // 해금(설계서 4-22). 3단계: 원정 수첩 · 심층 탐사 · 결투장 · 부적 · 전술 시험 · 거대 마수 사냥 · 동반수 · 애장 무기(「n장」 = 'n-1')
+  Fan.UNLOCK = {
+    recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1', spire: '2-12', spireFaction: '10-1', bond: '4-36', quests: '3-12',
+    journal: '2-1', delve: '2-4', duel: '2-28', charm: '6-4', puzzle: '6-40', hunt: '8-1', familiar: '8-1', keepsake: '10-1',
+  };
 
   // 첫 클리어 보상 — 봇으로 맞춤(2026-12-01). 스테이지 번호에 비례하고 보스는 크게.
   //   모집 전단(flyer): 스테이지마다 1 · 정예 2 · 보스 20 — 복사본(각성)이 레벨 상한을 푸는 유일한 길이라 깨는 만큼 모집한다.

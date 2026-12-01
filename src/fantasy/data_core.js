@@ -106,7 +106,8 @@ G.FD = G.FD || {};
   // 재화
   //   gold 골드 · xp 영웅 경험치 · dust 각성 가루(레벨 구간 돌파) · dia 다이아
   //   flyer 모집 전단(모집 1회권) · badge 모집 증표(100개 → 영웅 1명 지명) · stone 강화석(장비 별)
-  FD.CURRENCIES = ['gold', 'xp', 'dust', 'dia', 'flyer', 'badge', 'stone'];
+  // 3단계: coin 탐사 주화 · trophy 사냥 전리품 · medal 결투 메달 · treat 동반수 먹이 · ess1~3 애장 정수(+1~10 · +11~20 · +21~30)
+  FD.CURRENCIES = ['gold', 'xp', 'dust', 'dia', 'flyer', 'badge', 'stone', 'coin', 'trophy', 'medal', 'treat', 'ess1', 'ess2', 'ess3'];
 
   // 화면 글자 키(각 데이터 파일이 덧붙인다)
   FD._textKeys = [];
