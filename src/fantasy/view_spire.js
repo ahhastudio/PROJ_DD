@@ -1,15 +1,14 @@
 'use strict';
 // 첨탑 화면: 첨탑 고르기(본 첨탑 · 진영 첨탑 4개) · 층 기둥 · 다음 층 적 미리보기 · 권장 전투력 · 10층 보상 미리보기 · 도전.
-// 도전하면 전투 장면(view_battle.js의 B.scene · B.feed · B.paint · B.ptFrame)을 이 화면의 캔버스에 따로 그린다.
-//   첨탑 전투는 여기서 requestAnimationFrame으로 실제 시간 × 배속만큼 G.FB.step으로 돌린다(화면이 안 보이면 멈춘다).
-//   캠페인 전투는 시계가 따로 계속 돌리고 전투 탭 캔버스에 그린다 — 캔버스 · 연출 상태를 나눠 쓰지 않는다.
+// 도전하면 곁 전투 공용 화면(view_side.js의 G.FanSide.mount)이 이 화면의 캔버스에 따로 그린다
+//   (실제 시간 × 배속만큼 G.FB.step, 화면이 안 보이면 멈춘다). 첨탑은 자기 칸(spire.js)을 쓰고 Side.guard는 거치지 않는다.
 // 이기면 G.Fan.spireWin을 딱 한 번 부른다. 규칙(층 · 보상 · 오늘 한도)은 spire.js가 맡는다.
 G.FanSpireView = G.FanSpireView || {};
 (() => {
-  const SV = G.FanSpireView, h = G.h, FD = G.FD, A = G.FanAdv;
+  const SV = G.FanSpireView, h = G.h, FD = G.FD, A = G.FanAdv, Side = G.FanSide;
   const SKY_CH = 4;   // 첨탑 배경색(장 4의 보랏빛 하늘)
   // 상태: kind = 지금 고른 첨탑, mode = 'tower' | 'fight', bt = 첨탑 전투, result = 끝난 뒤 { win, res }
-  const S = { kind: 'main', mode: 'tower', bt: null, result: null, ended: false, last: 0 };
+  const S = { kind: 'main', mode: 'tower', bt: null, result: null, ended: false };
   SV.S = S;
 
   const fanOf = V => V.world.fan;
@@ -29,6 +28,7 @@ G.FanSpireView = G.FanSpireView || {};
   const close = V => {
     if (S.bt) G.Fan.spireClose(fanOf(V));
     Object.assign(S, { mode: 'tower', bt: null, result: null, ended: false });
+    if (S.side) S.side.stop();
   };
 
   // ── 도전 ──
@@ -43,9 +43,8 @@ G.FanSpireView = G.FanSpireView || {};
       return;
     }
     bt.opts.autoUlt = !!(fan.auto.ult && fan.unlocked.autoUlt);   // 캠페인과 같은 자동 궁극기 설정
-    Object.assign(S, { mode: 'fight', bt, result: null, ended: false, last: performance.now() });
-    S.scene = G.FanBattleView.scene();
-    G.Sfx && G.Sfx.play('minor');
+    Object.assign(S, { mode: 'fight', bt, result: null, ended: false });
+    S.side.run(bt, { onEnd: () => onEnd(V) });
     V.dirty();
   };
   // 전투가 끝났을 때 한 번
@@ -61,38 +60,13 @@ G.FanSpireView = G.FanSpireView || {};
     V.dirty();
   };
 
-  const visible = V => {
-    const w = V.world, win = w.wm.wins.fantasy;
-    if (V.tab !== 'adv' || A.page !== 'spire' || document.hidden || !win || !win.open || win.min) return false;
-    return !G.WM.isMobile() || G.WM.top(w.wm) === 'fantasy';
-  };
-
   // ── DOM ──
   SV.mount = (V, host) => {
     S.head = h('div');
-    S.cv = h('canvas.fan-cv');
-    S.over = h('div.fan-spover');
-    S.endEl = h('div.fan-end', { hidden: true });
-    S.sceneEl = h('div.fan-scene.fan-spscene', null, S.cv, S.over, S.endEl);
-    S.pt = h('div.fan-ptbar');
+    S.side = Side.mount(V, { visible: () => Side.visible(V, 'spire'), sky: SKY_CH });
+    S.over = S.side.over; S.sceneEl = S.side.sceneEl; S.pt = S.side.pt;
     S.body = h('div.fan-scroll.fan-spbody');
     host.append(S.head, S.sceneEl, S.pt, S.body);
-    const loop = now => {
-      if (S.mode === 'fight' && S.bt && visible(V)) {
-        const dt = Math.min(0.25, Math.max(0, (now - S.last) / 1000));
-        if (!S.bt.result) {
-          const fan = fanOf(V), wall = Date.now();
-          const evs = G.FB.step(S.bt, dt * G.Fan.speedMul(fan), G.Clock.fanMods(V.world, wall));
-          if (evs.length) G.FanBattleView.feed(S.scene, S.bt, evs, Math.min(200, dt * 1000));
-        }
-        if (S.bt.result && !S.ended) onEnd(V);
-        G.FanBattleView.paint(S.scene, S.cv, S.bt, SKY_CH, now);
-        G.FanBattleView.ptFrame(V, S.scene, S.pt, S.bt, () => (S.bt && !S.bt.result ? S.bt : null));
-      }
-      S.last = now;
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
   };
 
   SV.render = (V, w, host) => {
@@ -109,17 +83,11 @@ G.FanSpireView = G.FanSpireView || {};
         h('div.sn', null, h('b', null, G.t('fan.sp.floorN', { n: fl })), kindName(S.kind), fl % 10 === 0 ? h('span.tag.boss', null, G.t('fan.ui.boss')) : null),
         h('button.fan-tog.on', { onclick: () => { fan.auto.speed = G.Fan.nextSpeed(fan); V.dirty(); } }, '×' + G.Fan.speedMul(fan)),
       ]);
-      const endKey = r ? (r.win ? 'win' : 'lose') + JSON.stringify(r.res && r.res.rewards) + G.lang : '';
-      if (S.endKey !== endKey) {
-        S.endKey = endKey;
-        S.endEl.hidden = !r;
-        S.endEl.className = 'fan-end' + (r ? ' ' + (r.win ? 'won' : 'lose') : '');
-        S.endEl.replaceChildren(...(r ? [h('div.big', null, G.t(r.win ? 'fan.ui.win' : 'fan.ui.lose')), r.res ? rewardRow(V, r.res.rewards, 'rw') : null].filter(Boolean) : []));
-      }
+      if (r) S.side.showEnd(r.win, r.res ? rewardRow(V, r.res.rewards, 'rw') : null, JSON.stringify(r.res && r.res.rewards));
+      else S.side.hideEnd();
       V.rebuild(S.body, JSON.stringify([G.lang, S.kind, fl, !!r, r && r.win, G.Fan.spireNext(fan, S.kind), G.Fan.spireLeft(fan, S.kind, now)]), () => fightBody(V, fan, now), 'fight');
       return;
     }
-    S.endKey = null;
     const next = G.Fan.spireNext(fan, S.kind);
     const sig = JSON.stringify([G.lang, S.kind, kinds, fan.spire, G.Fan.spireTeamPower(fan, S.kind), G.Fan.spireLeft(fan, S.kind, now), next, fan.unlocked.spireFaction, V.partsTick]);
     V.rebuild(S.body, sig, () => tower(V, fan, kinds, now), 'tower');
@@ -131,16 +99,7 @@ G.FanSpireView = G.FanSpireView || {};
   const rewardRow = (V, r, cls) => h('div.' + (cls || 'fan-sprw'), null, ...Object.keys(REW_ICON).filter(k => r[k] > 0)
     .map(k => h('span.fan-cost', { title: G.t(k === 'gear' ? 'fan.ui.gearDrop' : 'fan.cur.' + k) }, V.icon(REW_ICON[k]), '+' + V.fmt(r[k]))));
 
-  // 적 그림 한 칸(보스는 크게 그려지니 칸에 맞춰 줄인다)
-  const monCv = (mon, size) => {
-    const c = h('canvas.fan-mon', { width: size * 2, height: size * 2, style: { width: size + 'px', height: size + 'px' } });
-    const src = G.FanArt.monster(mon, 'idle', 0, size * 2);
-    if (src) {
-      const k = Math.min(size * 2 / src.width, size * 2 / src.height);
-      c.getContext('2d').drawImage(src, (size * 2 - src.width * k) / 2, size * 2 - src.height * k, src.width * k, src.height * k);
-    }
-    return c;
-  };
+  const monCv = Side.monCv;
 
   // ── 층 화면 ──
   const tower = (V, fan, kinds, now) => {

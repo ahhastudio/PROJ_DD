@@ -53,6 +53,15 @@ G.FanView = G.FanView || {};
     ess1: '<path d="M12 2c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="#5fb8e8" stroke="#2a1a3a" stroke-width="1.2"/><path d="M10 12.5a2.5 2.5 0 0 0 2.5 3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>',
     ess2: '<path d="M12 2c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="#a35ee8" stroke="#2a1a3a" stroke-width="1.2"/><path d="M10 12.5a2.5 2.5 0 0 0 2.5 3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>',
     ess3: '<path d="M12 2c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z" fill="#f39a1c" stroke="#2a1a3a" stroke-width="1.2"/><path d="M10 12.5a2.5 2.5 0 0 0 2.5 3.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".8"/>',
+    // 3단계 모드 카드 · 탐사 칸(currentColor로 카드 색을 따른다)
+    delve: '<path d="M3 21V11a9 9 0 0 1 18 0v10z" fill="currentColor" opacity=".3"/><path d="M3 21V11a9 9 0 0 1 18 0v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 21v-3h3v-3h3v-3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    duel: '<path d="M4 3l9 9M3 4l1-1 2 .5L14.5 12 12 14.5 3.5 6zM20 3l-9 9M21 4l-1-1-2 .5L9.5 12 12 14.5 20.5 6z" fill="currentColor" opacity=".35"/><path d="M4 3l10 10M20 3L10 13M7 15l-3 3M17 15l3 3M6 13l5 5M18 13l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+    puzzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4v-4a2 2 0 1 0 0-4z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    hunt: '<path d="M5 20c1-6 1-11 4-16M10 20c.5-6 1.5-10 5-15M15 20c0-5 1.5-8 5-12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    skull: '<path d="M12 3a8 8 0 0 0-8 8c0 2.6 1.3 4.3 3 5.3V20h10v-3.7c1.7-1 3-2.7 3-5.3a8 8 0 0 0-8-8z" fill="currentColor"/><circle cx="9" cy="11.5" r="2" fill="#fff"/><circle cx="15" cy="11.5" r="2" fill="#fff"/><path d="M10 17v3M14 17v3" stroke="#fff" stroke-width="1.4"/>',
+    drop: '<path d="M12 3c3.5 4.5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8.5 7.5 12 3z" fill="currentColor"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+    revive: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/><path d="M12 9v7M8.5 12.5h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+    potion: '<path d="M9 3h6M10 3v5l-5 8a3.5 3.5 0 0 0 3 5h8a3.5 3.5 0 0 0 3-5l-5-8V3" fill="#ff7a9a" stroke="#7a1f3a" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 15h10" stroke="#7a1f3a" stroke-width="1.2"/><circle cx="10.5" cy="17.5" r="1.2" fill="#fff"/>',
   };
   V.icon = (name, cls) => {
     const s = h('span.fan-ico' + (cls ? '.' + cls : ''));

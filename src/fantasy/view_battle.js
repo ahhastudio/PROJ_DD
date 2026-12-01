@@ -143,13 +143,18 @@ G.FanBattleView = G.FanBattleView || {};
       const pose = !u.alive ? 'dead' : (now >= a.hit && hitK > 0.3) ? 'hit' : (now >= a.atk && atkK > 0) ? 'attack' : 'idle';
       g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, size * 0.28, size * 0.07, 0, 0, 7); g.fill();
       let img = null, sc = 1;
-      if (u.side === 'a') img = G.FanArt.hero(u.ref, pose, pose === 'attack' ? 1 - atkK : t + u.i * 0.37, size * 1.25);
+      // 영웅 모양: 아군 + 결투장의 적 영웅(왼쪽을 보게 뒤집는다)
+      const heroish = u.side === 'a' || (!FD.MONSTERS[u.ref] && !FD.BOSSES[u.ref] && !!FD.HERO[u.ref]);
+      if (heroish) img = G.FanArt.hero(u.ref, pose, pose === 'attack' ? 1 - atkK : t + u.i * 0.37, size * 1.25);
       else { img = G.FanArt.monster(u.ref, pose, t + u.i * 0.29, Math.round(size * 1.1)); sc = 1; }
       if (img) {
-        const iw = img.width * sc, ih = img.height * sc;
-        g.drawImage(img, x - iw / 2 + lunge + shake, y - ih * (u.side === 'a' ? 0.88 : 0.95), iw, ih);
+        const iw = img.width * sc, ih = img.height * sc, top = y - ih * (heroish ? 0.88 : 0.95);
+        if (heroish && u.side !== 'a') {
+          g.save(); g.translate(x + lunge + shake, 0); g.scale(-1, 1);
+          g.drawImage(img, -iw / 2, top, iw, ih); g.restore();
+        } else g.drawImage(img, x - iw / 2 + lunge + shake, top, iw, ih);
       }
-      if (u.alive) bars(g, u, x, y - (u.side === 'a' ? size * 0.98 : (img ? img.height * 0.95 : size)) - 4 * dpr, size, dpr);
+      if (u.alive) bars(g, u, x, y - (heroish ? size * 0.98 : (img ? img.height * 0.95 : size)) - 4 * dpr, size, dpr);
     }
     // 효과: 베기 · 사라짐 · 스킬 이름
     S.fx = S.fx.filter(f => now - f.at < 600);
@@ -211,7 +216,7 @@ G.FanBattleView = G.FanBattleView || {};
     const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(20,10,40,.85)'); gr.addColorStop(0.5, col); gr.addColorStop(1, 'rgba(20,10,40,.85)');
     g.fillStyle = gr; g.beginPath(); g.moveTo(0, y + 12 * dpr); g.lineTo(W, y); g.lineTo(W, y + band - 12 * dpr); g.lineTo(0, y + band); g.fill();
     g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(0, y + band - 2 * dpr, W, 2 * dpr);
-    const img = c.side === 'a' ? G.FanArt.portrait(c.ref, Math.round(band * 1.1)) : G.FanArt.monster(c.ref, 'attack', 0, Math.round(band * 1.1));
+    const img = c.side === 'a' || (FD.HERO[c.ref] && !FD.MONSTERS[c.ref] && !FD.BOSSES[c.ref]) ? G.FanArt.portrait(c.ref, Math.round(band * 1.1)) : G.FanArt.monster(c.ref, 'attack', 0, Math.round(band * 1.1));
     const ix = c.side === 'a' ? W * 0.06 : W * 0.94 - band * 1.1;
     if (img) g.drawImage(img, ix, y - band * 0.08, band * 1.1, band * 1.1);
     text(g, c.name, c.side === 'a' ? W * 0.62 : W * 0.38, y + band * 0.62, Math.round(22 * dpr), '#fff', 1);

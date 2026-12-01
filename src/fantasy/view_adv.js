@@ -1,6 +1,6 @@
 'use strict';
-// 모험 탭: 입구 카드(첨탑 · 진영 첨탑 · 의뢰 게시판 · 유대 · 임무 · 출석 · 상점 · 우편 · VIP)와 그 화면들.
-// 화면은 A.register(id, mod)로 등록한다 — mod = { mount(V, host) 한 번, render(V, w, host) 매번, enter?(V, arg), dot?(fan, now) }.
+// 모험 탭: 입구 카드(첨탑 · 진영 첨탑 · 심층 탐사 · 결투장 · 전술 시험 · 거대 마수 사냥 · 의뢰 게시판 · 유대 · 임무 · 출석 · 상점 · 우편 · VIP)와 그 화면들.
+// 화면은 A.register(id, mod)로 등록한다 — mod = { mount(V, host) 한 번, render(V, w, host) 매번, enter?(V, arg), leave?(V), beforeLeave?(V, proceed), dot?(fan, now), info?(fan, now) }.
 // 화면이 아직 등록되지 않은 카드는 「곧 열려요」 알림만 띄운다(Task 8이 상점 · 임무 · 우편 · 출석 · VIP 화면을 등록한다).
 G.FanAdv = G.FanAdv || {};
 (() => {
@@ -24,6 +24,11 @@ G.FanAdv = G.FanAdv || {};
     { id: 'spireFaction', icon: 'spire', color: '#2fa38a', unlock: 'spireFaction', screen: 'spire', arg: 'faction',
       dot: (fan, now) => FD.BASE_FACTIONS.some(k => G.Fan.spireReady(fan, k, now)),
       info: (fan, now) => G.t('fan.adv.leftAll', { n: FD.BASE_FACTIONS.reduce((a, k) => a + G.Fan.spireLeft(fan, k, now), 0) }) },
+    // 3단계 모드: 빨간 점 · 한 줄 설명은 화면 mod.dot · mod.info(view_delve · view_duel · view_puzzle · view_hunt)
+    { id: 'delve', icon: 'delve', color: '#8a5a2e', unlock: 'delve' },
+    { id: 'duel', icon: 'duel', color: '#d2483c', unlock: 'duel' },
+    { id: 'puzzle', icon: 'puzzle', color: '#3fa6b8', unlock: 'puzzle' },
+    { id: 'hunt', icon: 'hunt', color: '#6b8a2e', unlock: 'hunt' },
     { id: 'quests', icon: 'board', color: '#e07a2e', unlock: 'quests',
       dot: (fan, now) => G.Fan.questClaimable(fan, now) > 0,
       info: (fan, now) => {
@@ -75,8 +80,10 @@ G.FanAdv = G.FanAdv || {};
     if (m.enter) m.enter(V, A.arg);
     V.goto('adv');
   };
-  A.back = V => {
+  // 화면 mod.beforeLeave?(V, proceed) → false면 멈춘다(확인 창을 띄운 뒤 proceed()로 다시 부른다)
+  A.back = (V, force) => {
     const m = A.screens[A.page];
+    if (!force && m && m.beforeLeave && m.beforeLeave(V, () => A.back(V, true)) === false) return;
     if (m && m.leave) m.leave(V);
     const from = A.from;
     A.page = null; A.arg = null; A.from = null;
@@ -115,7 +122,8 @@ G.FanAdv = G.FanAdv || {};
     const d = A.dots(fan, now);
     const rows = A.CARDS.map(c => {
       const open = isOpen(fan, c), has = !!screenOf(c);
-      return { c, open, has, dot: d[c.id], info: open && c.info ? c.info(fan, now) : null };
+      const infoFn = c.info || (has && screenOf(c).info) || null;
+      return { c, open, has, dot: d[c.id], info: open && infoFn ? infoFn(fan, now) : null };
     });
     const sig = JSON.stringify([G.lang, rows.map(r => [r.open, r.has, r.dot, r.info])]);
     V.rebuild(A.list, sig, () => [
