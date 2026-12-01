@@ -91,6 +91,12 @@ test('rush_costs', () => {
   for (let i = 0; i < 4; i++) { const r = Fan.rush(f, t); assert.ok(r.ok); costs.push(r.cost); }
   assert.deepEqual(costs, [0, 50, 80, 100]);
   assert.equal(f.cur.dia, 1000 - 230);
+  // 하루 1 무료 + 3 유료가 끝: 5번째는 실패, 다이아 그대로, rushCost는 null
+  const gold = f.cur.gold, fifth = Fan.rush(f, t);
+  assert.equal(fifth.ok, false); assert.equal(fifth.exhausted, true);
+  assert.equal(Fan.rushCost(f, t), null);
+  assert.equal(f.cur.dia, 1000 - 230); assert.equal(f.cur.gold, gold);
+  assert.equal(Fan.rushCost(f, t + 24 * 3600 * 1000), 0);   // 다음 날 다시 무료
   assert.ok(f.cur.gold > 0);
   const poor = Fan.newState(1); poor.best = '3-36'; poor.unlocked.rush = true; poor.cur.dia = 0;
   Fan.rush(poor, t);

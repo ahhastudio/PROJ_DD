@@ -646,6 +646,7 @@
     "fan.ui.rush": "Rush Supply",
     "fan.ui.rushD": "Get {h} hours of supplies right now. Used {n} today",
     "fan.ui.rushed": "Rush supply arrived!",
+    "fan.ui.rushDone": "Done for today",
     "fan.ui.free": "FREE",
     "fan.ui.noDia": "Not enough diamonds",
     "fan.ui.nothing": "Nothing gathered yet",

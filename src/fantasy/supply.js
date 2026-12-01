@@ -51,12 +51,13 @@ G.Fan = G.Fan || {};
     return p;
   };
 
-  // 긴급 보급: 보급 2시간치를 바로 받는다. 하루 무료 1회, 이후 50 · 80 · 100 다이아
-  Fan.rushCost = (fan, now) => { if (now != null) Fan.rollDay(fan, now); const c = Fan.RUSH.costs, n = fan.daily.rush || 0; return c[Math.min(n, c.length - 1)]; };
+  // 긴급 보급: 보급 2시간치를 바로 받는다. 하루 무료 1회 + 유료 3회(50 · 80 · 100 다이아)가 끝. 다 쓰면 rushCost는 null
+  Fan.rushCost = (fan, now) => { if (now != null) Fan.rollDay(fan, now); const c = Fan.RUSH.costs, n = fan.daily.rush || 0; return n < c.length ? c[n] : null; };
   Fan.rush = (fan, now, mods = Fan.NO_MODS) => {
     Fan.rollDay(fan, now);
     if (!fan.unlocked.rush) return { ok: false, cost: 0, locked: true };
     const cost = Fan.rushCost(fan, now);
+    if (cost == null) return { ok: false, cost: null, exhausted: true };
     if (fan.cur.dia < cost) return { ok: false, cost };
     fan.cur.dia -= cost;
     fan.daily.rush = (fan.daily.rush || 0) + 1;

@@ -9,11 +9,12 @@ const { loadAll } = require(path.join(__dirname, '..', 'test', 'helpers'));
 const HOUR = 3600 * 1000;
 // 접속 시각(현지 시) — 하루 횟수별
 const SESSION_HOURS = { 1: [20], 2: [9, 21], 3: [8, 13, 21], 4: [8, 13, 19, 23] };
-const DIA_RESERVE = 300;
-const APEX = 8;            // 각성 사다리의 정점(초월) 단계   // 다이아 모집은 이만큼 남기고 10회분(3000)이 넘을 때만
+const DIA_RESERVE = 300;   // 다이아 모집은 이만큼 남기고 10회분(3000)이 넘을 때만
+const APEX = 8;            // 각성 사다리의 정점(초월) 단계
 
 function makePlayer(G) {
   const Fan = G.Fan, FD = G.FD, GR = FD.GEAR;
+  const tally = { pulls: 0 };   // 봇 쪽 기록(게임 상태 fan.stats에는 넣지 않는다)
   const isSsr = id => ['ssr', 'wanderer'].includes(FD.HERO[id].rarity);
 
   // 지금 장수로 갈 수 있는 가장 높은 단계(각성은 공짜라 장수만 본다)
@@ -53,7 +54,7 @@ function makePlayer(G) {
       const pick = pool.sort((a, b) => own(b) - own(a) || (a < b ? -1 : 1)).slice(0, Fan.RECRUIT.focusMax);
       if (!fan.focus[f] || fan.focus[f].join() !== pick.join()) Fan.setFocus(fan, f, pick);
     }
-    const pull = n => { const r = Fan.recruit(fan, n, rng); if (r.ok) fan.stats.botPulls = (fan.stats.botPulls || 0) + n; return r.ok; };
+    const pull = n => { const r = Fan.recruit(fan, n, rng); if (r.ok) tally.pulls += n; return r.ok; };
     while (fan.cur.flyer >= 10) pull(10);
     while (fan.cur.flyer > 0) pull(1);
     while (fan.cur.dia >= DIA_RESERVE + Fan.recruitCost(fan, 10).dia && pull(10));
@@ -118,7 +119,7 @@ function makePlayer(G) {
     fan.team = pickTeam(fan);
     Fan.restart(fan);
   };
-  return { manage, pickTeam, reachTier };
+  return { manage, pickTeam, reachTier, tally };
 }
 
 // days일 동안 하루 sessionsPerDay번 접속. trainer: 트레이너 봇은 아직 없다(트레이너는 뒤로 미룸) → true면 에러
@@ -163,7 +164,7 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
       power: Fan.teamPower(fan), rec: FD.stagePower(fan.stage),
       heroesAwakened: Object.values(fan.heroes).filter(h => h.tier >= 6).length,
       maxLv: Math.max(...team.map(id => fan.heroes[id].lv)), tiers: team.map(id => fan.heroes[id].tier).join(''),
-      dia: fan.cur.dia, flyers: fan.cur.flyer, pulls: fan.stats.botPulls || 0, heroes: Object.keys(fan.heroes).length, done: !!(fan.stats.stopped && !Fan.nextStage(fan.best)),
+      dia: fan.cur.dia, flyers: fan.cur.flyer, pulls: P.tally.pulls, heroes: Object.keys(fan.heroes).length, done: !!(fan.stats.stopped && !Fan.nextStage(fan.best)),
     });
     if (byDay[byDay.length - 1].done) break;
   }

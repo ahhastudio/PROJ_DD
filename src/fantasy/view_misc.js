@@ -52,7 +52,7 @@ G.FanMisc = G.FanMisc || {};
     const cost = G.Fan.rushCost(fan, now);
     return h('div.fan-rush', null,
       h('div', null, h('b', null, G.t('fan.ui.rush')), h('div.fan-sub', null, G.t('fan.ui.rushD', { h: G.Fan.RUSH.hours, n: fan.daily.rush || 0 }))),
-      h('button.fan-btn.b', { disabled: fan.cur.dia < cost, onclick: () => {
+      cost == null ? h('button.fan-btn.b', { disabled: true }, G.t('fan.ui.rushDone')) : h('button.fan-btn.b', { disabled: fan.cur.dia < cost, onclick: () => {
         const r = G.Fan.rush(fan, Date.now());
         if (!r.ok) { V.toast(G.t('fan.ui.noDia')); return; }
         G.Sfx && G.Sfx.play('coin');

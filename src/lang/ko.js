@@ -645,6 +645,7 @@
     "fan.ui.rush": "긴급 보급",
     "fan.ui.rushD": "보급 {h}시간치를 바로 받아요. 오늘 {n}회 사용",
     "fan.ui.rushed": "긴급 보급 도착!",
+    "fan.ui.rushDone": "오늘은 끝",
     "fan.ui.free": "무료",
     "fan.ui.noDia": "다이아가 모자라요",
     "fan.ui.nothing": "아직 쌓인 게 없어요",
