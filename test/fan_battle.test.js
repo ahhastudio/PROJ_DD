@@ -236,3 +236,110 @@ test('every fx runs without throwing', () => {
     assert.doesNotThrow(() => run(bt, FLAGS('ultInstant'), 5), fx);
   }
 });
+
+// ── 효과 부품 동작(리뷰 1회차) ──
+const kit = s => FD.parseKit(s)[0];
+const quiet = (over = {}) => U(Object.assign({ stats: { hp: 1e6, atk: 0 } }, over));
+
+test('fx_control: 기절 · 빙결은 행동을 멈추고 빙결은 에너지도 막는다 · 침묵은 궁극기를 막는다', () => {
+  const bt = FB.create([U({ stats: { hp: 1e6, atk: 50 } })], [U({ stats: { hp: 1e6, atk: 50 } })], 1, { autoUlt: true });
+  FB.addSt(bt, bt.foes[0], bt.allies[0], 'stun', 0, 5);
+  const ev = FB.step(bt, 3, NO);
+  assert.ok(!ev.some(e => e.t === 'hit' && e.src === 'a0'), '기절 중 공격 없음');
+  assert.ok(ev.some(e => e.t === 'hit' && e.src === 'f0'));
+  // 빙결: 맞아도 에너지가 차지 않는다
+  const b2 = FB.create([U({ stats: { hp: 1e6, atk: 50 } })], [U({ stats: { hp: 1e6, atk: 50 } })], 1, {});
+  FB.addSt(b2, b2.foes[0], b2.allies[0], 'freeze', 0, 5);
+  const e2 = FB.step(b2, 3, NO);
+  assert.ok(!e2.some(e => e.t === 'hit' && e.src === 'a0'));
+  assert.ok(e2.some(e => e.t === 'hit' && e.dst === 'a0'));
+  assert.equal(b2.allies[0].energy, 0);
+  FB.step(b2, 3, NO);
+  assert.ok(b2.allies[0].energy > 0, '풀리면 다시 찬다');
+  // 침묵: 에너지가 가득이어도 궁극기를 못 쓴다
+  const b3 = FB.create([U({ skills: [ULT] })], [quiet()], 1, { autoUlt: true });
+  FB.addSt(b3, b3.foes[0], b3.allies[0], 'silence', 0, 5);
+  b3.allies[0].energy = 1000;
+  assert.equal(FB.useUlt(b3, 0), false);
+  assert.ok(!FB.step(b3, 2, NO).some(e => e.t === 'ult'));
+  assert.ok(FB.step(b3, 4, NO).some(e => e.t === 'ult' && e.src === 'a0'), '침묵이 풀리면 쓴다');
+});
+
+test('fx_target: 도발은 공격을 끌어오고 끌어오기는 뒷줄을 앞줄로 만든다', () => {
+  const allies = [quiet({ pos: 0 }), quiet({ pos: 3 })];
+  const bt = FB.create(allies, [U({ stats: { hp: 1e6 } })], 1, {});
+  FB.addSt(bt, bt.allies[1], bt.allies[1], 'taunt', 0, 50);
+  const hits = run(bt, NO, 5).filter(e => e.t === 'hit' && e.src === 'f0');
+  assert.ok(hits.length > 2 && hits.every(h => h.dst === 'a1'));
+  // 끌어오기
+  const b2 = FB.create([U({ stats: { hp: 1e6 } })], [quiet({ pos: 3 }), quiet({ pos: 2 })], 1, {});
+  assert.equal(FB.pick(b2, b2.allies[0], 'row_f').length, 2, '앞줄이 비면 전부');
+  const c = FB.create([U()], [quiet({ pos: 0 }), quiet({ pos: 3 })], 1, {});
+  assert.deepEqual(FB.pick(c, c.allies[0], 'row_f').map(u => u.key), ['f0']);
+  FB.FX.pull(c, c.allies[0], [c.foes[1]], { fx: 'pull', tgt: 'back', dur: 2 });
+  assert.deepEqual(FB.pick(c, c.allies[0], 'row_f').map(u => u.key).sort(), ['f0', 'f1']);
+  assert.ok(FB._has(c.foes[1], 'stun'));
+});
+
+test('fx_status: 정화는 해로운 것만, 해제는 이로운 것 n개 · 처형 기준 · low는 한 번', () => {
+  const bt = FB.create([U()], [quiet()], 1, {});
+  const a = bt.allies[0], f = bt.foes[0];
+  for (const fx of ['burn', 'stun', 'atk_down']) FB.addSt(bt, f, a, fx, 0.1, 5);
+  for (const fx of ['atk_up', 'shield', 'dodge']) FB.addSt(bt, a, a, fx, 0.1, 5);
+  FB.FX.cleanse(bt, a, [a], { fx: 'cleanse', tgt: 'self' });
+  assert.deepEqual(a.st.map(s => s.fx).sort(), ['atk_up', 'dodge', 'shield']);
+  FB.FX.dispel(bt, f, [a], { fx: 'dispel', tgt: 'front', n: 2 });
+  assert.deepEqual(a.st.map(s => s.fx), ['atk_up']);
+  // 처형: 체력 비율이 p 이하일 때만
+  f.hp = f.maxHp * 0.5;
+  bt.ev = [];
+  FB.FX.execute(bt, a, [f], { fx: 'execute', tgt: 'weak', v: 1, p: 0.3 });
+  assert.equal(bt.ev.filter(e => e.t === 'hit').length, 0);
+  f.hp = f.maxHp * 0.2;
+  FB.FX.execute(bt, a, [f], { fx: 'execute', tgt: 'weak', v: 1, p: 0.3 });
+  assert.equal(bt.ev.filter(e => e.t === 'hit').length, 1);
+  // low: 50% 아래에서 딱 한 번
+  const b3 = FB.create([U({ stats: { hp: 1e6, atk: 100 } })], [quiet({ stats: { hp: 10000, atk: 0 }, skills: [Object.assign(kit('!low atk_up@self*0.1/99'), { kind: 'passive' })] })], 1, {});
+  run(b3, NO, 80);
+  assert.ok(b3.foes[0].hp < 3000, '50% 아래를 한참 지났다');
+  assert.equal(b3.foes[0].st.filter(s => s.fx === 'atk_up').length, 1);
+});
+
+test('invuln_blocks_dot: 무적(경감 100%)은 지속 피해도 막는다', () => {
+  const bt = FB.create([U({ stats: { atk: 1000 } })], [quiet({ pattern: 'invuln' })], 1, {});
+  const a = bt.allies[0], f = bt.foes[0];
+  FB.FX.burn(bt, a, [f], { fx: 'burn', tgt: 'front', v: 0.5, dur: 5 });
+  FB.addSt(bt, f, f, 'guard', 1, 3);
+  a.atkCd = 1e9;   // 일반 공격은 멈춰 둔다
+  const ev = FB.step(bt, 2.5, NO);
+  assert.ok(!ev.some(e => e.t === 'hit' && e.dst === 'f0'), '무적 중 화상 0');
+  assert.equal(f.hp, f.maxHp);
+  const e2 = FB.step(bt, 2, NO);
+  assert.ok(e2.some(e => e.t === 'hit' && e.dst === 'f0' && e.fx === 'burn' && e.dmg > 0), '풀리면 다시 탄다');
+});
+
+test('decoy: 다 막으면 진짜 대상은 맞지도 · 에너지도 · 피격 발동도 없고, 광역은 미끼가 막지 않는다', () => {
+  const hurt = Object.assign(kit('!hurt energy_up@self*300'), { kind: 'passive' });
+  const bt = FB.create([quiet({ skills: [hurt] })], [U({ stats: { atk: 100 } })], 1, {});
+  bt.foes[0].atkCd = 1e9;
+  FB.FX.decoy(bt, bt.allies[0], [bt.allies[0]], { fx: 'decoy', tgt: 'self', v: 1e6, dur: 50 });
+  bt.decoy.a.hp = 1e6;   // quiet의 공격력이 0이라 미끼 체력을 직접 넉넉히
+  bt.ev = [];
+  FB.FX.dmg(bt, bt.foes[0], [bt.allies[0]], { fx: 'dmg', tgt: 'front', v: 1 });
+  assert.ok(bt.ev.some(e => e.t === 'decoy_hit' && e.abs > 0));
+  assert.ok(!bt.ev.some(e => e.t === 'hit'), '진짜 대상 hit 없음');
+  assert.equal(bt.allies[0].energy, 0, '에너지도 · hurt 발동도 없음');
+  assert.equal(bt.allies[0].rec.taken, 0);
+  // 광역(foes)은 적이 하나 남아도 미끼를 지나친다
+  bt.ev = [];
+  FB.FX.dmg(bt, bt.foes[0], [bt.allies[0]], { fx: 'dmg', tgt: 'foes', v: 1 });
+  assert.ok(!bt.ev.some(e => e.t === 'decoy_hit'));
+  assert.ok(bt.ev.some(e => e.t === 'hit' && e.dst === 'a0' && e.dmg > 0));
+  // 미끼가 일부만 막으면 나머지만 진짜 대상에게
+  bt.decoy.a.hp = 10;
+  bt.ev = [];
+  FB.FX.dmg(bt, bt.foes[0], [bt.allies[0]], { fx: 'dmg', tgt: 'front', v: 1 });
+  const h = bt.ev.find(e => e.t === 'hit');
+  assert.ok(h && h.dmg > 0 && !h.abs);
+  assert.equal(bt.decoy.a.hp, 0);
+});

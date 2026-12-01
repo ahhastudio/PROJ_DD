@@ -4,8 +4,10 @@
 (() => {
   const FB = G.FB, FD = G.FD;
   const atk = u => FB._eff(u, 'atk');
+  // 한 명을 노리는 부품인가(대상 수가 아니라 고르기 종류로 정한다 → 미끼 판정)
+  const one = p => FB.SINGLE.has(p.tgt);
   const st = fx => (bt, src, tg, p) => { for (const t of tg) FB.addSt(bt, src, t, fx, p.v, p.dur); };
-  const hit = (o = {}) => (bt, src, tg, p) => { for (const t of tg) FB.strike(bt, src, t, p.v == null ? 1 : p.v, Object.assign({ single: tg.length === 1 }, o)); };
+  const hit = (o = {}) => (bt, src, tg, p) => { for (const t of tg) FB.strike(bt, src, t, p.v == null ? 1 : p.v, Object.assign({ single: one(p) }, o)); };
   const dot = fx => (bt, src, tg, p) => { for (const t of tg) FB.addSt(bt, src, t, fx, atk(src) * (p.v || 0), p.dur); };
 
   // 같은 줄 옆 칸
@@ -16,26 +18,26 @@
     pierce: hit({ pierce: 0.5 }),
     true_dmg: hit({ pierce: 1 }),
     multi_hit: (bt, src, tg, p) => {
-      for (const t of tg) for (let k = 0; k < (p.n || 2) && t.alive; k++) FB.strike(bt, src, t, p.v == null ? 1 : p.v, { single: tg.length === 1 });
+      for (const t of tg) for (let k = 0; k < (p.n || 2) && t.alive; k++) FB.strike(bt, src, t, p.v == null ? 1 : p.v, { single: one(p) });
     },
     splash: (bt, src, tg, p) => {
       for (const t of tg) {
         const side = FB._enemiesOf(bt, src).filter(x => x !== t && sameRow(x, t) && Math.abs(x.pos - t.pos) === 1);
-        FB.strike(bt, src, t, p.v, { single: true });
+        FB.strike(bt, src, t, p.v, { single: one(p) });
         for (const x of side) FB.strike(bt, src, x, p.v);
       }
     },
     chain: (bt, src, tg, p) => {
       let cur = tg[0], v = p.v == null ? 1 : p.v;
       for (let k = 0; k < (p.n || 3) && cur; k++) {
-        FB.strike(bt, src, cur, v, { single: true });
+        FB.strike(bt, src, cur, v, { single: k === 0 ? one(p) : true });
         v *= FB.K.CHAIN_DECAY;
         const next = FB._enemiesOf(bt, src).filter(x => x !== cur);
         cur = next.length ? bt.rng.pick(next) : null;
       }
     },
     execute: (bt, src, tg, p) => {
-      for (const t of tg) if (t.hp / t.maxHp <= (p.p == null ? 0.3 : p.p)) FB.strike(bt, src, t, p.v == null ? 1 : p.v, { single: true });
+      for (const t of tg) if (t.hp / t.maxHp <= (p.p == null ? 0.3 : p.p)) FB.strike(bt, src, t, p.v == null ? 1 : p.v, { single: one(p) });
     },
     burn: dot('burn'),
     poison: dot('poison'),
@@ -66,7 +68,7 @@
     energy_drain: (bt, src, tg, p) => { for (const t of tg) t.energy = Math.max(0, t.energy - (p.v || 0)); },
     heal_block: st('heal_block'),
     knockback: (bt, src, tg, p) => {
-      for (const t of tg) { FB.strike(bt, src, t, p.v == null ? 1 : p.v, { single: tg.length === 1 }); FB.addSt(bt, src, t, 'stun', 0, p.dur); }
+      for (const t of tg) { FB.strike(bt, src, t, p.v == null ? 1 : p.v, { single: one(p) }); FB.addSt(bt, src, t, 'stun', 0, p.dur); }
     },
     dispel: (bt, src, tg, p) => {   // 최근 것부터 n개
       for (const t of tg) {

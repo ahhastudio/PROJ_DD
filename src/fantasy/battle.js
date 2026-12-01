@@ -72,7 +72,7 @@ G.FB = G.FB || {};
   Object.assign(FB, { _emit: emit, _sum: sum, _has: has, _eff: eff, _isFront: isFront, _enemiesOf: enemiesOf });
 
   // 대상 고르기 → 배열. 도발한 적이 있으면 한 명을 노리는 고르기는 그쪽으로 간다.
-  const SINGLE = new Set(['front', 'back', 'rand', 'weak', 'strong']);
+  const SINGLE = FB.SINGLE = new Set(['front', 'back', 'rand', 'weak', 'strong']);
   FB.pick = (bt, u, tgt) => {
     const E = enemiesOf(bt, u), A = friendsOf(bt, u);
     if (SINGLE.has(tgt)) {
@@ -129,9 +129,17 @@ G.FB = G.FB || {};
   // 정해진 양의 피해를 넣는다(미끼 · 보호막 → 체력). o = {crit, fx, single, dot, noReflect}
   FB.applyDmg = (bt, src, dst, d, o = {}) => {
     if (!dst.alive || d <= 0) return 0;
-    let abs = 0;
+    // 무적(경감 100%) 같은 경감은 지속 피해에도 먹는다(일반 피해는 strike에서 이미 반영)
+    if (o.dot) { d = Math.round(d * Math.max(0, 1 - sum(dst, 'guard'))); if (d <= 0) return 0; }
+    // 미끼는 한 명을 노리는 공격만 대신 맞는다. 다 막으면 진짜 대상에게는 아무 일도 없다.
     const decoy = bt.decoy[dst.side];
-    if (o.single && decoy && decoy.hp > 0) { const a = Math.min(decoy.hp, d); decoy.hp -= a; abs += a; d -= a; }
+    if (o.single && decoy && decoy.hp > 0) {
+      const a = Math.min(decoy.hp, d);
+      decoy.hp -= a; d -= a;
+      emit(bt, { t: 'decoy_hit', src: src.key, side: dst.side, abs: a, left: decoy.hp });
+      if (d <= 0) return 0;
+    }
+    let abs = 0;
     for (const s of dst.st) {
       if (d <= 0) break;
       if (s.fx === 'shield' && s.v > 0) { const a = Math.min(s.v, d); s.v -= a; abs += a; d -= a; }
