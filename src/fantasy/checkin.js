@@ -28,7 +28,7 @@ G.Fan = G.Fan || {};
   // can: 오늘 받을 수 있나 · day: 다음(오늘) 받을 칸 1~30 · newbie: 다음 신규 보너스 번호 1~7(끝났으면 null)
   Fan.checkinState = (fan, now = Date.now()) => {
     const c = ensure(fan), N = Fan.CHECKIN;
-    const can = c.day !== Fan.dayKey(now);
+    const can = Fan.dayKey(now) > c.day;   // 시계가 뒤로 가도 다시 받지 못한다
     const next = can ? c.n : c.n - 1;   // 오늘 받았으면 오늘 받은 칸을 보여 준다
     const day = (Math.max(0, next) % N.cal.length) + 1;
     const nb = can ? c.newbie : c.newbie - 1;
@@ -37,7 +37,7 @@ G.Fan = G.Fan || {};
 
   Fan.checkinClaim = (fan, now = Date.now()) => {
     const c = ensure(fan), N = Fan.CHECKIN, k = Fan.dayKey(now);
-    if (c.day === k) return null;
+    if (!(k > c.day)) return null;
     const day = (c.n % N.cal.length) + 1, reward = Object.assign({}, N.cal[day - 1]);
     let newbie = null;
     if (c.newbie < N.newbie.length) { newbie = Object.assign({}, N.newbie[c.newbie]); c.newbie++; }

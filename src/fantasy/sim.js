@@ -101,7 +101,7 @@ G.Fan = G.Fan || {};
       if (Fan.count) Fan.count(fan, 'win', 1, now);
       const next = Fan.nextStage(stage);
       if (si > bi) {
-        const c = Fan.clearStage(fan, stage);
+        const c = Fan.clearStage(fan, stage, now);
         events.push({ type: 'fanClear', stage, rewards: c.rewards });
         for (const key of c.unlocks) events.push({ type: 'fanUnlock', key, stage });
         if (!next) fan.stats.stopped = true;   // 마지막 스테이지 뒤엔 멈춤(엔딩)

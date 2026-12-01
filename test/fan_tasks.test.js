@@ -250,3 +250,29 @@ test('save_compat_tasks', () => {
   const s3 = G.Save.deserialize(ser(JSON.parse(JSON.stringify(good))), NOW);
   for (const k of ['tasks', 'total', 'achDone', 'checkin']) assert.deepEqual(P(s3.fan[k]), P(good[k]), k);
 });
+
+test('roll_forward_only', () => {
+  const f = Fan.newGame(1, NOW);
+  Fan.count(f, 'win', 10, at(3, 9));
+  assert.ok(Fan.taskClaim(f, 'd_win', at(3, 9)));
+  assert.ok(Fan.taskChest(f, 'd', 20, at(3, 9)));
+  // 앞선 시각(어제 · 지난주)으로 불러도 비우지 않는다
+  Fan.count(f, 'win', 1, at(2, 23));
+  assert.equal(f.tasks.day, Fan.dayKey(at(3, 9)));
+  assert.ok(task(f, 'd_win', at(1, 12)).claimed);
+  assert.equal(Fan.taskChest(f, 'd', 20, at(2, 12)), null);
+  assert.equal(Fan.taskClaim(f, 'd_win', at(2, 12)), null);
+  assert.equal(f.tasks.week, '2026-11-30');
+  assert.equal(task(f, 'w_win', new Date(2026, 10, 25).getTime()).have, 11);
+  // 출석도 시계가 뒤로 가면 다시 못 받는다
+  assert.ok(Fan.checkinClaim(f, at(3, 9)));
+  assert.equal(Fan.checkinClaim(f, at(2, 9)), null);
+  assert.equal(Fan.checkinState(f, at(2, 9)).can, false);
+});
+
+test('first_clear_counts_with_sim_now', () => {
+  const f = Fan.newGame(1, NOW);
+  Fan.clearStage(f, '1-1', at(9, 10));
+  assert.equal(f.tasks.day, Fan.dayKey(at(9, 10)));
+  assert.equal(f.total.clear, 1);
+});

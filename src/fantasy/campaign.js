@@ -28,13 +28,14 @@ G.Fan = G.Fan || {};
   };
 
   // 처음 깰 때만 보상 · 해금. 이미 깬 곳이면 rewards는 null
-  Fan.clearStage = (fan, id) => {
+  // now: 집계(Fan.count)에 쓰는 시각(틱은 넘겨 준다, 빼면 지금 시각)
+  Fan.clearStage = (fan, id, now) => {
     const i = FD.stageIndex(id);
     if (i < 0 || i <= FD.stageIndex(fan.best)) return { rewards: null, unlocks: [] };
     const rewards = Fan.clearReward(id);
     for (const k in rewards) fan.cur[k] += rewards[k];
     fan.best = id;
-    if (Fan.count) Fan.count(fan, 'clear');
+    if (Fan.count) Fan.count(fan, 'clear', 1, now);
     const unlocks = [];
     for (const k in Fan.UNLOCK) {
       if (!fan.unlocked[k] && FD.stageIndex(Fan.UNLOCK[k]) <= i) { fan.unlocked[k] = true; unlocks.push(k); }

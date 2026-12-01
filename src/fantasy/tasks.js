@@ -54,7 +54,8 @@ G.Fan = G.Fan || {};
     if (!fan.total || typeof fan.total !== 'object') fan.total = {};
     return fan.tasks;
   };
-  // 날 · 주가 바뀌었으면 그 칸(카운터 · 받은 임무 · 상자)을 비운다
+  // 날 · 주가 앞으로 바뀌었으면 그 칸(카운터 · 받은 임무 · 상자)을 비운다. 열쇠(YYYY-MM-DD)는 글자 비교로 앞뒤를 가린다 →
+  // 시계가 뒤로 가거나 따라잡기 중 앞선 시각 호출이 섞여도 비우지 않는다(상자를 두 번 열지 못하게)
   const roll = (fan, now) => {
     const t = ensure(fan), dk = Fan.dayKey(now), wk = Fan.weekKey(now);
     const clear = w => {
@@ -62,8 +63,8 @@ G.Fan = G.Fan || {};
       for (const k in t.claimed) if (k.startsWith(w + '_')) delete t.claimed[k];
       for (const k in t.chest) if (k.startsWith(w + '_')) delete t.chest[k];
     };
-    if (t.day !== dk) { t.day = dk; clear('d'); }
-    if (t.week !== wk) { t.week = wk; clear('w'); }
+    if (dk > t.day) { t.day = dk; clear('d'); }
+    if (wk > t.week) { t.week = wk; clear('w'); }
     return t;
   };
   Fan.taskRoll = (fan, now = Date.now()) => roll(fan, now);
