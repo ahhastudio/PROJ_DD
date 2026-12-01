@@ -73,7 +73,7 @@ G.FD = G.FD || {};
   // 등급: r 6 · sr 10 · ssr 32 · wanderer 12. maxTier = 오를 수 있는 마지막 각성 단계(TIERS 인덱스).
   FD.RARITIES = ['r', 'sr', 'ssr', 'wanderer'];
   FD.RARITY = {
-    r:        { mul: 0.80, maxTier: 1 },   // 2번째 단계(견습+)까지
+    r:        { mul: 0.80, maxTier: 3 },   // 숙련+(120)까지
     sr:       { mul: 0.90, maxTier: 5 },   // 노련+(160)까지
     ssr:      { mul: 1.00, maxTier: 13 },
     wanderer: { mul: 1.08, maxTier: 13 },  // 장수 규칙은 같고 얻기가 더 어렵다

@@ -99,7 +99,8 @@ test('awaken ladder: 9 steps + 5 stars, caps and cumulative copies', () => {
   assert.equal(sum(14), 18, 'copies to star 5');
   assert.deepStrictEqual(P(T.slice(9).map(t => t.star)), [1, 2, 3, 4, 5]);
   assert.deepStrictEqual(P(T.slice(0, 9).map(t => t.star)), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.equal(FD.RARITY.r.maxTier, 1, 'R caps at the 2nd step');
+  assert.equal(FD.RARITY.r.maxTier, 3, 'R caps at adept_p (index 3, max level 120)');
+  assert.equal(FD.TIERS[FD.RARITY.r.maxTier].cap, 120);
   assert.equal(FD.RARITY.ssr.maxTier, 13);
   assert.equal(FD.RARITY.wanderer.maxTier, 13);
   for (const t of T) for (const bad of ['elite', 'legend', 'mythic', 'ascend']) assert.ok(!t.id.includes(bad), t.id);
