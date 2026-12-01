@@ -18,51 +18,60 @@ G.FanBattleView = G.FanBattleView || {};
   };
 
   // ── 상태 ──
-  const S = { bt: null, anim: {}, pops: [], fx: [], cut: null, end: null, flash: 0, lastStats: 0 };
+  // 장면 상태(연출 큐)는 장면마다 따로: 캠페인 전투 탭(S)과 첨탑 화면(view_spire.js)이 각자 만들어 쓴다.
+  B.scene = () => ({ bt: null, anim: {}, pops: [], fx: [], cut: null, flash: 0 });
+  const S = Object.assign(B.scene(), { end: null, lastStats: 0 });
   B.S = S;
 
   const unitOf = (bt, key) => bt.units.find(u => u.key === key);
 
-  // 시계 훅: 이 조각에서 생긴 전투 사건 → 연출 큐(조각 250ms 안에 흩뿌린다)
-  const onBattle = (bt, evs) => {
-    const V = G.FanView;
-    if (!V.root || V.world.wm.wins.fantasy.min) return;
-    if (S.bt !== bt) resetFor(bt);
-    const now = performance.now(), n = evs.length, spread = 230;
+  // 전투 사건 → 연출 큐(spread ms 안에 흩뿌린다). 장면 상태 Sc에 쌓는다
+  B.feed = (Sc, bt, evs, spread = 230) => {
+    const V = G.FanView, S = Sc;
+    if (S.bt !== bt) resetFor(S, bt);
+    const now = performance.now(), n = evs.length;
     evs.forEach((e, i) => {
       const at = now + (n > 1 ? (i / n) * spread : 0);
       if (e.t === 'hit') {
         const s = unitOf(bt, e.src), d = unitOf(bt, e.dst);
-        if (s && s !== d && !e.fx) anim(s).atk = at;
+        if (s && s !== d && !e.fx) anim(S, s).atk = at;
         if (d) {
-          anim(d).hit = at;
+          anim(S, d).hit = at;
           const dot = { burn: '#ff8a3a', poison: '#9be15d', bleed: '#ff5a6e', reflect: '#c9b6ff' }[e.fx];
-          pop(d, at, e.dmg ? V.fmt(e.dmg) + (e.crit ? '!' : '') : '0', e.crit ? '#ffe14a' : dot || (d.side === 'a' ? '#ff7070' : '#ffffff'), e.crit ? 1.45 : dot ? 0.8 : 1);
+          pop(S, d, at, e.dmg ? V.fmt(e.dmg) + (e.crit ? '!' : '') : '0', e.crit ? '#ffe14a' : dot || (d.side === 'a' ? '#ff7070' : '#ffffff'), e.crit ? 1.45 : dot ? 0.8 : 1);
           if (!e.fx) S.fx.push({ k: 'slash', key: d.key, at, crit: e.crit });
         }
       } else if (e.t === 'heal') {
         const d = unitOf(bt, e.dst);
-        if (d && e.v >= 1) pop(d, at, '+' + V.fmt(e.v), '#5dff8a', 0.9);
+        if (d && e.v >= 1) pop(S, d, at, '+' + V.fmt(e.v), '#5dff8a', 0.9);
       } else if (e.t === 'miss') {
-        const d = unitOf(bt, e.dst); if (d) pop(d, at, G.t('fan.ui.miss'), '#d6dbe6', 0.8);
+        const d = unitOf(bt, e.dst); if (d) pop(S, d, at, G.t('fan.ui.miss'), '#d6dbe6', 0.8);
       } else if (e.t === 'ult') {
         const s = unitOf(bt, e.src);
         if (s) {
-          anim(s).atk = at;
+          anim(S, s).atk = at;
           const name = e.key ? G.t(e.key) : G.t('fan.mon.' + s.ref);
           S.cut = { side: s.side, ref: s.ref, name, at, u: s };
           S.flash = 1;
         }
       } else if (e.t === 'skill' && e.kind === 'active') {
         const s = unitOf(bt, e.src);
-        if (s) { anim(s).atk = at; if (e.key) S.fx.push({ k: 'name', key: s.key, at, text: G.t(e.key) }); }
+        if (s) { anim(S, s).atk = at; if (e.key) S.fx.push({ k: 'name', key: s.key, at, text: G.t(e.key) }); }
       } else if (e.t === 'die') {
         const d = unitOf(bt, e.who); if (d) S.fx.push({ k: 'poof', key: d.key, at });
-      } else if (e.t === 'end') {
-        S.end = { result: e.result, at: G.Clock.mono(), rewards: null };
-        if (B.seen(V)) G.Clock.fanPauseUntil = G.Clock.mono() + END_SHOW;
       }
     });
+  };
+  // 시계 훅(캠페인 전투): 연출 큐 + 끝나면 승리 · 패배 창
+  const onBattle = (bt, evs) => {
+    const V = G.FanView;
+    if (!V.root || V.world.wm.wins.fantasy.min) return;
+    B.feed(S, bt, evs);
+    const e = evs.find(x => x.t === 'end');
+    if (e) {
+      S.end = { result: e.result, at: G.Clock.mono(), rewards: null };
+      if (B.seen(V)) G.Clock.fanPauseUntil = G.Clock.mono() + END_SHOW;
+    }
   };
   // 전투 장면이 실제로 보이나: 전투 탭 · 브라우저 탭 보임 · 창 열림(최소화 아님) · 전화기에선 맨 위 창
   B.seen = V => {
@@ -70,9 +79,9 @@ G.FanBattleView = G.FanBattleView || {};
     if (V.tab !== 'battle' || document.hidden || !win || !win.open || win.min) return false;
     return !G.WM.isMobile() || G.WM.top(w.wm) === 'fantasy';
   };
-  const anim = u => S.anim[u.key] || (S.anim[u.key] = { atk: -1e9, hit: -1e9 });
-  const pop = (u, at, text, color, size) => S.pops.push({ key: u.key, at, text, color, size, dx: (Math.random() - 0.5) * 26 });
-  const resetFor = bt => { S.bt = bt; S.anim = {}; S.pops = []; S.fx = []; S.cut = null; S.ptSig = null; };
+  const anim = (S, u) => S.anim[u.key] || (S.anim[u.key] = { atk: -1e9, hit: -1e9 });
+  const pop = (S, u, at, text, color, size) => S.pops.push({ key: u.key, at, text, color, size, dx: (Math.random() - 0.5) * 26 });
+  const resetFor = (S, bt) => { S.bt = bt; S.anim = {}; S.pops = []; S.fx = []; S.cut = null; S.ptSig = null; };
 
   // 시계에서 온 결과(클리어 보상)
   B.onResult = (V, e) => {
@@ -84,10 +93,10 @@ G.FanBattleView = G.FanBattleView || {};
 
   // ── 배경(장마다 색만 바꿔 캐시) ──
   const SKY = [['#7fd3ff', '#d9f4ff', '#8fdc6a', '#5fb84a'], ['#86e0c8', '#e6fff5', '#6cc46a', '#3f9a4e'], ['#ffc48a', '#fff0d6', '#c9a46a', '#a07a46'], ['#9aa8ff', '#e2e6ff', '#7f8fb0', '#5b6890']];
-  let bgCache = null;
+  const bgCache = new Map();   // 장면이 둘(캠페인 · 첨탑)이라 크기 · 장별로 몇 개 둔다
   const background = (W, H, ch) => {
     const key = W + 'x' + H + ':' + ch;
-    if (bgCache && bgCache.key === key) return bgCache.cv;
+    if (bgCache.has(key)) return bgCache.get(key);
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const g = cv.getContext('2d'), p = SKY[(ch - 1) % SKY.length], hz = H * 0.42;
     let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, p[0]); gr.addColorStop(1, p[1]);
@@ -104,28 +113,27 @@ G.FanBattleView = G.FanBattleView || {};
     // 풀 점
     g.fillStyle = 'rgba(255,255,255,.18)';
     for (let i = 0; i < 40; i++) { const x = (i * 97.3 % W), y = hz + 10 + (i * 53.1 % (H - hz - 10)); g.fillRect(x, y, 6, 2); }
-    bgCache = { key, cv };
+    if (bgCache.size > 6) bgCache.delete(bgCache.keys().next().value);
+    bgCache.set(key, cv);
     return cv;
   };
 
   // ── 그리기 ──
-  const draw = (V, now) => {
-    const cv = S.canvas, fan = V.world.fan;
+  // 장면 그리기: Sc = 장면 상태, cv = 캔버스, bt = 전투(없으면 배경만), ch = 배경 색(장)
+  B.paint = (Sc, cv, bt, ch, now) => {
+    const S = Sc;
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
     if (!W || !H) return;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const g = cv.getContext('2d');
-    const live = G.Fan.battle(fan);
-    if (live && live !== S.bt) resetFor(live);
-    const bt = live || S.bt;
-    const st = FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))];
-    g.drawImage(background(W, H, st.ch), 0, 0);
+    if (bt && bt !== S.bt) resetFor(S, bt);
+    g.drawImage(background(W, H, ch), 0, 0);
     if (!bt) return;
     const size = Math.round(Math.min(H * 0.32, W * 0.22)), t = now / 1000;
     // 그림자 → 유닛(아래쪽이 앞)
     const list = bt.units.slice().sort((a, b) => slotXY(a, W, H)[1] - slotXY(b, W, H)[1]);
     for (const u of list) {
-      const [x, y] = slotXY(u, W, H), a = anim(u), dir = u.side === 'a' ? 1 : -1;
+      const [x, y] = slotXY(u, W, H), a = anim(S, u), dir = u.side === 'a' ? 1 : -1;
       const atkK = Math.max(0, 1 - (now - a.atk) / 260), hitK = Math.max(0, 1 - (now - a.hit) / 220);
       const lunge = (now >= a.atk ? Math.sin(Math.min(1, (now - a.atk) / 260) * Math.PI) : 0) * size * 0.22 * dir;
       const shake = now >= a.hit && hitK > 0 ? Math.sin(now / 18) * 3 * dpr * hitK : 0;
@@ -168,7 +176,7 @@ G.FanBattleView = G.FanBattleView || {};
     }
     // 궁극기 번쩍임 · 컷인
     if (S.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + S.flash * 0.35 + ')'; g.fillRect(0, 0, W, H); S.flash = Math.max(0, S.flash - 0.06); }
-    if (S.cut) cutIn(g, S.cut, now, W, H, dpr);
+    if (S.cut) cutIn(S, g, S.cut, now, W, H, dpr);
   };
 
   const text = (g, s, x, y, px, color, alpha) => {
@@ -189,7 +197,7 @@ G.FanBattleView = G.FanBattleView || {};
     sts.forEach((s, i) => { g.fillStyle = G.FB.DEBUFF.has(s.fx) ? '#ff5a7a' : '#5ac8ff'; g.beginPath(); g.arc(x0 + 4 * dpr + i * 8 * dpr, y - 5 * dpr, 3 * dpr, 0, 7); g.fill(); });
   };
 
-  const cutIn = (g, c, now, W, H, dpr) => {
+  const cutIn = (S, g, c, now, W, H, dpr) => {
     const k = (now - c.at) / 900;
     if (k < 0) return;
     if (k > 1) { S.cut = null; return; }
@@ -205,6 +213,13 @@ G.FanBattleView = G.FanBattleView || {};
     if (img) g.drawImage(img, ix, y - band * 0.08, band * 1.1, band * 1.1);
     text(g, c.name, c.side === 'a' ? W * 0.62 : W * 0.38, y + band * 0.62, Math.round(22 * dpr), '#fff', 1);
     g.restore();
+  };
+
+  // 캠페인 전투 그리기
+  const draw = (V, now) => {
+    const fan = V.world.fan, live = G.Fan.battle(fan);
+    const st = FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))];
+    B.paint(S, S.canvas, live || S.bt, st.ch, now);
   };
 
   // ── DOM ──
@@ -236,15 +251,7 @@ G.FanBattleView = G.FanBattleView || {};
   // 프레임마다 가볍게: 초상 막대 수치 · 승패 창 · 보급함 시간
   const frameDom = (V, w, now) => {
     const fan = w.fan, bt = G.Fan.battle(fan) || S.bt;
-    const ptSig = (bt ? bt.seed + ':' + bt.allies.map(u => u.ref).join() : '') + G.lang + (V.partsTick || 0);
-    if (S.ptSig !== ptSig) { S.ptSig = ptSig; buildPortraits(V, bt); }
-    if (bt) S.pt.querySelectorAll('.fan-pt').forEach((el, i) => {
-      const u = bt.allies[i]; if (!u) return;
-      el.querySelector('.hp i').style.width = (100 * Math.max(0, u.hp / u.maxHp)) + '%';
-      el.querySelector('.en i').style.width = (100 * Math.min(1, u.energy / 1000)) + '%';
-      const ready = u.alive && u.energy >= 1000 && !bt.result;
-      el.classList.toggle('ready', ready); el.classList.toggle('dead', !u.alive);
-    });
+    B.ptFrame(V, S, S.pt, bt, () => G.Fan.battle(V.world.fan));
     // 승리 · 패배 창
     const e = S.end, showing = e && (G.Clock.mono() - e.at < END_SHOW);
     const stopped = !!fan.stats.stopped;
@@ -271,13 +278,25 @@ G.FanBattleView = G.FanBattleView || {};
     if (bt && now - S.lastStats > 500 && S.statsEl && !V.busy()) { S.lastStats = now; S.statsEl.replaceChildren(...statRows(V, bt)); }
   };
 
-  const buildPortraits = (V, bt) => {
-    if (!bt) { S.pt.replaceChildren(); return; }
-    S.pt.replaceChildren(...bt.allies.map((u, i) => h('button.fan-pt', {
+  // 초상 막대(에너지 · 수동 궁극기): Sc = 장면 상태(서명 보관), el = 막대, live() = 지금 궁극기를 쓸 전투
+  B.ptFrame = (V, Sc, el, bt, live) => {
+    const ptSig = (bt ? bt.seed + ':' + bt.allies.map(u => u.ref).join() : '') + G.lang + (V.partsTick || 0);
+    if (Sc.ptSig !== ptSig) { Sc.ptSig = ptSig; buildPortraits(V, el, bt, live); }
+    if (bt) el.querySelectorAll('.fan-pt').forEach((pe, i) => {
+      const u = bt.allies[i]; if (!u) return;
+      pe.querySelector('.hp i').style.width = (100 * Math.max(0, u.hp / u.maxHp)) + '%';
+      pe.querySelector('.en i').style.width = (100 * Math.min(1, u.energy / 1000)) + '%';
+      const ready = u.alive && u.energy >= 1000 && !bt.result;
+      pe.classList.toggle('ready', ready); pe.classList.toggle('dead', !u.alive);
+    });
+  };
+  const buildPortraits = (V, el, bt, liveOf) => {
+    if (!bt) { el.replaceChildren(); return; }
+    el.replaceChildren(...bt.allies.map((u, i) => h('button.fan-pt', {
       style: { '--fc': FD.FACTION_META[u.faction].color }, title: V.heroName(u.ref),
       onpointerdown: e => {
         e.preventDefault();
-        const live = G.Fan.battle(V.world.fan);
+        const live = liveOf();
         if (live && G.FB.useUlt(live, i)) { e.currentTarget.classList.add('fire'); G.Sfx && G.Sfx.play('minor'); }
       },
     }, V.portrait(u.ref, 52), h('span.ult', null, G.t('fan.ui.ult')), h('span.hp', null, h('i')), h('span.en', null, h('i')))));

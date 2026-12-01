@@ -207,3 +207,17 @@ test('sync_unlocks_old_save', () => {
   const g = Fan.newState(1); Fan.syncUnlocks(g);
   assert.deepEqual(P(g.unlocked), {});
 });
+
+test('bond_view_helpers', () => {
+  const f = setup();
+  assert.equal(Fan.bondCanPut(f, IDS[0]), false);   // 기준
+  assert.equal(Fan.bondCanPut(f, X(0)), true);
+  assert.equal(Fan.bondReady(f, NOW), true);
+  f.best = '4-36'; assert.equal(Fan.bondNextSlotAt(f), 8);
+  f.best = '20-1'; assert.equal(Fan.bondNextSlotAt(f), null);
+  f.best = '4-36';
+  for (let i = 0; i < 3; i++) assert.ok(Fan.bondPut(f, i, X(i), NOW));
+  assert.equal(Fan.bondCanPut(f, X(0)), false);   // 이미 칸에
+  assert.equal(Fan.bondReady(f, NOW), false);     // 넣을 영웅이 없다
+  f.unlocked.bond = false; assert.equal(Fan.bondCanPut(f, X(0)), false);
+});

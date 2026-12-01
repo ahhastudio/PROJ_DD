@@ -215,3 +215,29 @@ test('quest_roll_independent_of_rs', () => {
   const strip = f => JSON.stringify(f.quests.list.map(q => Object.assign({}, q, { id: 0 })));
   assert.equal(strip(a), strip(b));
 });
+
+test('quest_view_helpers', () => {
+  const f = setup();
+  Fan.questRoll(f, NOW);
+  const q = f.quests.list.find(x => !x.team);
+  const id = Object.keys(f.heroes)[0];
+  assert.equal(Fan.questHeroState(f, 'nope', id), null);
+  const ids = Fan.questAuto(f, q.id);
+  for (const h of ids) assert.equal(Fan.questHeroState(f, q.id, h), 'ok');
+  assert.ok(Fan.questStart(f, q.id, ids, NOW));
+  const other = f.quests.list.find(x => x.startedAt == null && !x.team);
+  assert.equal(Fan.questHeroState(f, other.id, ids[0]), 'busy');
+  // 조건 이유: 등급 · 진영
+  const r = FD.HEROES.find(h => h.rarity === 'r'); Fan.addCopy(f, r.id);
+  other.minRar = 'sr'; other.faction = null;
+  assert.equal(Fan.questHeroState(f, other.id, r.id), 'rarity');
+  other.minRar = 'r'; other.faction = FD.BASE_FACTIONS.find(x => x !== r.faction);
+  assert.equal(Fan.questHeroState(f, other.id, r.id), r.faction === 'wanderer' ? 'ok' : 'faction');
+  assert.equal(Fan.questClaimable(f, NOW), 0);
+  const later = NOW + q.hours * HOUR;
+  assert.equal(Fan.questClaimable(f, later), 1);
+  const gold = f.cur.gold, res = Fan.questClaimAll(f, later);
+  assert.equal(res.n, 1); assert.equal(f.cur.gold - gold, res.rewards.gold); assert.equal(res.rewards.gold, q.reward.gold);
+  assert.equal(Fan.questClaimable(f, later), 0);
+  assert.equal(Fan.questClaimAll(f, later).n, 0);
+});

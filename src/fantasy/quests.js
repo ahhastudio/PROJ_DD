@@ -89,6 +89,16 @@ G.Fan = G.Fan || {};
     return !q.faction || d.faction === q.faction || d.faction === 'wanderer';
   };
 
+  // 화면용: 영웅이 그 의뢰에 갈 수 있나 → 'ok' | 'busy'(파견 중) | 'rarity' | 'faction' | null(의뢰 · 영웅 없음)
+  Fan.questHeroState = (fan, qid, id) => {
+    const q = find(fan, qid), d = FD.HERO[id];
+    if (!q || !d || !fan.heroes[id]) return null;
+    if (fan.quests.busy[id]) return 'busy';
+    if (RANK[d.rarity] < RANK[q.minRar]) return 'rarity';
+    if (q.faction && d.faction !== q.faction && d.faction !== 'wanderer') return 'faction';
+    return 'ok';
+  };
+
   Fan.questStart = (fan, qid, heroIds, now) => {
     if (!fan.unlocked || !fan.unlocked.quests) return false;
     Fan.questRoll(fan, now);
@@ -124,6 +134,20 @@ G.Fan = G.Fan || {};
     if (q.tier >= Fan.QUESTS.xpTier) { qs.xp++; qs.level = Fan.questLevel(fan); }
     if (Fan.count) Fan.count(fan, 'quest', 1, now);
     return { rewards: Object.assign({}, r) };
+  };
+
+  // 끝난 의뢰 수(빨간 점) · 모두 받기(받은 수와 합친 보상)
+  Fan.questClaimable = (fan, now) => (fan.quests && Array.isArray(fan.quests.list) ? fan.quests.list.filter(q => Fan.questDone(q, now)).length : 0);
+  Fan.questClaimAll = (fan, now) => {
+    const sum = { gold: 0, dust: 0, dia: 0, flyer: 0, badge: 0 };
+    let n = 0;
+    for (const q of ensure(fan).list.filter(x => Fan.questDone(x, now))) {
+      const r = Fan.questClaim(fan, q.id, now);
+      if (!r) continue;
+      n++;
+      for (const k in sum) sum[k] += r.rewards[k] || 0;
+    }
+    return { n, rewards: sum };
   };
 
   // 다이아로 안 시작한 의뢰를 다시 굴린다(진행 중은 그대로)

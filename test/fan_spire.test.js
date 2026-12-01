@@ -152,3 +152,20 @@ test('save_compat_spire', () => {
   const s3 = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: good }), NOW);
   assert.equal(s3.fan.spire.main, 42); assert.equal(s3.fan.spire.tide, 3);
 });
+
+test('spire_view_helpers', () => {
+  const f = open();
+  assert.equal(Fan.spireNext(f, 'main'), 1);
+  assert.equal(Fan.spireMilestone(1), 10); assert.equal(Fan.spireMilestone(10), 10); assert.equal(Fan.spireMilestone(11), 20);
+  assert.equal(Fan.spireMilestone(300), 300); assert.equal(Fan.spireMilestone(301), null);
+  assert.equal(Fan.spireTeamPower(f, 'main'), Fan.teamPower(f));
+  // 진영 첨탑 진형은 그 진영 + 떠돌이만
+  for (const k of FD.BASE_FACTIONS) for (const id of Fan.spireTeam(f, k)) if (id) assert.ok([k, 'wanderer'].includes(FD.HERO[id].faction));
+  // 준비: 전투력이 권장 이상이면 true, 잠기면 false
+  for (const id in f.heroes) f.heroes[id].lv = 200;
+  assert.equal(Fan.spireReady(f, 'main', NOW), true);
+  f.unlocked.spire = false;
+  assert.equal(Fan.spireReady(f, 'main', NOW), false);
+  f.unlocked.spire = true; f.spire.main = 300;
+  assert.equal(Fan.spireNext(f, 'main'), null); assert.equal(Fan.spireReady(f, 'main', NOW), false);
+});

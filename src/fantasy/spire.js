@@ -74,6 +74,20 @@ G.Fan = G.Fan || {};
     return [0, 1, 2, 3, 4].map(k => ids[k] || null);
   };
 
+  // 화면용: 그 첨탑에 나가는 진형 · 그 전투력 · 다음 층(다 오르면 null) · 다음 10층 보상 층 · 도전할 만한가(빨간 점)
+  Fan.spireTeam = (fan, kind) => teamFor(fan, kind).slice();
+  Fan.spireTeamPower = (fan, kind) => teamFor(fan, kind).reduce((p, id) => p + (id ? Fan.power(fan, id) : 0), 0);
+  Fan.spireNext = (fan, kind) => (isKind(kind) && spire(fan)[kind] < Fan.SPIRE.floors ? spire(fan)[kind] + 1 : null);
+  Fan.spireMilestone = floor => {
+    const m = Math.ceil(Math.max(1, floor) / 10) * 10;
+    return Number.isInteger(floor) && m <= Fan.SPIRE.floors ? m : null;
+  };
+  Fan.spireReady = (fan, kind, now = Date.now()) => {
+    if (!canClimb(fan, kind, now)) return false;
+    const p = Fan.spireTeamPower(fan, kind);
+    return p > 0 && p >= Fan.spirePower(kind, spire(fan)[kind] + 1);
+  };
+
   const LIVE = new WeakMap();
   Fan.spireLive = fan => LIVE.get(fan) || null;
   Fan.spireClose = fan => { LIVE.delete(fan); };

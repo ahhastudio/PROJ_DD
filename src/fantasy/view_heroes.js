@@ -13,15 +13,18 @@ G.FanHeroView = G.FanHeroView || {};
   HV.mount = (V, pane) => { HV.el = h('div.fan-scroll'); pane.append(HV.el); };
   HV.render = (V, w) => {
     const fan = w.fan;
-    const sig = JSON.stringify([G.lang, HV.st, fan.heroes, fan.team, fan.unlocked, ['gold', 'xp', 'dust', 'stone'].map(c => Math.floor(fan.cur[c])), fan.gearInv.length, V.partsTick]);
+    const sig = JSON.stringify([G.lang, HV.st, fan.heroes, fan.team, fan.unlocked, ['gold', 'xp', 'dust', 'stone'].map(c => Math.floor(fan.cur[c])), fan.gearInv.length, V.partsTick, !!G.FanAdv.dots(fan).bond]);
     V.rebuild(HV.el, sig, () => {
       if (HV.st.sel && fan.heroes[HV.st.sel]) return G.FanHeroDetail.build(V, fan, HV.st.sel);
-      return [modeBar(V), HV.st.mode === 'formation' ? formation(V, fan) : list(V, fan)];
+      return [modeBar(V, fan), HV.st.mode === 'formation' ? formation(V, fan) : list(V, fan)];
     }, HV.st.sel || HV.st.mode);
   };
 
-  const modeBar = V => h('div.fan-seg', null, ...['list', 'formation'].map(m =>
-    h('button' + (HV.st.mode === m ? '.on' : ''), { onclick: () => { HV.st.mode = m; HV.st.slot = null; V.dirty(); } }, G.t('fan.ui.hv.' + m))));
+  // 목록 · 진형 고르기 + (열렸으면) 유대 화면 버튼
+  const modeBar = (V, fan) => h('div.fan-hvbar', null,
+    h('div.fan-seg', null, ...['list', 'formation'].map(m =>
+      h('button' + (HV.st.mode === m ? '.on' : ''), { onclick: () => { HV.st.mode = m; HV.st.slot = null; V.dirty(); } }, G.t('fan.ui.hv.' + m)))),
+    fan.unlocked.bond ? h('button.fan-btn.b.sm.fan-bdbtn' + (G.FanAdv.dots(fan).bond ? '.dot' : ''), { onclick: () => G.FanAdv.open(V, 'bond', null, 'heroes') }, V.icon('bond'), G.t('fan.adv.bond')) : null);
 
   const sorted = fan => {
     const ids = Object.keys(fan.heroes).filter(id => (HV.st.fac === 'all' || FD.HERO[id].faction === HV.st.fac) && (HV.st.role === 'all' || FD.HERO[id].role === HV.st.role));

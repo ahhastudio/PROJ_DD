@@ -1,5 +1,5 @@
 'use strict';
-// 「방치 용사단」 창: 위 자원 막대 · 가운데 탭 화면 · 아래 탭(전투 · 영웅 · 모집 · 가방). 창 관리자에 등록한다.
+// 「방치 용사단」 창: 위 자원 막대 · 가운데 탭 화면 · 아래 탭(전투 · 영웅 · 모집 · 모험 · 가방). 모험 탭은 view_adv.js. 창 관리자에 등록한다.
 // 탭 화면은 서명(sig)이 바뀔 때만 다시 만든다. 누르는 중(hold)에는 다시 만들지 않는다(버튼이 사라지지 않게).
 // 전투 장면은 view_battle.js가 requestAnimationFrame으로 따로 그린다.
 G.FanView = G.FanView || {};
@@ -35,6 +35,16 @@ G.FanView = G.FanView || {};
     boots: '<path d="M7 3h6v10l7 3v4H5v-4l2-1z" fill="currentColor"/>',
     map: '<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" fill="currentColor" opacity=".35"/><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor" stroke="rgba(0,0,0,.25)" stroke-width="1" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.6" fill="#fff" opacity=".85"/>',
+    compass: '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.8 8.2l-2.4 5.2-5.2 2.4 2.4-5.2z" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="#fff" opacity=".9"/>',
+    spire: '<path d="M12 1.5l3 5.5h-1.5v3H16v11H8v-11h2.5V7H9z" fill="currentColor"/><path d="M10.5 14h3v7h-3z" fill="#fff" opacity=".45"/><path d="M12 1.5v-1" stroke="currentColor" stroke-width="1.5"/>',
+    board: '<rect x="3" y="4" width="18" height="15" rx="2" fill="#c9762e" stroke="#4a2410" stroke-width="1.5"/><rect x="5.5" y="6.5" width="6" height="5" fill="#fff6dc" transform="rotate(-4 8.5 9)"/><rect x="12.5" y="7" width="6" height="7" fill="#fff6dc" transform="rotate(3 15.5 10.5)"/><circle cx="8.5" cy="6.8" r="1" fill="#e8434f"/><circle cx="15.5" cy="7.4" r="1" fill="#2f8cf0"/><path d="M6 19l-1.5 3M18 19l1.5 3" stroke="#4a2410" stroke-width="1.8" stroke-linecap="round"/>',
+    bond: '<path d="M9.5 14.5l5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M11 6.5l1.8-1.8a4 4 0 0 1 5.7 5.7l-1.8 1.8M13 17.5l-1.8 1.8a4 4 0 0 1-5.7-5.7l1.8-1.8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    tasks: '<rect x="4" y="3" width="16" height="19" rx="2.5" fill="currentColor" opacity=".3"/><rect x="4" y="3" width="16" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 9l1.6 1.6L12 7.5M7.5 15l1.6 1.6L12 13.5M14 9.5h3M14 15.5h3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>',
+    checkin: '<rect x="3" y="5" width="18" height="16" rx="2.5" fill="currentColor" opacity=".3"/><rect x="3" y="5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M8.5 15l2.3 2.3 4.7-4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+    shop: '<path d="M3 9l2-5h14l2 5z" fill="currentColor"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 12v9h14v-9" fill="currentColor" opacity=".35"/><path d="M10 21v-5h4v5" fill="currentColor"/>',
+    mail: '<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="currentColor" opacity=".3"/><rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    vip: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/><path d="M8 15.5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>',
+    clock: '<circle cx="12" cy="12" r="9.5" fill="currentColor" opacity=".25"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5V12l3.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     flag: '<path d="M5 2v20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3h12l-3 4 3 4H6z" fill="currentColor"/>',
   };
   V.icon = (name, cls) => {
@@ -113,6 +123,7 @@ G.FanView = G.FanView || {};
     { id: 'battle', icon: 'battle', mod: () => G.FanBattleView },
     { id: 'heroes', icon: 'heroes', mod: () => G.FanHeroView },
     { id: 'recruit', icon: 'recruit', mod: () => G.FanRecruitView },
+    { id: 'adv', icon: 'compass', mod: () => G.FanAdv },
     { id: 'bag', icon: 'bag', mod: () => G.FanMisc.bag },
   ];
 
@@ -167,6 +178,7 @@ G.FanView = G.FanView || {};
     const fan = w.fan, d = {};
     d.heroes = fan.team.some(id => id && (G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id)));
     d.recruit = !!fan.unlocked.recruit && (fan.cur.flyer > 0 || fan.cur.badge >= G.Fan.RECRUIT.badgeNeed);
+    d.adv = G.FanAdv.anyDot(fan);
     d.battle = G.Fan.supplyPending(fan, Date.now()).sec >= 3600 || (!!fan.stats.stopped && !G.Fan.allCleared(fan));
     return d;
   };

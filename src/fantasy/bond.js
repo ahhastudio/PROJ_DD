@@ -75,6 +75,19 @@ G.Fan = G.Fan || {};
     return freed;
   };
 
+  // 화면용: 칸에 넣을 수 있는 영웅인가 · 다음 칸이 열리는 장(없으면 null) · 빈 칸(쿨타임 아님)과 넣을 영웅이 있나(빨간 점)
+  Fan.bondCanPut = (fan, id) => !!(fan.unlocked && fan.unlocked.bond && fan.heroes[id] && FD.HERO[id] && !inSlot(fan, id) && !Fan.bondAnchors(fan).includes(id));
+  Fan.bondNextSlotAt = fan => {
+    const ch = Fan.chapterOf(fan), c = Fan.BOND.moreAt.find(x => x > ch);
+    return c == null ? null : c;
+  };
+  Fan.bondReady = (fan, now) => {
+    const n = Fan.bondSlots(fan), sl = slotsOf(fan);
+    let free = false;
+    for (let i = 0; i < n; i++) { const s = sl[i]; if (!s || (!s.id && !(s.cdUntil > now))) { free = true; break; } }
+    return free && Object.keys(fan.heroes).some(id => Fan.bondCanPut(fan, id));
+  };
+
   Fan.bondPut = (fan, slot, id, now) => {
     const n = Fan.bondSlots(fan);
     if (!Number.isInteger(slot) || slot < 0 || slot >= n || !fan.heroes[id] || !FD.HERO[id]) return false;
