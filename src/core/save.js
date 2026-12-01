@@ -72,6 +72,7 @@ G.Save = G.Save || {};
     if (!fracOk(f.stats.supplyFrac) || !fracOk(f.stats.farmFrac)) return false;
     // 자동 진행 · 자동 재도전(옛 저장엔 없다 → 있으면 참거짓)
     for (const k of ['push', 'retryEvery']) if (f.auto[k] !== undefined && typeof f.auto[k] !== 'boolean') return false;
+    if (f.stats.fallback !== undefined && typeof f.stats.fallback !== 'boolean') return false;
     for (const k of ['farmN', 'fights', 'tries']) if (f.stats[k] !== undefined && !(fin(f.stats[k]) && f.stats[k] >= 0)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;

@@ -210,3 +210,68 @@ test('farm_gear_chance_uses_rs: 장비는 가끔, fan.rs로 결정론', () => {
   assert.deepEqual(P(a.gearInv), P(b.gearInv));
   assert.equal(a.rs, b.rs);
 });
+
+// ── 리뷰 수정(2026-12-02): 반복 보상은 실제 전투 시간에 비례 · 상한 / 깬 곳에서 지면 더 물러나지 않는다 ──
+const farmFor = (fan, realSec, speed = 1) => {
+  fan.auto.speed = speed;
+  const c0 = Object.assign({}, fan.cur), g0 = fan.gearInv.length, ev = [];
+  for (let t = 0; t < realSec * 4; t++) ev.push(...Fan.tick(fan, 0.25 * speed, NO, T0 + t * 250));   // 시계처럼: 실제 0.25초 × 속도
+  return { gold: fan.cur.gold - c0.gold, xp: fan.cur.xp - c0.xp, gear: fan.gearInv.length - g0, wins: ev.filter(e => e.type === 'fanFarm').length, ev };
+};
+
+test('farm_income_per_second_bounded: 빨리 끝나는 전투 · 느린 전투 · 속도 ×2 모두 초당 수입이 보급 단가 × mul 이하', () => {
+  const S = 600, rate = st => Fan.supplyRateAt(FD.stageIndex(st)).gold * Fan.FARM.mul;
+  const fast = strong(); fast.best = '3-20'; Fan.selectStage(fast, '1-1');
+  const a = farmFor(fast, S);
+  assert.ok(a.wins > 50, '빠른 전투 ' + a.wins);
+  assert.ok(a.gold / S <= rate('1-1') * 1.01 && a.gold / S >= rate('1-1') * 0.8, 'fast ' + a.gold / S + ' vs ' + rate('1-1'));
+  const fast2 = strong(); fast2.best = '3-20'; Fan.selectStage(fast2, '1-1');
+  const b = farmFor(fast2, S, 2);
+  assert.ok(b.gold / S <= rate('1-1') * 1.01, '×2 ' + b.gold / S);
+  const slow = Fan.starter(Fan.newState(3)); for (const id of slow.team) if (id) slow.heroes[id].lv = 25;
+  slow.best = '1-12'; Fan.selectStage(slow, '1-12');
+  const c = farmFor(slow, S);
+  assert.ok(c.wins >= 3, '느린 전투 ' + c.wins);
+  assert.ok(c.gold / S <= rate('1-12') * 1.01, 'slow ' + c.gold / S);
+  assert.ok(c.gold / S >= rate('1-12') * 0.3, 'slow 너무 적음 ' + c.gold / S);
+});
+
+test('farm_gear_per_minute_bounded', () => {
+  const f = strong(); f.best = '3-20'; Fan.selectStage(f, '1-1');
+  const r = farmFor(f, 600);
+  const exp = Fan.supplyRateAt(0).gearChance * Fan.FARM.mul * 600;
+  assert.ok(r.gear <= exp * 3 + 2, 'gear ' + r.gear + ' exp ' + exp);
+  const g = strong(); g.best = '20-40'; Fan.selectStage(g, '3-20');
+  const r2 = farmFor(g, 600), exp2 = Fan.supplyRateAt(FD.stageIndex('3-20')).gearChance * Fan.FARM.mul * 600;
+  assert.ok(r2.gear <= exp2 * 2 + 3, 'gear ' + r2.gear + ' exp ' + exp2);
+});
+
+test('farm_reward_scales_with_fight_time_capped', () => {
+  const f = Fan.newState(1); f.best = '3-10';
+  const one = Fan.farmReward(f, '2-1', 1), ten = Fan.farmReward(f, '2-1', 10), cap = Fan.farmReward(f, '2-1');
+  assert.ok(Math.abs(ten.gold - one.gold * 10) < 1e-6);
+  assert.equal(one.sec, Fan.FARM.mul);
+  assert.equal(Fan.farmReward(f, '2-1', 1e6).gold, cap.gold);
+  assert.equal(cap.sec, Fan.FARM.sec);
+});
+
+test('no_cascade: 깬 곳에서 지면 그 자리에서 다시, 더 물러나지 않는다', () => {
+  const f = Fan.starter(Fan.newState(3)); f.best = '3-10'; Fan.selectStage(f, '3-10');
+  const ev = runUntil(f, e => e.filter(x => x.type === 'fanLose').length >= 3, 900);
+  assert.ok(ev.filter(x => x.type === 'fanLose').length >= 3);
+  assert.ok(!ev.some(x => x.type === 'fanFallback'));
+  assert.equal(f.stage, '3-10');
+  // 앞에서 진 뒤 모으는 곳에서도 지면: 물러남은 한 번뿐
+  const g = Fan.starter(Fan.newState(3)); g.best = '3-10'; g.stage = '3-11';
+  const ev2 = runUntil(g, e => e.filter(x => x.type === 'fanLose').length >= 4, 900);
+  assert.equal(ev2.filter(x => x.type === 'fanFallback').length, 1);
+  assert.equal(g.stage, '3-10');
+});
+
+test('set_push_rule_helper', () => {
+  const f = Fan.newState(1); f.auto.push = false; f.stats.fallback = true;
+  Fan.setPush(f, true); assert.equal(f.auto.push, true); assert.equal(f.stats.fallback, false);
+  Fan.setPush(f, false); assert.equal(f.auto.push, false); assert.equal(f.stats.fallback, false);
+  const w = G.Save.newWorld(4, T0), o = JSON.parse(G.Save.serialize(w)); o.fan.stats.fallback = 'x';
+  assert.equal(G.Save.validFan(o.fan), false);
+});

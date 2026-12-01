@@ -33,6 +33,7 @@ G.Fan = G.Fan || {};
   };
   const start = (fan, mods) => {
     const bt = G.FB.fromStage(fan, fan.stage, seedOf(fan), { mods, autoUlt: !!(fan.auto.ult && fan.unlocked.autoUlt) });
+    bt.realSec = 0;   // 실제로 흐른 초(속도 ×2를 뺀 것) — 반복 보상의 기준
     LIVE.set(fan, bt);
     return bt;
   };
@@ -56,6 +57,8 @@ G.Fan = G.Fan || {};
     moveTo(fan, id);
     return true;
   };
+  // 자동 진행 스위치(화면): 직접 켜고 끄면 물러난 상태가 아니다 → 자동 재도전도 없다
+  Fan.setPush = (fan, on) => { fan.auto.push = !!on; fan.stats.fallback = false; };
   // 스테이지 고르기: 이미 깬 곳만. 거기서 모으도록 자동 진행은 끈다(물러난 것이 아니라 자동 재도전도 없다)
   Fan.selectStage = (fan, id) => {
     const i = FD.stageIndex(id);
@@ -77,8 +80,8 @@ G.Fan = G.Fan || {};
 
   // sec초 진행. dt = sec × battleSpeed. 사건: fanClear · fanFarm · fanUnlock · fanLose · fanFallback · fanChallenge
   //   이김: 처음 깬 곳이면 첫 클리어 보상(fanClear), 깬 곳이면 반복 보상(fanFarm). 자동 진행(auto.push)이면 다음으로.
-  //   짐: 앞에서 지면 마지막으로 깬 곳으로 물러나 모으고 자동 진행을 끈다(fanFallback). 깬 곳에서 지면 한 칸 더 뒤로.
-  //       깬 곳이 하나도 없으면 1-1에서 계속 다시 한다.
+  //   짐: 앞에서 지면 마지막으로 깬 곳으로 물러나 모으고 자동 진행을 끈다(fanFallback).
+  //       깬 곳에서 지거나 깬 곳이 하나도 없으면 그 자리에서 계속 다시 한다.
   //   물러난 뒤 auto.retryEvery면 FARM.retryEvery번 모을 때마다 앞에 다시 도전(fanChallenge).
   Fan.tick = (fan, sec, mods = Fan.NO_MODS, now) => {
     const events = [];
@@ -86,6 +89,7 @@ G.Fan = G.Fan || {};
     if (fan.stats.stopped || !(sec > 0)) return events;
     if (!fan.team.some(Boolean)) { fan.stats.stopped = true; return events; }   // 빈 팀은 돌릴 수 없다 — 멈춤
     const bt = LIVE.get(fan) || start(fan, mods);
+    bt.realSec = (bt.realSec || 0) + sec / (fan.auto.speed === 2 ? 2 : 1);
     G.FB.step(bt, sec * mods.mul('battleSpeed'), mods);
     const r = G.FB.over(bt);
     if (!r) return events;
@@ -103,8 +107,8 @@ G.Fan = G.Fan || {};
         else if (fan.auto.push) fan.stage = next;
         return events;
       }
-      const rewards = Fan.payFarm(fan, stage, mods);
-      events.push({ type: 'fanFarm', stage, rewards });
+      const rewards = Fan.payFarm(fan, stage, mods, bt.realSec);
+      events.push({ type: 'fanFarm', stage, rewards, sec: bt.realSec });
       if (fan.auto.push) {
         if (next) fan.stage = next; else fan.stats.stopped = true;
       } else if (fan.stats.fallback && fan.auto.retryEvery) {
@@ -114,8 +118,7 @@ G.Fan = G.Fan || {};
       return events;
     }
     fan.stats.tries = (fan.stats.tries || 0) + 1;
-    let to = null;
-    if (bi >= 0) to = si > bi ? fan.best : si > 0 ? FD.stageList()[si - 1].id : null;
+    const to = bi >= 0 && si > bi ? fan.best : null;   // 앞에서 진 것만 물러난다. 깬 곳(또는 아무것도 못 깸)에서 지면 그 자리에서 다시
     events.push({ type: 'fanLose', stage, retry: !to });
     if (to) {
       fan.auto.push = false; fan.stats.fallback = true;

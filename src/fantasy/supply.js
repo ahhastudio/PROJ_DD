@@ -76,20 +76,23 @@ G.Fan = G.Fan || {};
   };
 
   // ── 반복 클리어(이미 깬 스테이지를 다시 이김) 보상 ──
-  // 그 스테이지 보급 단가 × sec초치 골드 · 경험치 · 가루 + 낮은 장비 확률. 다이아 · 전단 · 증표는 없다(첫 클리어 · 보급함 몫).
-  //   sec — 봇으로 맞춤(2026-12-01): 막혀서 모으는 동안 초반 수입이 보급함만일 때의 약 2배가 되게, 벽은 그대로 하룻밤.
+  // 그 전투에 실제로 걸린 시간(초, 속도 ×2여도 실제 시각) × mul = 보상 초(최대 sec). 보상 초만큼의 그 스테이지 보급 단가로
+  // 골드 · 경험치 · 가루 · 장비 확률을 준다 → 전투가 빨리 끝나도 초당 수입은 보급 단가 × mul을 넘지 않는다.
+  // 다이아 · 전단 · 증표는 없다(첫 클리어 · 보급함 몫).
+  //   mul — 봇으로 맞춤(2026-12-02): 하루 3회 접속이면 1일째 골드가 보급함만일 때의 약 1.4배, 엔딩 중앙 11일. 6 위로는 120초 상한이 먼저 걸린다.
   //   retryEvery — 물러난 뒤 이만큼 모으면 앞(안 깬 곳)에 자동으로 다시 도전(fan.auto.retryEvery)
-  Fan.FARM = { sec: 120, gear: 0.02, retryEvery: 10 };
-  Fan.farmReward = (fan, id) => {
+  Fan.FARM = { mul: 6, sec: 120, retryEvery: 10 };
+  // fightSec을 빼면 상한(sec)만큼
+  Fan.farmReward = (fan, id, fightSec = Infinity) => {
     const i = FD.stageIndex(id);
     if (i < 0 || i > FD.stageIndex(fan.best)) return null;
-    const r = Fan.supplyRateAt(i), n = Fan.FARM.sec;
-    return { gold: r.gold * n, xp: r.xp * n, dust: r.dust * n, gear: Fan.FARM.gear };
+    const r = Fan.supplyRateAt(i), n = Math.min(Fan.FARM.sec, Fan.FARM.mul * Math.max(0, fightSec));
+    return { gold: r.gold * n, xp: r.xp * n, dust: r.dust * n, gear: Math.min(1, r.gearChance * n), sec: n };
   };
   // 반복 보상을 준다. 소수점은 fan.stats.farmFrac에 이월(보급함과 같은 방식). 장비는 fan.rs로 굴린다
   const FARM_KEYS = ['gold', 'xp', 'dust'];
-  Fan.payFarm = (fan, id, mods = Fan.NO_MODS) => {
-    const r = Fan.farmReward(fan, id), p = { gold: 0, xp: 0, dust: 0, gear: 0 };
+  Fan.payFarm = (fan, id, mods = Fan.NO_MODS, fightSec) => {
+    const r = Fan.farmReward(fan, id, fightSec), p = { gold: 0, xp: 0, dust: 0, gear: 0 };
     if (!r) return p;
     const raw = { gold: r.gold * mods.mul('gold'), xp: r.xp * mods.mul('xp'), dust: r.dust };
     const fr = Object.assign({}, fan.stats.farmFrac || {});

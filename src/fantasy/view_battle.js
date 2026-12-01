@@ -317,7 +317,7 @@ G.FanBattleView = G.FanBattleView || {};
     V.rebuild(S.act, JSON.stringify([G.lang, a.push, fr]), () => [
       h('button.fan-btn.b.sm.stbtn', { onclick: () => { B.page = 'ch'; V.dirty(); } }, V.icon('map'), G.t('fan.ui.stages')),
       h('button.fan-sw' + (a.push ? '.on' : ''), { role: 'switch', 'aria-checked': String(!!a.push), title: G.t('fan.ui.pushT'),
-        onclick: () => { a.push = !a.push; fan.stats.fallback = false; V.dirty(); } }, h('span.kn'), h('span.lb', null, G.t('fan.ui.push'))),
+        onclick: () => { G.Fan.setPush(fan, !a.push); V.dirty(); } }, h('span.kn'), h('span.lb', null, G.t('fan.ui.push'))),
       !a.push && fr ? h('button.fan-btn.y.chal', { onclick: () => { if (G.Fan.challenge(fan)) { B.page = null; V.dirty(); } } }, V.icon('battle'), G.t('fan.ui.challenge'), h('span.to', null, fr)) : null,
     ]);
     renderSel(V, fan);

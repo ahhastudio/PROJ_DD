@@ -1,6 +1,6 @@
 'use strict';
 // 판타지 「방치 용사단」 밸런스 봇: 화면 없이 며칠을 압축해 돌리고 "며칠째 몇 장"을 잰다(설계서 3-1).
-//   node tools/fanbot.js [--days=30] [--seeds=1-8] [--spd=3]
+//   node tools/fanbot.js [--days=30] [--seeds=1-8] [--spd=3] [--len=분(접속 길이 고정)] [--speed=2(전투 ×2)]
 // 하루 spd번(2~4) 접속하는 사람을 흉내 낸다. 접속 사이에는 창이 닫혀 있어 보급함만 쌓이고(12시간 상한),
 // 접속 중(20~40분)에만 전투가 돈다. 시간은 모두 가짜 now(밀리초)로 흐른다 — 실제 대기 · Date.now() 없음.
 // 앞에서 지면 게임 규칙대로 마지막으로 깬 곳으로 물러나 모은다(자동 재도전 10번마다). 봇은 정리(레벨 · 모집 · 각성)를
@@ -127,7 +127,7 @@ function makePlayer(G) {
 }
 
 // days일 동안 하루 sessionsPerDay번 접속. trainer: 트레이너 봇은 아직 없다(트레이너는 뒤로 미룸) → true면 에러
-function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, tune } = {}) {
+function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, tune, sessionMin = null, speed = 1 } = {}) {
   if (trainer) throw new Error('fanbot: 트레이너 봇은 아직 없다(판타지 트레이너는 뒤로 미룸)');
   const G = loadAll();
   applyTune(G, tune);
@@ -148,12 +148,14 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
   for (let d = 1; d <= days; d++) {
     for (const h of hours) {
       const t0 = day0 + (d - 1) * 24 * HOUR + h * HOUR;
-      const len = (20 + Math.floor(rng.next() * 21)) * 60;   // 창을 연 시간(초)
+      const rlen = (20 + Math.floor(rng.next() * 21)) * 60;   // 창을 연 시간(초)
+      const len = sessionMin ? sessionMin * 60 : rlen;
+      fan.auto.speed = speed;
       const before = fan.best;
       P.manage(fan, t0, rng);
       // 접속 중: 1초씩 전투. 중간(10분마다)에 다시 정리한다 — 깬 보상으로 레벨 · 각성
       for (let s = 0; s < len; s++) {
-        const ev = Fan.tick(fan, 1, Fan.NO_MODS, t0 + s * 1000);
+        const ev = Fan.tick(fan, speed, Fan.NO_MODS, t0 + s * 1000);   // 시계처럼: 실제 1초 × 전투 속도
         for (const e of ev) {
           if (e.type === 'fanClear' || e.type === 'fanLose' || e.type === 'fanFarm') battles++;
           const src = e.type === 'fanFarm' ? 'farm' : e.type === 'fanClear' ? 'clear' : null;
@@ -205,11 +207,11 @@ if (require.main === module) {
   const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : null; };
   const range = s => { const m = /^(\d+)-(\d+)$/.exec(s); return m ? Array.from({ length: +m[2] - +m[1] + 1 }, (_, k) => +m[1] + k) : s.split(',').map(Number); };
   const seeds = range(arg('seeds') || '1-8');
-  const days = +(arg('days') || 30), spd = +(arg('spd') || 3);
+  const days = +(arg('days') || 30), spd = +(arg('spd') || 3), sessionMin = arg('len') ? +arg('len') : null, speed = +(arg('speed') || 1);
   const tune = process.env.TUNE ? JSON.parse(process.env.TUNE) : undefined;
-  const runs = seeds.map(seed => runFanBot({ seed, days, sessionsPerDay: spd, tune }));
+  const runs = seeds.map(seed => runFanBot({ seed, days, sessionsPerDay: spd, tune, sessionMin, speed }));
   if (process.argv.includes('--verbose')) for (const r of runs) for (const d of r.byDay) console.log(r.seed, JSON.stringify(d));
-  console.log(`seeds ${seeds.join(',')} · ${days}일 · 하루 ${spd}회 접속`);
+  console.log(`seeds ${seeds.join(',')} · ${days}일 · 하루 ${spd}회 접속` + (sessionMin ? ` · 접속 ${sessionMin}분` : '') + (speed !== 1 ? ` · 전투 ×${speed}` : ''));
   console.log('장   중앙  최소  최대  (도달한 시드)');
   for (const r of chapterTable(runs)) {
     const f = x => String(x == null ? '-' : x).padStart(4);
