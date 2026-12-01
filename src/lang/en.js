@@ -168,9 +168,10 @@
     "fx.boltCount": "Bolt {k} / {n}",
     "fx.tribOk": "Tribulation overcome",
     "fx.tribFail": "Tribulation failed",
-    "tr.game": "Game: 修仙挂机.exe",
+    "tr.game": "Game: IdleImmortal.exe",
     "tr.needRealm": "opens at {realm}",
     "tr.buyCost": "Buy {n}MP",
+    "tr.logo": "Windbell",
     'log.detected': 'Anomaly detected. The trainer has been disconnected.',
   };
   const EP = { metal: 'Geng Metal', wood: 'Verdant Wood', water: 'Cold Water', fire: 'Li Fire', earth: 'Thick Earth', none: 'Primordial' };

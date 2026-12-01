@@ -26,7 +26,7 @@ G.Desktop = G.Desktop || {};
       h('div.tray', null,
         h('span.mp', { title: '' }),
         h('select.lang', { 'aria-label': 'language', onchange: e => DK.setLang(e.target.value) },
-          h('option', { value: 'zh', text: '中文' }), h('option', { value: 'ko', text: '한국어' }), h('option', { value: 'en', text: 'EN' })),
+          h('option', { value: 'ko', text: '한국어' }), h('option', { value: 'en', text: 'EN' }), h('option', { value: 'zh', text: '中文' })),
         h('span.clock')));
     root.append(wall, icons, wins, toasts, bar);
     DK.el = { root, icons, wins, toasts, bar, tasks: bar.querySelector('.tasks'), mp: bar.querySelector('.mp'), clock: bar.querySelector('.clock'), lang: bar.querySelector('.lang') };
@@ -59,6 +59,7 @@ G.Desktop = G.Desktop || {};
   DK.setLang = l => {
     G.setLang(l); DK.world.lang = l; DK.el.lang.value = l;
     document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[l] || l;
+    document.title = G.t('app.xiuxian');
     DK.renderIcons(); DK.renderTasks(); G.WM.sync();
     for (const id in G.WM.els) { const app = G.WM.apps[id]; if (app.relabel) app.relabel(DK.world); }
     G.WM.renderAll(); DK.render(); DK.save();

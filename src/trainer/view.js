@@ -15,7 +15,7 @@ G.TRView = G.TRView || {};
       h('div.tr-risk', null, h('span.lbl'), h('div.meter', null, h('div.fill')), h('span.pct')),
       h('div.tr-mp'), h('div.tr-warn'));
     V.lock = h('div.tr-lock');
-    body.append(h('div.trainer', null, h('div.tr-banner', null, h('span.tr-logo', { text: '风铃夜影' }), h('span.tr-sub')), V.status, V.rows, V.foot, V.lock));
+    body.append(h('div.trainer', null, h('div.tr-banner', null, h('span.tr-logo'), h('span.tr-sub')), V.status, V.rows, V.foot, V.lock));
     V.installKeys();
     V.render(w);
   };
@@ -79,7 +79,7 @@ G.TRView = G.TRView || {};
     }
     V.status.replaceChildren(h('span', { text: G.t('tr.game') }), conn ? h('span.ok', { text: '● ' + G.t('tr.connected') }) : h('span.bad', { text: '○ ' + G.t('tr.noGame') }));
     V.root = V.rows.closest('.win');
-    V.root && (V.root.querySelector('.tr-sub').textContent = 'v1.0.3 · ' + G.t('app.xiuxian'));
+    if (V.root) { V.root.querySelector('.tr-sub').textContent = 'v1.0.3 · ' + G.t('app.xiuxian'); V.root.querySelector('.tr-logo').textContent = G.t('tr.logo'); }
     const risk = tr.risk, fill = V.foot.querySelector('.fill');
     fill.style.width = risk.toFixed(1) + '%';
     V.foot.querySelector('.tr-risk').classList.toggle('hot', risk >= 70);

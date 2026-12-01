@@ -1,7 +1,7 @@
 'use strict';
 // 다국어: G.LANG[lang][key] 표에서 찾고, {name} 자리에 vars를 넣는다. 없는 키는 키 그대로.
 G.LANG = G.LANG || {};
-G.lang = 'zh';
+G.lang = 'ko';
 (() => {
   const warned = {};
   G.setLang = l => { if (G.LANG[l]) G.lang = l; };

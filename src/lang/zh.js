@@ -170,6 +170,7 @@
     "tr.game": "游戏：修仙挂机.exe",
     "tr.needRealm": "{realm}解锁",
     "tr.buyCost": "购买 {n}MP",
+    "tr.logo": "风铃夜影",
     'log.detected': '检测到异常，修改器已断开。',
   };
   // 공법 이름: 속성 접두 + 품계 형식

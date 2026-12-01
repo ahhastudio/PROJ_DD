@@ -63,3 +63,7 @@ test('break-pill recipes use cores obtainable in the realm before the breakthrou
     for (const c of Object.keys(r.cores)) assert.ok(G.D.CORES[c].tier <= p.breakFor, `${r.id} needs ${c}`);
   }
 });
+test('ko and en strings contain no Chinese characters', () => {
+  for (const l of ['ko', 'en']) for (const [k, v] of Object.entries(G.LANG[l]))
+    assert.ok(!/[一-鿿]/.test(v), `${l}:${k} = ${v}`);
+});

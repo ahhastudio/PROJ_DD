@@ -9,10 +9,11 @@
   if (first) {
     world.wm = G.WM.newState();
     const nav = (navigator.language || 'zh').toLowerCase();
-    world.lang = nav.startsWith('ko') ? 'ko' : nav.startsWith('zh') ? 'zh' : nav.startsWith('en') ? 'en' : 'zh';
+    world.lang = nav.startsWith('en') ? 'en' : 'ko';   // 개발 중 기본은 한국어 · 영어 (2026-12-01 사용자 요청). 중국어는 언어 선택에서
   }
   G.setLang(world.lang);
   document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[G.lang];
+  document.title = G.t('app.xiuxian');
   if (q.get('dev')) { world.xiu.stones += 1e6; world.tr.mp += 1e5; G.Clock.TIME_MUL = 20; }
 
   const save = () => G.Save.save(localStorage, world);
