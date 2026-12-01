@@ -30,8 +30,8 @@ G.Fan = G.Fan || {};
   // 처음 깰 때만 보상 · 해금. 이미 깬 곳이면 rewards는 null
   // now: 집계(Fan.count)에 쓰는 시각(틱은 넘겨 준다, 빼면 지금 시각)
   Fan.clearStage = (fan, id, now) => {
-    const i = FD.stageIndex(id);
-    if (i < 0 || i <= FD.stageIndex(fan.best)) return { rewards: null, unlocks: [] };
+    const i = FD.stageIndex(id), prev = FD.stageIndex(fan.best);
+    if (i < 0 || i <= prev) return { rewards: null, unlocks: [] };
     const rewards = Fan.clearReward(id);
     for (const k in rewards) fan.cur[k] += rewards[k];
     fan.best = id;
@@ -40,6 +40,7 @@ G.Fan = G.Fan || {};
     for (const k in Fan.UNLOCK) {
       if (!fan.unlocked[k] && FD.stageIndex(Fan.UNLOCK[k]) <= i) { fan.unlocked[k] = true; unlocks.push(k); }
     }
+    if (Fan.mailMilestone) Fan.mailMilestone(fan, prev, i, now);   // 가짜 공지 우편(mail.js)
     return { rewards, unlocks };
   };
 
@@ -61,10 +62,11 @@ G.Fan = G.Fan || {};
     const d = new Date(now), p = n => String(n).padStart(2, '0');
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
   };
-  // 날짜가 바뀌었으면 하루 기록을 비운다. 바뀌었으면 true
+  // 날짜가 앞으로 바뀌었으면 하루 기록을 비운다. 바뀌었으면 true
+  //   열쇠(YYYY-MM-DD)는 글자 비교 → 시계가 뒤로 가도 비우지 않는다(옛 저장의 day 0은 글자가 아니라 처음 한 번 구른다)
   Fan.rollDay = (fan, now) => {
     const k = Fan.dayKey(now);
-    if (fan.day === k) return false;
+    if (typeof fan.day === 'string' && k <= fan.day) return false;
     fan.day = k; fan.daily = {};
     return true;
   };

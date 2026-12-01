@@ -115,6 +115,19 @@ G.Save = G.Save || {};
     if (!cnt(f.total) || !flags(f.achDone)) return false;
     const ci = f.checkin;
     if (!isObj(ci) || typeof ci.day !== 'string' || !Number.isInteger(ci.n) || ci.n < 0 || !Number.isInteger(ci.newbie) || ci.newbie < 0 || ci.newbie > G.Fan.CHECKIN.newbie.length) return false;
+    // 상점 · 우편(옛 저장엔 없다 → 기본값)
+    const sh = f.shop, ml = f.mail, MC = G.Fan.MAIL_CAP;
+    if (!isObj(sh) || typeof sh.win !== 'string' || typeof sh.day !== 'string' || !Number.isInteger(sh.rerolls) || sh.rerolls < 0 || !Number.isInteger(sh.refreshN) || sh.refreshN < 0) return false;
+    if (!Number.isInteger(sh.ch) || sh.ch < 1 || !isObj(sh.bought) || !Object.keys(sh.bought).every(k => /^[0-7]$/.test(k) && sh.bought[k] === true)) return false;
+    if (!isObj(ml) || !Array.isArray(ml.list) || ml.list.length > MC || !Number.isInteger(ml.nextId) || ml.nextId < 1) return false;
+    const mids = new Set();
+    for (const m of ml.list) {
+      if (!isObj(m) || !Number.isInteger(m.id) || m.id < 1 || m.id >= ml.nextId || mids.has(m.id) || typeof m.key !== 'string' || !isObj(m.vars) || !isObj(m.rewards) || !fin(m.at)) return false;
+      if (typeof m.read !== 'boolean' || typeof m.claimed !== 'boolean') return false;
+      if (!Object.keys(m.rewards).every(k => G.FD.CURRENCIES.includes(k) && fin(m.rewards[k]) && m.rewards[k] > 0)) return false;
+      if (!Object.keys(m.vars).every(k => ['string', 'number'].includes(typeof m.vars[k]))) return false;
+      mids.add(m.id);
+    }
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };

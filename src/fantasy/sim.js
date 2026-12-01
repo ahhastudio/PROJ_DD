@@ -21,6 +21,7 @@ G.Fan = G.Fan || {};
   Fan.newGame = (seed, now) => {
     const fan = Fan.starter(Fan.newState(seed));
     if (Number.isFinite(now) && now > 0) fan.supplyAt = now;
+    if (Fan.mailNotice) Fan.mailNotice(fan, 'welcome', now);   // 환영 우편(mail.js)
     return fan;
   };
 

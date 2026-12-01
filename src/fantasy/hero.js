@@ -34,6 +34,7 @@ G.Fan = G.Fan || {};
       tasks: Fan.newTasks(), total: {},           // 일일 · 주간 임무 · 누적 행동 수(tasks.js)
       achDone: {},                                // 받은 판타지 업적(fan_ach.js)
       checkin: Fan.newCheckin(),                  // 출석(checkin.js)
+      shop: Fan.newShop(), mail: Fan.newMail(),   // 잡화 상점(shop.js) · 우편함(mail.js)
     };
   };
 
