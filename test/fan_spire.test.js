@@ -1,0 +1,141 @@
+'use strict';
+// 첨탑 · 진영 첨탑 (Stage 2 Task 1)
+const test = require('node:test');
+const assert = require('node:assert');
+const { loadAll, P } = require('./helpers');
+const G = loadAll();
+const Fan = G.Fan, FD = G.FD;
+const NOW = new Date(2026, 11, 2, 12).getTime(), DAY = 86400000;
+
+const open = (kind = 'main') => {
+  const f = Fan.newGame(1, NOW);
+  f.unlocked.spire = true; f.unlocked.spireFaction = true;
+  return f;
+};
+const hero = (f, id, lv = 1) => { Fan.addCopy(f, id); f.heroes[id].lv = lv; };
+
+test('spire_unlock', () => {
+  const f = Fan.newGame(1, NOW);
+  assert.equal(Fan.spireBattle(f, 'main', 1, NOW), null);
+  assert.equal(Fan.UNLOCK.spire, '2-12'); assert.equal(Fan.UNLOCK.spireFaction, '10-1');
+  f.best = '2-11'; Fan.clearStage(f, '2-12');
+  assert.ok(f.unlocked.spire);
+  assert.ok(Fan.spireBattle(f, 'main', 1, NOW));
+  assert.equal(Fan.spireBattle(f, 'tide', 1, NOW), null);   // 진영 첨탑은 10-1부터
+});
+
+test('spire_floor_enemies_deterministic_and_rising', () => {
+  assert.deepEqual(P(Fan.spireFloorEnemies('main', 7)), P(Fan.spireFloorEnemies('main', 7)));
+  let prev = 0;
+  for (const fl of [1, 10, 50, 100, 200, 300]) {
+    const p = Fan.spirePower('main', fl);
+    assert.ok(p > prev, 'floor ' + fl); prev = p;
+  }
+  assert.ok(Fan.spirePower('main', 1) <= FD.stagePower('3-1') && Fan.spirePower('main', 1) >= FD.stagePower('2-1') * 0.8);
+  assert.ok(Fan.spirePower('main', 300) > FD.stagePower('20-40'));
+  assert.equal(Fan.spireFloorEnemies('main', 10).some(e => e.tier === 'boss'), true);
+  for (const k of FD.BASE_FACTIONS) assert.ok(Fan.spireFloorEnemies(k, 1).length >= 2);
+  assert.equal(Fan.spireFloorEnemies('bogus', 1), null);
+});
+
+test('spire_reward_once', () => {
+  const f = open();
+  const bt = Fan.spireBattle(f, 'main', 1, NOW);
+  const g0 = f.cur.gold, d0 = f.cur.dust;
+  bt.result = 'win';
+  const r = Fan.spireWin(f, 'main', bt);
+  assert.equal(f.spire.main, 1);
+  assert.ok(f.cur.gold > g0 && f.cur.dust > d0);
+  const g1 = f.cur.gold;
+  assert.equal(Fan.spireWin(f, 'main', bt), null);   // 같은 전투로 두 번 못 받는다
+  assert.equal(f.spire.main, 1); assert.equal(f.cur.gold, g1);
+  assert.ok(r.rewards.gold > 0);
+  const lost = Fan.spireBattle(f, 'main', 2, NOW); lost.result = 'lose';
+  assert.equal(Fan.spireWin(f, 'main', lost), null);
+});
+
+test('spire_milestone_10', () => {
+  const f = open();
+  f.spire.main = 8;
+  let r = Fan.spireWin(f, 'main'); assert.equal(f.spire.main, 9); assert.equal(r.rewards.dia || 0, 0);
+  const n0 = f.gearInv.length, d0 = f.cur.dia, fl0 = f.cur.flyer;
+  r = Fan.spireWin(f, 'main'); assert.equal(f.spire.main, 10);
+  assert.ok(r.rewards.dia > 0 && r.rewards.flyer > 0 && r.rewards.gear >= 1);
+  assert.equal(f.cur.dia - d0, r.rewards.dia); assert.ok(f.cur.flyer - fl0 >= r.rewards.flyer);
+  assert.equal(f.gearInv.length - n0, r.rewards.gear);
+  f.spire.main = 19; r = Fan.spireWin(f, 'main'); assert.ok(r.rewards.dia > 0);
+});
+
+test('spire_300_cap', () => {
+  const f = open();
+  f.spire.main = 299;
+  assert.ok(Fan.spireWin(f, 'main'));
+  assert.equal(f.spire.main, 300);
+  assert.equal(Fan.spireBattle(f, 'main', 1, NOW), null);
+  assert.equal(Fan.spireWin(f, 'main'), null);
+  assert.equal(f.spire.main, 300);
+});
+
+test('faction_spire_team_filter', () => {
+  const f = open();
+  const ids = Object.keys(FD.HERO);
+  const of = fac => ids.filter(i => FD.HERO[i].faction === fac);
+  const [t1, t2] = of('tide'), c1 = of('cog')[0], w1 = of('wanderer')[0];
+  for (const i of [t1, t2, c1, w1]) hero(f, i);
+  f.team = [t1, c1, w1, t2, null];
+  const bt = Fan.spireBattle(f, 'tide', 1, NOW);
+  const refs = bt.allies.map(u => u.ref).sort();
+  assert.deepEqual(refs, [t1, t2, w1].sort());
+  assert.ok(!refs.includes(c1));
+  const mb = Fan.spireBattle(f, 'main', 1, NOW);
+  assert.equal(mb.allies.length, 4);
+  assert.deepEqual(P(f.team), [t1, c1, w1, t2, null]);   // 편성은 그대로
+});
+
+test('faction_spire_daily_limit', () => {
+  const f = open();
+  const L = Fan.SPIRE.dailyFaction;
+  assert.equal(Fan.spireLeft(f, 'tide', NOW), L);
+  for (let k = 0; k < L; k++) assert.ok(Fan.spireWin(f, 'tide', null, NOW), 'win ' + k);
+  assert.equal(Fan.spireLeft(f, 'tide', NOW), 0);
+  assert.equal(Fan.spireBattle(f, 'tide', 1, NOW), null);
+  assert.equal(Fan.spireWin(f, 'tide', null, NOW), null);
+  assert.equal(f.spire.tide, L);
+  assert.equal(Fan.spireLeft(f, 'cog', NOW), L);           // 진영마다 따로
+  assert.equal(Fan.spireLeft(f, 'tide', NOW + DAY), L);
+  assert.ok(Fan.spireBattle(f, 'tide', 1, NOW + DAY));
+  assert.ok(Fan.spireWin(f, 'tide', null, NOW + DAY));
+  assert.equal(f.spire.tide, L + 1);
+  assert.equal(Fan.spireLeft(f, 'main', NOW), Infinity);   // 본 첨탑은 한도 없음
+});
+
+test('spire_live_separate_from_campaign', () => {
+  const f = open();
+  Fan.tick(f, 1, Fan.NO_MODS, NOW);
+  const stage = f.stage;
+  const bt = Fan.spireBattle(f, 'main', 1, NOW);
+  assert.equal(Fan.spireLive(f), bt);
+  G.FB.step(bt, 5, Fan.NO_MODS);
+  assert.equal(f.stage, stage);
+  Fan.spireClose(f);
+  assert.equal(Fan.spireLive(f), null);
+});
+
+test('save_compat_spire', () => {
+  const w = G.Save.newWorld ? G.Save.newWorld(1, NOW) : null;
+  const f = Fan.newGame(1, NOW);
+  assert.ok(f.spire && f.spire.main === 0);
+  const old = JSON.parse(JSON.stringify(f)); delete old.spire;
+  const s = G.Save.deserialize(G.Save.serialize({ xiu: G.Xiu.newState(1), tr: G.TR.newState(), fan: old }), NOW);
+  assert.ok(s, 'loads');
+  assert.equal(s.fan.spire.main, 0);
+  assert.ok(s.fan.heroes && Object.keys(s.fan.heroes).length > 0);
+  // 깨진 spire만 fan 칸 리셋, xiuxian은 그대로
+  const bad = JSON.parse(JSON.stringify(f)); bad.spire = { main: -3, daily: 5 };
+  const xs = G.Xiu.newState(1); xs.xiuwei = 777;
+  const s2 = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: bad }), NOW);
+  assert.ok(s2); assert.equal(s2.xiu.xiuwei, 777); assert.equal(s2.fan.spire.main, 0);
+  const good = JSON.parse(JSON.stringify(f)); good.spire.main = 42; good.spire.tide = 3;
+  const s3 = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: good }), NOW);
+  assert.equal(s3.fan.spire.main, 42); assert.equal(s3.fan.spire.tide, 3);
+});

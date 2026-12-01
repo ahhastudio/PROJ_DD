@@ -132,11 +132,9 @@
     const g = (mons.length * (A * gRef + S) - sp) / a;
     return Math.max(1, Math.round(1 + (g - 1) / FD.MON_GROWTH));
   };
-  FD.stageEnemies = id => {
-    const i = FD.stageIndex(id);
-    if (i < 0) return null;
-    const s = LIST[i], pool = FD.chapterPool(s.ch), fac = FD.chapterFaction(s.ch);
-    const E = FD.ENEMY_LV, ref = E.base + E.perStage * i + E.perChapter * (s.ch - 1);
+  // 적 구성 본체. s = {ch, st, boss, elite}, i = 무리 수를 정하는 순번, ref = 기준 레벨, fac = 적 진영 표시(첨탑도 쓴다)
+  FD.enemiesFor = (s, i, ref, fac) => {
+    const pool = FD.chapterPool(s.ch);
     const n = s.boss ? 5 : Math.min(5, 2 + Math.floor(i / 4));
     const melee = pool.filter(k => ['tank', 'warrior'].includes(FD.MONSTERS[k].role));
     const ranged = pool.filter(k => !melee.includes(k));
@@ -155,6 +153,12 @@
       out[0].tier = 'strong'; out[0].lv = lv + 2;
     }
     return out;
+  };
+  FD.stageEnemies = id => {
+    const i = FD.stageIndex(id);
+    if (i < 0) return null;
+    const s = LIST[i], E = FD.ENEMY_LV, ref = E.base + E.perStage * i + E.perChapter * (s.ch - 1);
+    return FD.enemiesFor(s, i, ref, FD.chapterFaction(s.ch));
   };
 
   // 몬스터 능력치(레벨 · 등급 반영). 성장 계수는 봇으로 맞춘다.

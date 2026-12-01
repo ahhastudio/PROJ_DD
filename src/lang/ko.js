@@ -768,6 +768,8 @@
     "fan.ui.unlock.rush": "긴급 보급이 열렸어요!",
     "fan.ui.unlock.focus": "관심 명단이 열렸어요!",
     "fan.ui.unlock.autoUlt": "궁극기 자동 사용이 열렸어요!",
+    "fan.ui.unlock.spire": "첨탑이 열렸어요!",
+    "fan.ui.unlock.spireFaction": "진영 첨탑이 열렸어요!",
     "fan.tgt.front": "앞의 적",
     "fan.tgt.back": "뒷줄 적",
     "fan.tgt.rand": "무작위 적",

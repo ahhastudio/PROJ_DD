@@ -74,6 +74,11 @@ G.Save = G.Save || {};
     for (const k of ['push', 'retryEvery']) if (f.auto[k] !== undefined && typeof f.auto[k] !== 'boolean') return false;
     if (f.stats.fallback !== undefined && typeof f.stats.fallback !== 'boolean') return false;
     for (const k of ['farmN', 'fights', 'tries']) if (f.stats[k] !== undefined && !(fin(f.stats[k]) && f.stats[k] >= 0)) return false;
+    // 첨탑: 깬 층 0~300, 하루 사용량(옛 저장엔 없다 → 기본값으로 채워진다)
+    const sp = f.spire, cap = G.Fan.SPIRE.floors;
+    if (!isObj(sp) || !isObj(sp.daily) || typeof sp.daily.day !== 'string' || !isObj(sp.daily.used)) return false;
+    for (const k of G.Fan.spireKinds()) if (!Number.isInteger(sp[k]) || sp[k] < 0 || sp[k] > cap) return false;
+    for (const k in sp.daily.used) if (!Number.isInteger(sp.daily.used[k]) || sp.daily.used[k] < 0) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };

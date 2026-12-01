@@ -394,9 +394,11 @@ G.FB = G.FB || {};
   };
 
   // 우리 진형 대 스테이지 적. 잠긴 스킬(레벨 0)은 빠진다.
-  FB.fromStage = (fan, stageId, seed, opts = {}) => {
+  FB.fromStage = (fan, stageId, seed, opts = {}) => FB.fromSetup(fan, fan.team, FD.stageEnemies(stageId), seed, opts);
+  // 진형(team: 영웅 id 5칸) 대 적 목록(stageEnemies 모양). 첨탑도 이것으로 만든다.
+  FB.fromSetup = (fan, team, enemies, seed, opts = {}) => {
     const allies = [];
-    fan.team.forEach((id, pos) => {
+    team.forEach((id, pos) => {
       const h = id && FD.HERO[id];
       if (!h || !fan.heroes[id]) return;
       allies.push({
@@ -405,7 +407,7 @@ G.FB = G.FB || {};
         skills: h.skills.map((sk, n) => Object.assign({}, sk, { lv: G.Fan.skillLevel(fan, id, n) })),
       });
     });
-    const foes = (FD.stageEnemies(stageId) || []).map(e => {
+    const foes = (enemies || []).map(e => {
       const m = FD.MONSTERS[e.mon] || FD.BOSSES[e.mon];
       return {
         ref: e.mon, faction: e.faction, role: m.role, type: m.type, pos: e.pos, tier: e.tier, pattern: m.pattern,

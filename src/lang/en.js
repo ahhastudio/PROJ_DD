@@ -769,6 +769,8 @@
     "fan.ui.unlock.rush": "Rush Supply unlocked!",
     "fan.ui.unlock.focus": "Focus List unlocked!",
     "fan.ui.unlock.autoUlt": "Auto ultimates unlocked!",
+    "fan.ui.unlock.spire": "The Spire unlocked!",
+    "fan.ui.unlock.spireFaction": "Faction Spires unlocked!",
     "fan.tgt.front": "Front enemy",
     "fan.tgt.back": "Back-row enemy",
     "fan.tgt.rand": "Random enemy",

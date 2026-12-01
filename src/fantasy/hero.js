@@ -28,6 +28,7 @@ G.Fan = G.Fan || {};
       focus: {},                                  // 관심 명단: 진영별 영웅 5명
       auto: { ult: false, push: true, retryEvery: true },   // push: 이기면 다음으로 · retryEvery: 물러난 뒤 자동 재도전
       unlocked: {}, stats: {},
+      spire: Fan.newSpire(),                      // 첨탑 층 기록 + 진영 첨탑 하루 사용량(spire.js)
     };
   };
 
