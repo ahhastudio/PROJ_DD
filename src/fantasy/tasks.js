@@ -9,7 +9,7 @@ G.Fan = G.Fan || {};
   // 집계 키: win(전투 승리) · farm(반복 승리) · clear(첫 클리어) · claimSupply · rush · recruit(회수) · levelUp · awaken
   //   · starUp · dismantle(점 수) · quest(의뢰 완료) · spire(첨탑 층) · shopBuy(상점, Task 5) · checkin
   //   · delve(탐사 전투 승리) · puzzle(전술 시험 첫 클리어만 — 다시 풀기는 세지 않는다) · hunt(사냥 한 판 끝낼 때)
-  Fan.COUNT_KEYS = ['win', 'farm', 'clear', 'claimSupply', 'rush', 'recruit', 'levelUp', 'awaken', 'starUp', 'dismantle', 'quest', 'spire', 'shopBuy', 'checkin', 'delve', 'puzzle', 'hunt'];
+  Fan.COUNT_KEYS = ['win', 'farm', 'clear', 'claimSupply', 'rush', 'recruit', 'levelUp', 'awaken', 'starUp', 'dismantle', 'quest', 'spire', 'shopBuy', 'checkin', 'delve', 'puzzle', 'hunt', 'duel'];
 
   // 임무 — 시작값(Task 9에서 맞춤). 일일 점수 합 120(첨탑 · 의뢰 · 긴급 보급이 안 열린 초반엔 80까지), 주간 120
   Fan.TASKS = {

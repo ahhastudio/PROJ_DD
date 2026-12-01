@@ -39,6 +39,7 @@ G.Fan = G.Fan || {};
       delve: Fan.newDelve(),                      // 심층 탐사(delve.js)
       puzzle: Fan.newPuzzle(),                    // 전술 시험(puzzle.js)
       hunt: Fan.newHunt(),                        // 거대 마수 사냥(hunt.js)
+      duel: Fan.newDuel(),                        // 결투장(duel.js)
     };
   };
 

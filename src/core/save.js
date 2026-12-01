@@ -50,6 +50,11 @@ G.Save = G.Save || {};
   const validHunt = h => isObj(h) && typeof h.week === 'string' && (h.boss === '' || G.FD.HUNT_KEYS.includes(h.boss)) && Number.isInteger(h.lv) && h.lv >= 0 &&
     typeof h.day === 'string' && Number.isInteger(h.used) && h.used >= 0 && isObj(h.best) && fin(h.best.dmg) && h.best.dmg >= 0 && Number.isInteger(h.best.tier) && h.best.tier >= 0 && h.best.tier <= G.Fan.HUNT.tiers.length &&
     (h.pending === null || (isObj(h.pending) && fin(h.pending.seed) && typeof h.pending.week === 'string' && typeof h.pending.day === 'string'));
+  // 결투장 칸(옛 저장엔 없다 → 기본값). 깨졌으면 loadFan이 이 칸만 기본값으로
+  const validDuel = u => isObj(u) && typeof u.day === 'string' && typeof u.week === 'string' && Number.isInteger(u.used) && u.used >= 0 && Number.isInteger(u.refresh) && u.refresh >= 0 &&
+    Number.isInteger(u.rating) && u.rating >= 0 && Number.isInteger(u.wins) && u.wins >= 0 &&
+    Array.isArray(u.def) && u.def.length === 5 && u.def.every(x => x === null || (typeof x === 'string' && G.FD.HERO[x])) &&
+    Array.isArray(u.log) && u.log.length <= 20 && u.log.every(e => isObj(e) && fin(e.at) && (e.kind === 'atk' || e.kind === 'def') && typeof e.win === 'boolean' && Number.isInteger(e.d));
   const validDelve = (d, f) => {
     const FD = G.FD, D = G.Fan.DELVE, NF = D.rows.length, MID = Math.floor(D.lanes / 2);
     if (!isObj(d) || typeof d.key !== 'string' || !Number.isInteger(d.runs) || d.runs < 0 || !Number.isInteger(d.bestFloor) || d.bestFloor < 0 || d.bestFloor > NF) return false;
@@ -188,6 +193,7 @@ G.Save = G.Save || {};
     if (!validDelve(f.delve, f)) return false;
     if (!validPuzzle(f.puzzle)) return false;
     if (!validHunt(f.hunt)) return false;
+    if (!validDuel(f.duel)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -201,6 +207,7 @@ G.Save = G.Save || {};
       if (!validDelve(f.delve, f)) f.delve = G.Fan.newDelve();   // 깨진 탐사 칸만 기본값(팬 · 수선은 그대로)
       if (!validPuzzle(f.puzzle)) f.puzzle = G.Fan.newPuzzle();   // 깨진 시험 칸만 기본값
       if (!validHunt(f.hunt)) f.hunt = G.Fan.newHunt();           // 깨진 사냥 칸만 기본값
+      if (!validDuel(f.duel)) f.duel = G.Fan.newDuel();           // 깨진 결투장 칸만 기본값
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
