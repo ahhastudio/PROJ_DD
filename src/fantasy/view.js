@@ -193,8 +193,9 @@ G.FanView = G.FanView || {};
   V.onEvents = (events, w) => {
     for (const e of events) {
       if (e.type === 'fanUnlock') {
-        G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
-        if (V.root) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
+        // 창이 열려 있으면 창 안에서만, 닫혀 있으면 바탕화면 알림
+        if (V.root && V.root.isConnected) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
+        else G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
       }
       if (e.type === 'fanClear' || e.type === 'fanLose') G.FanBattleView && G.FanBattleView.onResult(V, e);

@@ -7,7 +7,7 @@ G.Desktop = G.Desktop || {};
   DK.ICONS = [
     { id: 'xiuxian', img: 'desk_xiuxian', glyph: '仙', labelKey: 'app.xiuxian', ready: true },
     { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true },
-    { id: 'dungeon', img: 'desk_dungeon', glyph: '窟', labelKey: 'app.dungeon', ready: false },
+    { id: 'fantasy', img: 'desk_fantasy', glyph: '⚔', labelKey: 'app.fantasy', ready: true },
     { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false },
   ];
 
