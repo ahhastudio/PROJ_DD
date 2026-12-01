@@ -103,6 +103,24 @@ G.Fan = G.Fan || {};
     return { id, pts: d.pts, total: Fan.taskPoints(fan, d.which, now) };
   };
 
+  // 지금 받을 수 있는 임무 + 상자 수(which를 빼면 일일 · 주간 합)
+  Fan.taskClaimable = (fan, now = Date.now(), which) => {
+    const ws = which ? [which] : ['d', 'w'], t = roll(fan, now);
+    let n = Fan.taskList(fan, now).filter(x => ws.includes(x.which) && x.done && !x.claimed).length;
+    for (const w of ws) {
+      const pts = Fan.taskPoints(fan, w, now);
+      n += Fan.TASK_CHEST.tiers.filter(tier => pts >= tier && !t.chest[w + '_' + tier]).length;
+    }
+    return n;
+  };
+  // 상자를 열었나
+  Fan.taskChestOpened = (fan, which, tier, now = Date.now()) => !!roll(fan, now).chest[which + '_' + tier];
+  // 다음 초기화 시각: 일일 = 내일 0시(현지), 주간 = 다음 월요일 0시
+  Fan.taskResetAt = (which, now = Date.now()) => {
+    const d = new Date(now), back = which === 'w' ? (d.getDay() + 6) % 7 : 0;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + (which === 'w' ? 7 : 1)).getTime();
+  };
+
   Fan.payRewards = (fan, r) => { for (const k in r) fan.cur[k] = (fan.cur[k] || 0) + r[k]; };
 
   // 활동 점수 상자(which 'd' | 'w', tier 20~100). 점수가 모자라거나 이미 열었으면 null

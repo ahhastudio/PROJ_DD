@@ -32,7 +32,9 @@ G.Fan = G.Fan || {};
     const next = can ? c.n : c.n - 1;   // 오늘 받았으면 오늘 받은 칸을 보여 준다
     const day = (Math.max(0, next) % N.cal.length) + 1;
     const nb = can ? c.newbie : c.newbie - 1;
-    return { can, day, n: c.n, newbie: nb >= 0 && nb < N.newbie.length ? nb + 1 : null, reward: N.cal[day - 1], newbieReward: nb >= 0 && nb < N.newbie.length ? N.newbie[nb] : null };
+    // got: 이번 30일 칸 중 받은 칸 수 · nbGot: 받은 신규 보너스 수
+    const got = can ? c.n % N.cal.length : ((c.n - 1) % N.cal.length) + 1;
+    return { can, day, n: c.n, got, nbGot: Math.min(c.newbie, N.newbie.length), newbie: nb >= 0 && nb < N.newbie.length ? nb + 1 : null, reward: N.cal[day - 1], newbieReward: nb >= 0 && nb < N.newbie.length ? N.newbie[nb] : null };
   };
 
   Fan.checkinClaim = (fan, now = Date.now()) => {

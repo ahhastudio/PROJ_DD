@@ -22,6 +22,27 @@ G.Fan = G.Fan || {};
     };
   };
 
+  // 판타지 화면용 짧은 수(유효 숫자 3자리 안팎, 내림 → 가진 것보다 크게 보이지 않게). 수선의 G.fmt와 따로.
+  //   ko 15000 → 1.5만 · 1000000 → 100만, en 15000 → 15K · 1000000 → 1M, zh는 万/亿
+  Fan.fmt = (n, lang) => {
+    lang = lang || G.lang || 'ko';
+    if (!Number.isFinite(n)) return n > 0 ? '∞' : '0';
+    const neg = n < 0 ? '-' : '';
+    n = Math.floor(Math.abs(n));
+    if (n < 1e4) return neg + n;
+    const U = lang === 'en' ? [[1e3, 'K'], [1e6, 'M'], [1e9, 'B'], [1e12, 'T']]
+      : lang === 'ko' ? [[1e4, '만'], [1e8, '억'], [1e12, '조']] : [[1e4, '万'], [1e8, '亿'], [1e12, '兆']];
+    const lim = lang === 'en' ? 1000 : 10000;
+    for (let i = 0; i < U.length; i++) {
+      const [v, s] = U[i], x = n / v;
+      if (x >= lim && i < U.length - 1) continue;
+      if (x >= lim * 10) break;
+      const t = x < 100 ? Math.floor(x * 10) / 10 : Math.floor(x);
+      return neg + t + s;
+    }
+    return neg + n.toExponential(1);
+  };
+
   Fan.nextStage = id => {
     const L = FD.stageList(), i = FD.stageIndex(id);
     return i < 0 || i + 1 >= L.length ? null : L[i + 1].id;

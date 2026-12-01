@@ -57,7 +57,7 @@ G.FanView = G.FanView || {};
   V.Q_COLOR = ['#9aa5b1', '#4cbb5e', '#3a8ee6', '#a35ee8', '#f39a1c', '#ff4f6a'];
   V.RAR_COLOR = { r: '#6fa0d0', sr: '#b06be0', ssr: '#ffb020', wanderer: '#2fc6a8' };
 
-  V.fmt = n => G.fmt(Math.floor(n));
+  V.fmt = n => G.Fan.fmt(n);   // 짧은 수(campaign.js). 수선의 G.fmt와 따로
   // 비용 한 칸: 아이콘 + 수(모자라면 빨강)
   V.cost = (fan, cur, n) => h('span.fan-cost' + (fan.cur[cur] < n ? '.short' : ''), null, V.icon(V.CUR_ICON[cur]), V.fmt(n));
   V.facName = f => G.t('fan.fac.' + f);
@@ -166,12 +166,15 @@ G.FanView = G.FanView || {};
 
   const renderTop = (w) => {
     const fan = w.fan;
-    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan)]);
+    const mails = G.Fan.mailPending(fan);
+    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails]);
     if (V.sig.top === sig) return;
     V.sig.top = sig;
     V.top.replaceChildren(
       h('div.fan-power', { title: G.t('fan.ui.teamPower') }, h('b', null, '⚡'), V.fmt(G.Fan.teamPower(fan))),
-      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur', { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c]))))));
+      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur', { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c]))))),
+      // 우편: 안 받은 보상 수 배지
+      h('button.fan-topmail', { title: G.t('fan.mail.title'), onclick: () => G.FanAdv.open(V, 'mail') }, V.icon('mail'), mails ? h('span.n', null, mails > 99 ? '99+' : String(mails)) : null));
   };
 
   const dots = w => {
@@ -183,9 +186,21 @@ G.FanView = G.FanView || {};
     return d;
   };
 
+  // 창이 실제로 보이나(닫힘 · 최소화 · 폰에서 뒤로 가려짐이 아니면)
+  V.shown = () => {
+    const ws = G.WM.world && G.WM.world.wm.wins.fantasy;
+    return !!(V.root && ws && ws.open && !ws.min && !document.hidden && (!G.WM.isMobile() || G.WM.top(G.WM.world.wm) === 'fantasy'));
+  };
+
   V.render = w => {
     if (!V.root) return;
     renderTop(w);
+    // 출석: 현지 날짜마다 창을 처음 볼 때 한 번(받을 게 있을 때만)
+    const dk = G.Fan.dayKey(Date.now());
+    if (V.ciDay !== dk && V.shown()) {
+      V.ciDay = dk;
+      if (G.Fan.checkinState(w.fan).can && G.FanCheckinView) setTimeout(() => G.FanCheckinView.popup(V), 500);
+    }
     const d = dots(w);
     const navSig = G.lang + V.tab + JSON.stringify(d) + !!w.fan.unlocked.recruit;
     if (V.sig.nav !== navSig) {
@@ -209,9 +224,7 @@ G.FanView = G.FanView || {};
     for (const e of events) {
       if (e.type === 'fanUnlock') {
         // 창이 보일 때만 창 안, 닫힘 · 최소화 · (폰에서) 뒤로 가려졌으면 바탕화면 알림
-        const ws = G.WM.world && G.WM.world.wm.wins.fantasy;
-        const shown = V.root && ws && ws.open && !ws.min && (!G.WM.isMobile() || G.WM.top(G.WM.world.wm) === 'fantasy');
-        if (shown) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
+        if (V.shown()) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
         else G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
       }

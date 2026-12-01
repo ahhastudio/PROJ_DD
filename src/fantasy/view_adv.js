@@ -12,6 +12,11 @@ G.FanAdv = G.FanAdv || {};
   // 카드: unlock = G.Fan.UNLOCK 열쇠(없으면 늘 열림) · screen = 여는 화면(기본 id) · arg = 화면에 넘길 값
   //   dot(fan, now) · info(fan, now) = 빨간 점 · 한 줄 설명(없으면 화면 mod.dot · 기본 설명 키)
   const FD = G.FD;
+  // 「3시간 12분」 · 「4일 22시간」 꼴(분 단위라 카드 서명이 1분에 한 번만 바뀐다)
+  const hm = A.hm = sec => {
+    const m = Math.max(0, Math.ceil(sec / 60)), hh = Math.floor(m / 60);
+    return hh >= 24 ? G.t('fan.ui.dh', { d: Math.floor(hh / 24), h: hh % 24 }) : G.t('fan.ui.hm', { h: hh, m: m % 60 });
+  };
   A.CARDS = [
     { id: 'spire', icon: 'spire', color: '#7b6cf0', unlock: 'spire', arg: 'main',
       dot: (fan, now) => G.Fan.spireReady(fan, 'main', now),
@@ -29,11 +34,18 @@ G.FanAdv = G.FanAdv || {};
     { id: 'bond', icon: 'bond', color: '#3a8ee6', unlock: 'bond',
       dot: (fan, now) => G.Fan.bondReady(fan, now),
       info: fan => G.t('fan.adv.bondLv', { n: G.Fan.bondLevel(fan) }) },
-    { id: 'tasks', icon: 'tasks', color: '#34b04a' },
-    { id: 'checkin', icon: 'checkin', color: '#ff6b8a' },
-    { id: 'shop', icon: 'shop', color: '#f39a1c' },
-    { id: 'mail', icon: 'mail', color: '#5a8bd8' },
-    { id: 'vip', icon: 'vip', color: '#c79a1c' },
+    { id: 'tasks', icon: 'tasks', color: '#34b04a',
+      dot: (fan, now) => G.Fan.taskClaimable(fan, now) > 0 || G.Fan.achClaimable(fan) > 0,
+      info: (fan, now) => G.t('fan.adv.taskPts', { n: G.Fan.taskPoints(fan, 'd', now) }) },
+    { id: 'checkin', icon: 'checkin', color: '#ff6b8a',
+      dot: (fan, now) => G.Fan.checkinState(fan, now).can,
+      info: (fan, now) => { const c = G.Fan.checkinState(fan, now); return c.can ? G.t('fan.adv.ciReady') : G.t('fan.adv.ciDone', { n: c.n }); } },
+    { id: 'shop', icon: 'shop', color: '#f39a1c',
+      info: (fan, now) => G.t('fan.adv.shopLeft', { t: hm((G.Fan.shopNextAt(now) - now) / 1000) }) },
+    { id: 'mail', icon: 'mail', color: '#5a8bd8',
+      dot: fan => G.Fan.mailPending(fan) > 0,
+      info: fan => { const n = G.Fan.mailPending(fan); return n ? G.t('fan.adv.mailN', { n }) : null; } },
+    { id: 'vip', icon: 'vip', color: '#c79a1c', info: fan => 'VIP ' + G.Fan.vipLevel(fan) },
   ];
   const isOpen = (fan, c) => !c.unlock || !!fan.unlocked[c.unlock];
   const screenOf = c => A.screens[c.screen || c.id] || null;

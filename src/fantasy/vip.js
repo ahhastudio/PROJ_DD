@@ -31,18 +31,41 @@ G.Fan = G.Fan || {};
     if (s === 3) return Fan.vipPerks(fan).speed3 ? 3 : 2;   // 혜택 없이 3이면 2로
     return s === 2 ? 2 : 1;
   };
+  // 배속 버튼을 한 번 누른 뒤 auto.speed 값: 1 → 2 → (VIP 혜택이 있으면 3) → 1
+  Fan.nextSpeed = fan => {
+    const nx = Fan.speedMul(fan) % 3 + 1;
+    return nx === 3 && !Fan.vipPerks(fan).speed3 ? 1 : nx;
+  };
 
   // ── 가짜 상품 ── 가격은 가짜 원화 · 달러
   Fan.OFFERS = [
-    { id: 'growth', krw: 9900, usd: 7.99, on: ['chapter', 'awakenShort'] },
-    { id: 'monthly', krw: 4900, usd: 3.99, on: ['lose', 'chapter'] },
-    { id: 'firstx2', krw: 1200, usd: 0.99, on: ['lose', 'awakenShort', 'chapter'] },
-    { id: 'chapterPack', krw: 14900, usd: 11.99, on: ['chapter'] },
-    { id: 'limitedHero', krw: 29900, usd: 24.99, on: ['lose', 'awakenShort'] },
-    { id: 'dustBag', krw: 3300, usd: 2.99, on: ['awakenShort'] },
+    { id: 'growth', krw: 9900, usd: 7.99, off: 80, on: ['chapter', 'awakenShort'] },
+    { id: 'monthly', krw: 4900, usd: 3.99, off: 75, on: ['lose', 'chapter'] },
+    { id: 'firstx2', krw: 1200, usd: 0.99, off: 90, on: ['lose', 'awakenShort', 'chapter'] },
+    { id: 'chapterPack', krw: 14900, usd: 11.99, off: 70, on: ['chapter'] },
+    { id: 'limitedHero', krw: 29900, usd: 24.99, off: 85, on: ['lose', 'awakenShort'] },
+    { id: 'dustBag', krw: 3300, usd: 2.99, off: 60, on: ['awakenShort'] },
   ];
+  // 가짜 「원래 가격」(off % 할인 전): 원화는 ×900원 꼴, 달러는 .99 꼴로 올려 그럴듯하게
+  Fan.offerWas = id => {
+    const o = Fan.OFFERS.find(x => x.id === id);
+    if (!o) return null;
+    const k = 1 / (1 - o.off / 100);
+    return { krw: Math.ceil((o.krw * k + 100) / 1000) * 1000 - 100, usd: Math.round((Math.ceil(o.usd * k) - 0.01) * 100) / 100 };
+  };
+  // 시계 사건 → 상품 사건: 앞에서 져서 물러남(fanFallback) → 'lose', 장의 마지막 스테이지 첫 클리어(fanClear) → 'chapter'
+  Fan.offerEvent = e => {
+    if (!e) return null;
+    if (e.type === 'fanFallback') return 'lose';
+    if (e.type === 'fanClear') {
+      const L = FD.stageList(), i = FD.stageIndex(e.stage);
+      if (i >= 0 && i + 1 < L.length && L[i + 1].ch !== L[i].ch) return 'chapter';
+    }
+    return null;
+  };
   Fan.OFFER_DAILY_MAX = 3;
   FD.addTextKeys(Fan.OFFERS.map(o => 'fan.offer.' + o.id));
+  FD.addTextKeys(Fan.OFFERS.map(o => 'fan.offer.d.' + o.id));
 
   // 사건(lose · chapter · awakenShort)에서 띄울 상품 id. 하루 3번 · 전체/상품별 「다시 보지 않기」를 지킨다. 없으면 null
   Fan.offerTrigger = (fan, event, now) => {

@@ -6,6 +6,7 @@ G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
   Fan.MAIL_CAP = 100;
+  Fan.MAIL_WARN = 90;   // 이만큼 차면 화면에 「곧 넘쳐요」
 
   // 가짜 공지 표. on: 'new'(새 게임) · stage(처음 그 스테이지를 깰 때). 보상은 사과 선물(시작값, Task 9에서 맞춤)
   Fan.NOTICES = [
@@ -74,6 +75,15 @@ G.Fan = G.Fan || {};
       for (const k in r.rewards) sum[k] = (sum[k] || 0) + r.rewards[k];
     }
     return { count, rewards: sum };
+  };
+  // 안 받은 보상이 있는 우편 수
+  Fan.mailPending = fan => ensure(fan).list.filter(m => hasRewards(m) && !m.claimed).length;
+  Fan.mailUnread = fan => ensure(fan).list.filter(m => !m.read).length;
+  // 읽었고 받을 것이 없는 우편을 모두 지운다 → 지운 수
+  Fan.mailDeleteRead = fan => {
+    const ml = ensure(fan), before = ml.list.length;
+    ml.list = ml.list.filter(m => !(m.read && (!hasRewards(m) || m.claimed)));
+    return before - ml.list.length;
   };
   // 읽고 받은(또는 보상 없는) 것만 지운다
   Fan.mailDelete = (fan, id) => {

@@ -40,6 +40,7 @@ G.Fan = G.Fan || {};
     return { id: a.id, kind: a.kind, have: Math.min(have, a.need), need: a.need, done: have >= a.need, claimed: !!done(fan)[a.id], dia: a.dia };
   };
   Fan.achList = fan => Fan.FAN_ACH.map(a => view(fan, a));
+  Fan.achClaimable = fan => Fan.achList(fan).filter(a => a.done && !a.claimed).length;
   // 다 이룬 업적의 다이아를 받는다. 한 번만
   Fan.achClaim = (fan, id) => {
     const a = BY[id];

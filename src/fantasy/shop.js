@@ -19,11 +19,17 @@ G.Fan = G.Fan || {};
   };
   FD.addTextKeys(['fan.shop.title']);
   FD.addTextKeys(Fan.SHOP.kinds.map(k => 'fan.shop.' + k));
+  FD.addTextKeys(Fan.SHOP.kinds.map(k => 'fan.shop.d.' + k));
 
   Fan.newShop = () => ({ win: '', rerolls: 0, ch: 1, bought: {}, day: '', refreshN: 0 });
   const ensure = fan => { if (!fan.shop || typeof fan.shop !== 'object') fan.shop = Fan.newShop(); return fan.shop; };
   // 창 열쇠 YYYY-MM-DD#0|1|2 (글자 비교 = 시간 순서)
   Fan.shopWindow = now => Fan.dayKey(now) + '#' + Math.floor(new Date(now).getHours() / Fan.SHOP.hours);
+  // 다음 창이 열리는 시각(현지 0 · 8 · 16시)
+  Fan.shopNextAt = now => {
+    const d = new Date(now), H = Fan.SHOP.hours;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), (Math.floor(d.getHours() / H) + 1) * H).getTime();
+  };
   // 창 · 날이 앞으로 바뀌었으면 비운다
   const roll = (fan, now) => {
     const s = ensure(fan), wk = Fan.shopWindow(now), dk = Fan.dayKey(now);

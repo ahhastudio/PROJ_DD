@@ -107,13 +107,13 @@ G.FanSpireView = G.FanSpireView || {};
       const fl = S.bt.spire.floor, r = S.result;
       V.rebuild(S.over, JSON.stringify([G.lang, S.kind, fl, G.Fan.speedMul(fan)]), () => [
         h('div.sn', null, h('b', null, G.t('fan.sp.floorN', { n: fl })), kindName(S.kind), fl % 10 === 0 ? h('span.tag.boss', null, G.t('fan.ui.boss')) : null),
-        h('button.fan-tog.on', { onclick: () => { const nx = G.Fan.speedMul(fan) % 3 + 1; fan.auto.speed = nx === 3 && !G.Fan.vipPerks(fan).speed3 ? 1 : nx; V.dirty(); } }, '×' + G.Fan.speedMul(fan)),
+        h('button.fan-tog.on', { onclick: () => { fan.auto.speed = G.Fan.nextSpeed(fan); V.dirty(); } }, '×' + G.Fan.speedMul(fan)),
       ]);
       const endKey = r ? (r.win ? 'win' : 'lose') + JSON.stringify(r.res && r.res.rewards) + G.lang : '';
       if (S.endKey !== endKey) {
         S.endKey = endKey;
         S.endEl.hidden = !r;
-        S.endEl.className = 'fan-end' + (r ? ' ' + (r.win ? 'win' : 'lose') : '');
+        S.endEl.className = 'fan-end' + (r ? ' ' + (r.win ? 'won' : 'lose') : '');
         S.endEl.replaceChildren(...(r ? [h('div.big', null, G.t(r.win ? 'fan.ui.win' : 'fan.ui.lose')), r.res ? rewardRow(V, r.res.rewards, 'rw') : null].filter(Boolean) : []));
       }
       V.rebuild(S.body, JSON.stringify([G.lang, S.kind, fl, !!r, r && r.win, G.Fan.spireNext(fan, S.kind), G.Fan.spireLeft(fan, S.kind, now)]), () => fightBody(V, fan, now), 'fight');

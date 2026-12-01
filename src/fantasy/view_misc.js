@@ -62,8 +62,9 @@ G.FanMisc = G.FanMisc || {};
   };
 
   // 받은 것 보여 주기(아이콘이 하나씩 튀어 오른다)
-  const showGain = (V, p, title) => {
-    const items = ROWS.filter(([k]) => p[k] > 0);
+  const GAIN_ROWS = [['gold', 'gold'], ['xp', 'xp'], ['dust', 'dust'], ['dia', 'dia'], ['flyer', 'flyer'], ['stone', 'stone'], ['badge', 'badge'], ['gear', 'weapon']];
+  const showGain = M.gain = (V, p, title) => {
+    const items = GAIN_ROWS.filter(([k]) => p[k] > 0);
     const close = V.modal(h('div.fan-gain', null, h('div.fan-mh', null, h('b', null, title)),
       h('div.fan-gainrow', null, ...items.map(([k, ico], i) => h('div.gi', { style: { animationDelay: i * 0.12 + 's' } }, V.icon(ico, 'big'), h('b', null, '+' + V.fmt(p[k]))))),
       items.length ? null : h('div.fan-sub', null, G.t('fan.ui.nothing')),

@@ -89,6 +89,9 @@ G.FanBattleView = G.FanBattleView || {};
     if (e.type === 'fanClear' && e.rewards) V.dirty();
     if (e.type === 'fanFallback') { if (B.seen(V)) V.toast(G.t('fan.ui.fallback', { stage: e.from, to: e.to })); V.dirty(); }
     if (e.type === 'fanChallenge') { if (B.seen(V)) V.toast(G.t('fan.ui.challengeGo', { stage: e.stage })); V.dirty(); }
+    // 가짜 결제 팝업: 앞에서 져서 물러남 · 새 장. 승패 창이 지나간 뒤에 띄운다(전투는 그대로 돈다)
+    const ev = G.Fan.offerEvent(e);
+    if (ev && G.FanShopView) setTimeout(() => G.FanShopView.offer(V, ev), END_SHOW + 150);
   };
 
   // ── 배경(장마다 색만 바꿔 캐시) ──
@@ -259,7 +262,7 @@ G.FanBattleView = G.FanBattleView || {};
     if (S.endKey !== key + G.lang) {
       S.endKey = key + G.lang;
       S.endEl.hidden = !key;
-      S.endEl.className = 'fan-end' + (showing ? ' ' + e.result : stopped ? ' lose stop' : '');
+      S.endEl.className = 'fan-end' + (showing ? (e.result === 'win' ? ' won' : ' lose') : stopped ? ' lose stop' : '');   // 'win'은 바탕화면 창 규칙과 겹쳐 'won'
       if (showing) S.endEl.replaceChildren(...[h('div.big', null, G.t(e.result === 'win' ? 'fan.ui.win' : 'fan.ui.lose')),
         e.rewards ? h('div.rw', null, ...Object.keys(e.rewards).filter(k => e.rewards[k] > 0).map(k => h('span.fan-cost', null, V.icon(V.CUR_ICON[k] || 'weapon'), '+' + V.fmt(e.rewards[k])))) : null].filter(Boolean));
       else if (stopped) S.endEl.replaceChildren(h('div.big', null, G.t(G.Fan.allCleared(fan) ? 'fan.ui.allClear' : 'fan.ui.lose')),
@@ -324,7 +327,7 @@ G.FanBattleView = G.FanBattleView || {};
     ]);
     const tog = (on, label, fn, locked, title) => h('button.fan-tog' + (on ? '.on' : '') + (locked ? '.locked' : ''), { onclick: fn, title }, locked ? V.icon('lock') : null, label);
     V.rebuild(S.ctrl, JSON.stringify([G.lang, G.Fan.speedMul(fan), a.ult, a.retryEvery, U.autoUlt]), () => [
-      tog(G.Fan.speedMul(fan) >= 2, '×' + G.Fan.speedMul(fan), () => { const nx = G.Fan.speedMul(fan) % 3 + 1; a.speed = nx === 3 && !G.Fan.vipPerks(fan).speed3 ? 1 : nx; V.dirty(); }, false, G.t('fan.ui.speed')),
+      tog(G.Fan.speedMul(fan) >= 2, '×' + G.Fan.speedMul(fan), () => { a.speed = G.Fan.nextSpeed(fan); V.dirty(); }, false, G.t('fan.ui.speed')),
       tog(a.ult && U.autoUlt, G.t('fan.ui.autoUlt'), () => {
         if (!U.autoUlt) { V.toast(V.lockMsg('autoUlt')); return; }
         a.ult = !a.ult; const b = G.Fan.battle(fan); if (b) b.opts.autoUlt = a.ult; V.dirty();

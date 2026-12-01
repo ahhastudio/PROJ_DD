@@ -75,8 +75,11 @@ G.FanHeroDetail = G.FanHeroDetail || {};
       h('div.fan-h', null, G.t('fan.awaken'), h('span.grow'), h('span.fan-sub', null, G.t('fan.step.' + FD.TIERS[hs.tier].id) + ' → ' + G.t('fan.step.' + next.id))),
       h('div.fan-row', null,
         h('div.fan-copies', null, V.portrait(id, 30), h('div.fan-prog' + (hs.copies >= need ? '.full' : ''), null, h('i', { style: { width: Math.min(100, 100 * hs.copies / need) + '%' } }), h('em', null, G.t('fan.ui.copies', { n: hs.copies, need })))),
-        h('button.fan-btn.y', { disabled: !G.Fan.canAwaken(fan, id), onclick: () => {
-          if (G.Fan.awaken(fan, id)) { G.Sfx && G.Sfx.play('unlock'); V.toast(G.t('fan.ui.awakened', { name: V.heroName(id), step: G.t('fan.step.' + FD.TIERS[hs.tier].id) }), 'unlock'); V.dirty(); }
+        // 장수가 모자라도 누를 수는 있다(흐리게) → 알림 + 가짜 결제 팝업(하루 한도 · 다시 보지 않기는 규칙이 지킨다)
+        h('button.fan-btn.y' + (G.Fan.canAwaken(fan, id) ? '' : '.off'), { onclick: () => {
+          if (G.Fan.awaken(fan, id)) { G.Sfx && G.Sfx.play('unlock'); V.toast(G.t('fan.ui.awakened', { name: V.heroName(id), step: G.t('fan.step.' + FD.TIERS[hs.tier].id) }), 'unlock'); V.dirty(); return; }
+          V.toast(G.t('fan.ui.copiesShort', { n: hs.copies, need }));
+          if (G.FanShopView) G.FanShopView.offer(V, 'awakenShort');
         } }, G.t('fan.awaken'))),
       h('div.fan-sub', null, G.t('fan.ui.awakenD', { cap: next.cap })));
   };
