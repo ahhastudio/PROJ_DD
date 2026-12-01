@@ -1,0 +1,64 @@
+<!doctype html>
+<!-- 개발용 그림 확인 페이지 (게임에서 연결하지 않는다): 몬스터 29종 × 4자세, 영웅 60명 초상 · 전신.
+     ?sec=mon | hero | pose  ·  ?parts=0 이면 LAYERLAB 부품 없이(코드 인형) 본다.
+     부품 인형은 rig.json을 fetch로 읽으므로 http로 열어야 한다 (tools/shot.cjs가 http로 띄운다). -->
+<html lang="ko"><head><meta charset="utf-8"><title>Art Check</title>
+<style>
+  body { background: #3a4152; color: #e8e8f0; font: 12px sans-serif; margin: 10px; }
+  h2 { margin: 6px 0; font-size: 15px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .cell { background: #4a5266; border-radius: 6px; padding: 4px; text-align: center; }
+  .cell canvas { vertical-align: bottom; }
+  .lbl { font-size: 11px; color: #cfd6e8; }
+</style></head><body>
+<div id="out"></div>
+<script src="src/core/ns.js"></script>
+<script src="src/core/i18n.js"></script>
+<script src="src/lang/zh.js"></script>
+<script src="src/lang/ko.js"></script>
+<script src="src/lang/en.js"></script>
+<script src="src/fantasy/data_core.js"></script>
+<script src="src/fantasy/data_skills.js"></script>
+<script src="src/fantasy/data_heroes.js"></script>
+<script src="src/fantasy/data_stages.js"></script>
+<script src="src/fantasy/art_draw.js"></script>
+<script src="src/fantasy/art_monsters.js"></script>
+<script src="src/fantasy/hero_looks.js"></script>
+<script src="src/fantasy/paperdoll.js"></script>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search), sec = q.get('sec') || 'mon', A = G.FanArt, out = document.getElementById('out');
+  if (q.get('parts') !== '0') await A.loadParts();
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const name = k => { try { return G.t(k); } catch (e) { return k; } };
+  out.appendChild(el('div', 'lbl', 'parts: ' + (A.PD.ready ? 'LAYERLAB' : 'code fallback')));
+  if (sec === 'mon') {
+    out.appendChild(el('h2', null, '몬스터 × 대기 · 공격 · 맞기 · 쓰러짐'));
+    const g = out.appendChild(el('div', 'grid'));
+    for (const k of A.MONSTERS) {
+      const c = g.appendChild(el('div', 'cell'));
+      for (const p of ['idle', 'attack', 'hit', 'dead']) c.appendChild(A.monster(k, p, 0.35, 84));
+      c.appendChild(el('div', 'lbl', k + ' · ' + name('fan.mon.' + k)));
+    }
+  } else if (sec === 'hero') {
+    out.appendChild(el('h2', null, '영웅 60 — 초상 + 전신'));
+    const g = out.appendChild(el('div', 'grid'));
+    for (const h of G.FD.HEROES) {
+      const c = g.appendChild(el('div', 'cell'));
+      c.style.borderTop = '4px solid ' + G.FD.FACTION_META[h.faction].color;
+      c.appendChild(A.portrait(h.id, 64));
+      c.appendChild(A.hero(h.id, 'idle', 0, 96));
+      c.appendChild(el('div', 'lbl', h.id + ' · ' + h.role));
+    }
+  } else {
+    out.appendChild(el('h2', null, '영웅 자세: 대기 · 공격 · 맞기 · 쓰러짐'));
+    const g = out.appendChild(el('div', 'grid'));
+    for (const h of G.FD.HEROES.filter((_, i) => i % 5 === 0)) {
+      const c = g.appendChild(el('div', 'cell'));
+      for (const p of ['idle', 'attack', 'hit', 'dead']) c.appendChild(A.hero(h.id, p, null, 110));
+      c.appendChild(el('div', 'lbl', h.id));
+    }
+  }
+})();
+</script>
+</body></html>
