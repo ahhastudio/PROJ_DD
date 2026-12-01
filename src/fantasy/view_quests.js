@@ -6,6 +6,9 @@ G.FanQuestView = G.FanQuestView || {};
   const QV = G.FanQuestView, h = G.h, FD = G.FD, A = G.FanAdv;
   const REW_ICON = { gold: 'gold', dust: 'dust', dia: 'dia', flyer: 'flyer', badge: 'badge' };
 
+  // 새로고침 가능: 오늘 횟수가 남았고 다이아가 되나(값은 하루 n번째 표, 하루 2번)
+  const canRefresh = fan => { const c = G.Fan.questRefreshCost(fan); return c != null && fan.cur.dia >= c; };
+
   QV.mount = (V, host) => {
     QV.head = h('div');
     QV.body = h('div.fan-scroll.fan-qbody');
@@ -21,10 +24,10 @@ G.FanQuestView = G.FanQuestView || {};
     if (G.Fan.questRoll(fan, now)) { A.forget(); G.Desktop.save(); }   // 열 때 오늘 목록을 굴린다(날이 바뀌었을 때만)
     const qs = fan.quests || G.Fan.newQuests();
     const done = G.Fan.questClaimable(fan, now);
-    V.rebuild(QV.head, JSON.stringify([G.lang, done, fan.cur.dia >= G.Fan.questRefreshCost(fan)]), () => A.head(V, G.t('fan.adv.quests'),
+    V.rebuild(QV.head, JSON.stringify([G.lang, done, canRefresh(fan)]), () => A.head(V, G.t('fan.adv.quests'),
       done ? h('button.fan-btn.g.sm', { onclick: () => claimAll(V) }, G.t('fan.qb.claimAll'), h('span.fan-qn', null, String(done))) : null));
     // 진행 막대는 다시 만들지 않고 값만 바꾼다(서명에는 끝났는지만)
-    const sig = JSON.stringify([G.lang, qs.day, qs.level, qs.xp, qs.list.map(q => [q.id, q.startedAt, q.heroes, G.Fan.questDone(q, now)]), fan.cur.dia >= G.Fan.questRefreshCost(fan), V.partsTick]);
+    const sig = JSON.stringify([G.lang, qs.day, qs.level, qs.xp, qs.list.map(q => [q.id, q.startedAt, q.heroes, G.Fan.questDone(q, now)]), canRefresh(fan), G.Fan.questRefreshCost(fan), V.partsTick]);
     V.rebuild(QV.body, sig, () => board(V, fan, now), 'quests');
     QV.body.querySelectorAll('.fan-qprog[data-q]').forEach(el => {
       const q = qs.list.find(x => x.id === el.dataset.q);
@@ -57,10 +60,10 @@ G.FanQuestView = G.FanQuestView || {};
         h('div.fan-row', null, V.icon('board', 'big'), h('div.grow', null,
           h('b', null, G.t('fan.qb.level', { n: lv })),
           h('div.fan-sub', null, nextXp != null ? G.t('fan.qb.xp', { xp: qs.xp, need: nextXp, tier: Q.xpTier }) : G.t('fan.qb.xpMax'))),
-        h('button.fan-btn.b.sm', { disabled: fan.cur.dia < G.Fan.questRefreshCost(fan), title: G.t('fan.qb.refreshT'), onclick: () => {
+        h('button.fan-btn.b.sm', { disabled: !canRefresh(fan), title: G.t('fan.qb.refreshT'), onclick: () => {
           if (!G.Fan.questRefresh(fan, Date.now())) { V.toast(G.t('fan.ui.noDia')); return; }
           V.toast(G.t('fan.qb.refreshed')); V.dirty();
-        } }, G.t('fan.qb.refresh'), V.cost(fan, 'dia', G.Fan.questRefreshCost(fan)))),
+        } }, G.t('fan.qb.refresh'), G.Fan.questRefreshCost(fan) == null ? null : V.cost(fan, 'dia', G.Fan.questRefreshCost(fan)))),
         nextXp != null ? h('div.fan-prog', null, h('i', { style: { width: (100 * Math.min(1, qs.xp / nextXp)) + '%' } })) : null),
       list.length ? h('div.fan-qlist', null, ...list.map(q => card(V, fan, q, now))) : h('div.fan-empty', null, G.t('fan.qb.empty')),
       h('div.fan-sub.hint', null, G.t('fan.qb.hint')),

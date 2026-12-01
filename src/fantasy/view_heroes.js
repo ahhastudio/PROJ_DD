@@ -84,6 +84,7 @@ G.FanHeroView = G.FanHeroView || {};
     team[s] = id;
     HV.st.slot = null;
     setTeam(V, fan, team);
+    if (G.Fan.isBonded(fan, id)) V.toast(G.t('fan.ui.bondWarn'), 'bad');   // 유대 중인 영웅: 직접 레벨업 불가를 알린다
   };
 
   const formation = (V, fan) => {

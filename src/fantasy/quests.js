@@ -14,8 +14,10 @@ G.Fan = G.Fan || {};
   Fan.QUESTS = {
     levels: [{ xp: 0, solo: 4 }, { xp: 5, solo: 5 }, { xp: 15, solo: 6 }, { xp: 30, solo: 7 }, { xp: 50, solo: 7 }, { xp: 80, solo: 8 }],
     xpTier: 3, hours: [1, 2, 4, 8, 8], teamHours: 8, teamMul: 2, team: 1,
-    // 새로고침: 하루 첫 번째 refreshDia, 그 뒤 매번 refreshGrow배(Task 9 — 새 의뢰의 전단 · 다이아가 값보다 커서 무한히 되풀이하지 않게)
-    refreshDia: 50, refreshGrow: 2,
+    // 새로고침 값(하루 n번째, Task 9): 표가 끝나면 그날은 더 못 한다(하루 2번).
+    //   새 게시판 8개의 기대 보상은 다이아로 쳐서 약 1,160(20장, 전단 = 모집 300 · 증표 = 상점 80 · 골드 · 가루 = 상점 값) →
+    //   첫 번째(50)만 이득인 일일 혜택이고 두 번째(1,300)는 기대값보다 비싸 다이아 → 의뢰 → 전단이 되풀이되지 않는다(시험 quest_refresh_greedy_ev)
+    refreshCost: [50, 1300],
     tierWeights: [30, 28, 20, 14, 8], teamTiers: [3, 4, 5],
     // 등급별 최소 등급 후보 · 인원 후보
     minRar: [['r'], ['r', 'sr'], ['sr'], ['sr', 'ssr'], ['ssr']],
@@ -152,18 +154,18 @@ G.Fan = G.Fan || {};
     return { n, rewards: sum };
   };
 
-  // 다음 새로고침 값: 오늘 새로고침한 횟수만큼 refreshGrow배
+  // 다음 새로고침 값(오늘 한 횟수로 표에서). 오늘 더 못 하면 null
   Fan.questRefreshCost = (fan, now) => {
     if (now != null && fan.unlocked && fan.unlocked.quests) Fan.questRoll(fan, now);
-    const Q = Fan.QUESTS, n = (fan.quests && fan.quests.rerolls) | 0;
-    return Math.round(Q.refreshDia * Math.pow(Q.refreshGrow, n));
+    const C = Fan.QUESTS.refreshCost, n = (fan.quests && fan.quests.rerolls) | 0;
+    return n < C.length ? C[n] : null;
   };
   // 다이아로 안 시작한 의뢰를 다시 굴린다(진행 중은 그대로)
   Fan.questRefresh = (fan, now) => {
     if (!fan.unlocked || !fan.unlocked.quests) return false;
     Fan.questRoll(fan, now);
     const cost = Fan.questRefreshCost(fan);
-    if (fan.cur.dia < cost) return false;
+    if (cost == null || fan.cur.dia < cost) return false;
     fan.cur.dia -= cost;
     fan.quests.rerolls = (fan.quests.rerolls | 0) + 1;
     fill(fan);

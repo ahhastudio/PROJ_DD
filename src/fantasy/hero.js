@@ -122,8 +122,9 @@ G.Fan = G.Fan || {};
     return FD.powerOf(Fan.stats(fan, id));   // 권장 전투력(적 무리)과 같은 식
   };
   // 최강 자동 편성: 전투력 상위 5명, 앞줄(0 · 1)은 탱커 · 전사 우선, 남는 자리는 null
+  //   유대 칸의 영웅은 넣지 않는다 — 진형에 들면 직접 레벨업이 막혀(기준 5명 최저 레벨을 따름) 진형이 조용히 멈춘다
   Fan.bestTeam = fan => {
-    const ids = Object.keys(fan.heroes).filter(id => FD.HERO[id]).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a) || (a < b ? -1 : 1)).slice(0, 5);
+    const ids = Object.keys(fan.heroes).filter(id => FD.HERO[id] && !(Fan.isBonded && Fan.isBonded(fan, id))).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a) || (a < b ? -1 : 1)).slice(0, 5);
     const front = ids.filter(id => ['tank', 'warrior'].includes(FD.HERO[id].role)).slice(0, 2);
     for (const id of ids) if (front.length < 2 && !front.includes(id)) front.push(id);
     const back = ids.filter(id => !front.includes(id));

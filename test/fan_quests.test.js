@@ -192,7 +192,7 @@ test('quest_team_one_per_day', () => {
   assert.equal(teamOf(f).length, 1);
   assert.equal(teamOf(f)[0].startedAt, NOW);
   // 새로고침: 같은 날 진행 중이면 더 안 생긴다
-  const g = setup(); strong(g); g.cur.dia = 500; Fan.questRoll(g, NOW);
+  const g = setup(); strong(g); g.cur.dia = 5000; Fan.questRoll(g, NOW);
   const u = teamOf(g)[0]; u.minRar = 'r'; u.faction = null;
   assert.ok(Fan.questStart(g, u.id, Fan.questAuto(g, u.id), NOW));
   assert.ok(Fan.questRefresh(g, NOW));
@@ -242,11 +242,28 @@ test('quest_view_helpers', () => {
   assert.equal(Fan.questClaimAll(f, later).n, 0);
 });
 
-test('quest_refresh_cost_grows_daily', () => {
+test('quest_refresh_cost_table_and_cap', () => {
   const f = setup(); f.cur.dia = 10000; Fan.questRoll(f, NOW);
-  const Q = Fan.QUESTS, costs = [];
-  for (let i = 0; i < 4; i++) { costs.push(Fan.questRefreshCost(f, NOW)); const d0 = f.cur.dia; assert.ok(Fan.questRefresh(f, NOW)); assert.equal(d0 - f.cur.dia, costs[i]); }
-  assert.deepEqual(costs, [Q.refreshDia, Q.refreshDia * Q.refreshGrow, Q.refreshDia * Q.refreshGrow ** 2, Q.refreshDia * Q.refreshGrow ** 3]);
+  const C = Fan.QUESTS.refreshCost;
+  for (let i = 0; i < C.length; i++) { assert.equal(Fan.questRefreshCost(f, NOW), C[i]); const d0 = f.cur.dia; assert.ok(Fan.questRefresh(f, NOW)); assert.equal(d0 - f.cur.dia, C[i]); }
+  // 표가 끝나면 그날은 더 못 한다(다이아는 그대로)
+  assert.equal(Fan.questRefreshCost(f, NOW), null);
+  const d1 = f.cur.dia; assert.equal(Fan.questRefresh(f, NOW), false); assert.equal(f.cur.dia, d1);
   // 다음 날은 처음 값으로
-  assert.equal(Fan.questRefreshCost(f, NOW + 24 * HOUR), Q.refreshDia);
+  assert.equal(Fan.questRefreshCost(f, NOW + 24 * HOUR), C[0]);
+});
+
+// 욕심껏 새로고침: 두 번째 유료 새로고침부터는 새 게시판의 기대 보상(다이아 환산)이 값보다 작다 → 다이아가 되풀이되지 않는다.
+// 가장 후하게 친다: 개인 의뢰 최대(8개) · 20장 보상 · 전단 = max(모집 1회, 상점 전단) · 증표 = 상점 값 · 골드 · 가루 = 상점에서 다이아로 사는 값
+test('quest_refresh_greedy_ev', () => {
+  const Q = Fan.QUESTS, S = Fan.SHOP;
+  const goldDia = Math.max(...S.gold.map(o => o.dia / o.n));
+  const V = { dia: 1, flyer: Math.max(Fan.RECRUIT.dia, S.flyer[0].dia), badge: S.badge.dia, gold: goldDia, dust: Math.max(...S.dust.map(o => o.gold / o.n)) * goldDia };
+  const tot = Q.tierWeights.reduce((a, b) => a + b, 0);
+  const solo = Math.max(...Q.levels.map(l => l.solo));
+  let perQuest = 0;
+  Q.tierWeights.forEach((w, i) => { const r = Fan.questReward(i + 1, FD.CHAPTERS); perQuest += (w / tot) * Object.keys(V).reduce((a, k) => a + (r[k] || 0) * V[k], 0); });
+  const ev = perQuest * solo;   // 팀 의뢰는 하루 1개라 새로고침으로 더 안 생긴다
+  assert.ok(ev > Q.refreshCost[0], '첫 번째는 일일 혜택(이득): ev ' + Math.round(ev));
+  for (let n = 1; n < Q.refreshCost.length; n++) assert.ok(Q.refreshCost[n] >= ev, n + 1 + '번째 ' + Q.refreshCost[n] + ' < ev ' + Math.round(ev));
 });

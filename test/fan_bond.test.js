@@ -221,3 +221,23 @@ test('bond_view_helpers', () => {
   assert.equal(Fan.bondReady(f, NOW), false);     // 넣을 영웅이 없다
   f.unlocked.bond = false; assert.equal(Fan.bondCanPut(f, X(0)), false);
 });
+
+// 최강 편성은 유대 칸의 영웅을 넣지 않는다(진형에 들면 레벨업이 막혀 조용히 멈춘다)
+test('best_team_skips_bonded', () => {
+  const G2 = loadAll(), F = G2.Fan, D = G2.FD;
+  const f = F.newGame(1, 1);
+  f.unlocked.bond = true; f.best = '4-36';
+  const ssr = D.HEROES.filter(x => x.rarity === 'ssr').map(x => x.id).slice(0, 7);
+  for (const id of ssr) F.addCopy(f, id);
+  for (const id of Object.keys(f.heroes)) f.heroes[id].lv = 50;
+  const strong = ssr[6]; f.heroes[strong].tier = 6;   // 가장 센 영웅을 기준 밖(실제 레벨 낮음)으로
+  f.heroes[strong].lv = 1;
+  assert.ok(F.bondCanPut(f, strong));
+  assert.ok(F.bondPut(f, 0, strong, 1));
+  assert.ok(F.isBonded(f, strong));
+  assert.ok(F.power(f, strong) >= Math.max(...Object.keys(f.heroes).filter(i => i !== strong).map(i => F.power(f, i))), '유대로 가장 센 영웅');
+  assert.ok(!F.bestTeam(f).includes(strong));
+  assert.equal(F.bestTeam(f).filter(Boolean).length, 5);
+  F.bondTake(f, 0, 1);
+  assert.ok(F.bestTeam(f).length === 5);
+});

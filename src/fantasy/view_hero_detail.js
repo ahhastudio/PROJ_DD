@@ -49,6 +49,10 @@ G.FanHeroDetail = G.FanHeroDetail || {};
       h('div.fan-card', null,
         h('div.fan-h', null, 'Lv ' + lvNow + ' / ' + cap, h('span.grow'), bd ? h('span.fan-sub', null, G.t('fan.ui.bonded')) : lvNow >= cap ? h('span.fan-sub', null, G.t('fan.ui.capHit')) : null),
         h('div.fan-prog', null, h('i', { style: { width: (100 * lvNow / cap) + '%' } })),
+        // 유대 중이면 레벨업 버튼을 막고 이유를 보여 준다
+        bd && lvNow < cap ? h('div.fan-row', null,
+          h('div.fan-sub.grow', null, G.t('fan.ui.bondWarn')),
+          h('button.fan-btn.g', { disabled: true, title: G.t('fan.ui.bondWarn') }, G.t('fan.ui.levelUp'))) : null,
         !bd && hs.lv < cap ? h('div.fan-row', null,
           h('div.fan-costs', null, V.cost(fan, 'gold', cost.gold), V.cost(fan, 'xp', cost.xp), cost.dust ? V.cost(fan, 'dust', cost.dust) : null),
           h('button.fan-btn.g', { disabled: !G.Fan.canLevel(fan, id), onclick: () => lvUp(1) }, G.t('fan.ui.levelUp')),

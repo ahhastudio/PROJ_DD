@@ -457,6 +457,7 @@
 .fan-toasts { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 30; display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: 90%; }
 .fan-toast { padding: 7px 14px; border-radius: 14px; background: rgba(32,22,70,.92); color: #fff; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,.3); animation: fanPop .25s cubic-bezier(.2,1.5,.4,1); transition: opacity .4s; text-align: center; }
 .fan-toast.unlock { background: linear-gradient(#ffcf3a, #ff9a1f); color: #4a2410; }
+.fan-toast.bad { background: linear-gradient(#e2574c, #b8322a); }
 .fan-toast.out { opacity: 0; }
 
 @keyframes fanPulse { 50% { transform: scale(1.08); } }
