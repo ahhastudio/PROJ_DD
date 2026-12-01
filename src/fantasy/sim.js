@@ -90,7 +90,7 @@ G.Fan = G.Fan || {};
     if (fan.stats.stopped || !(sec > 0)) return events;
     if (!fan.team.some(Boolean)) { fan.stats.stopped = true; return events; }   // 빈 팀은 돌릴 수 없다 — 멈춤
     const bt = LIVE.get(fan) || start(fan, mods);
-    bt.realSec = (bt.realSec || 0) + sec / (fan.auto.speed === 2 ? 2 : 1);
+    bt.realSec = (bt.realSec || 0) + sec / Fan.speedMul(fan);
     G.FB.step(bt, sec * mods.mul('battleSpeed'), mods);
     const r = G.FB.over(bt);
     if (!r) return events;

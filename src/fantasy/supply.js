@@ -38,7 +38,7 @@ G.Fan = G.Fan || {};
   Fan.supplyPending = (fan, now, mods = Fan.NO_MODS) => {
     let sec = fan.supplyAt > 0 ? Math.floor((now - fan.supplyAt) / 1000) : 0;
     if (!(sec > 0)) sec = 0;              // 시계가 거꾸로 가면 0
-    if (!mods.flag('idleUncap')) sec = Math.min(sec, CAP);
+    if (!mods.flag('idleUncap')) sec = Math.min(sec, CAP + Fan.vipPerks(fan, mods).supplyH * 3600);   // VIP 혜택: 상한 +시간
     return calc(fan, sec, mods);
   };
 
@@ -60,7 +60,8 @@ G.Fan = G.Fan || {};
   };
 
   // 긴급 보급: 보급 2시간치를 바로 받는다. 하루 무료 1회 + 유료 3회(50 · 80 · 100 다이아)가 끝. 다 쓰면 rushCost는 null
-  Fan.rushCost = (fan, now) => { if (now != null) Fan.rollDay(fan, now); const c = Fan.RUSH.costs, n = fan.daily.rush || 0; return n < c.length ? c[n] : null; };
+  // VIP 혜택: 유료 회수 +rushExtra(마지막 값 가격 그대로)
+  Fan.rushCost = (fan, now) => { if (now != null) Fan.rollDay(fan, now); const c = Fan.RUSH.costs.concat(Array(Fan.vipPerks(fan).rushExtra).fill(Fan.RUSH.costs[Fan.RUSH.costs.length - 1])), n = fan.daily.rush || 0; return n < c.length ? c[n] : null; };
   Fan.rush = (fan, now, mods = Fan.NO_MODS) => {
     Fan.rollDay(fan, now);
     if (!fan.unlocked.rush) return { ok: false, cost: 0, locked: true };

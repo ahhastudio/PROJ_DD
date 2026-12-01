@@ -128,6 +128,10 @@ G.Save = G.Save || {};
       if (!Object.keys(m.vars).every(k => ['string', 'number'].includes(typeof m.vars[k]))) return false;
       mids.add(m.id);
     }
+    // VIP · 가짜 결제 소품(옛 저장엔 없다 → 기본값)
+    const vp = f.vip;
+    if (!isObj(vp) || !Number.isInteger(vp.exp) || vp.exp < 0 || typeof vp.mute !== 'boolean' || !isObj(vp.offerMute) || !flags(vp.offerMute)) return false;
+    if (typeof vp.day !== 'string' || !Number.isInteger(vp.shown) || vp.shown < 0 || !Number.isInteger(vp.fakeN) || vp.fakeN < 0) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };

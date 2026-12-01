@@ -23,8 +23,8 @@ G.Clock = G.Clock || {};
     // 따라잡기(실시간 1초 넘게 밀린 조각)에서는 화면 멈춤을 무시한다 → 판타지 시간을 잃지 않는다
     const paused = () => !C.catchingUp && C.fanPauseUntil > C.mono();
     const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w) && !paused();
-    // 속도 ×1 · ×2는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
-    const fanMul = w.fan && w.fan.auto && w.fan.auto.speed === 2 ? 2 : 1;
+    // 속도 ×1 · ×2(VIP면 ×3)는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
+    const fanMul = w.fan && w.fan.auto ? G.Fan.speedMul(w.fan) : 1;
     let left = Math.min(Math.max(0, realMs || 0), C.MAX_CATCHUP_MS), now = nowMs;
     while (left > 1e-9) {
       const ms = Math.min(C.SLICE_MS, left), sec = ms / 1000;
