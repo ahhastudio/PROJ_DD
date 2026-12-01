@@ -67,8 +67,9 @@ G.Xiu = G.Xiu || {};
 
   // 하루 수위
   X.rate = (s, mods) => {
-    const roots = X.effRoots(s, mods), tech = D.tech(s.tech);
-    let r = X.XIU_BASE * Math.pow(X.REALM_RATE_K, s.realm) * X.rootGrade(roots).mul * tech.speed * X.affinity(roots, tech) * mods.mul('xiuwei') * s.alloc.meditate;
+    // 영근 수정 치트는 등급(배율)만 바꾸고, 공법 궁합은 실제 영근으로 본다 (켜서 느려지는 일이 없게)
+    const tech = D.tech(s.tech);
+    let r = X.XIU_BASE * Math.pow(X.REALM_RATE_K, s.realm) * X.rootGrade(X.effRoots(s, mods)).mul * tech.speed * X.affinity(s.roots, tech) * mods.mul('xiuwei') * s.alloc.meditate;
     if (s.injury > 0) r *= 0.7;
     if (s.debuff.root > 0) r *= 0.8;
     if (s.debuff.qi > 0) r *= 0.5;

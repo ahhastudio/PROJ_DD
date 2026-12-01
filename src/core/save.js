@@ -23,18 +23,38 @@ G.Save = G.Save || {};
     return out;
   };
 
+  const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
+  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc'];
+  const ARR_X = ['artifacts', 'equipped', 'techs', 'log'];
+  const OBJ_T = ['owned', 'on', 'values', 'caps'];
+  const valid = w => {
+    const x = w.xiu, t = w.tr, D = G.D;
+    if (!Number.isInteger(x.realm) || x.realm < 0 || x.realm >= D.REALMS.length) return false;
+    const nMin = D.REALMS[x.realm].minors.length;
+    if (!Number.isInteger(x.minor) || x.minor < 0 || (nMin > 0 && x.minor >= nMin) || (nMin === 0 && x.minor !== 0)) return false;
+    if (!D.tech(x.tech)) return false;
+    if (!OBJ_X.every(k => isObj(x[k])) || !ARR_X.every(k => Array.isArray(x[k]))) return false;
+    for (const k of ['day', 'xiuwei', 'stones', 'toxin', 'injury', 'mpEarned']) if (!Number.isFinite(x[k])) return false;
+    if (!OBJ_T.every(k => isObj(t[k])) || !Number.isFinite(t.mp) || !Number.isFinite(t.risk)) return false;
+    return true;
+  };
+
   S.deserialize = str => {
     let o;
     try { o = JSON.parse(str); } catch (e) { return null; }
     if (!o || o.v !== S.V || !o.xiu || !o.tr) return null;
-    if (typeof o.xiu.realm !== 'number' || typeof o.xiu.seed !== 'number' || !o.xiu.roots) return null;
-    return {
+    if (typeof o.xiu.seed !== 'number' || !isObj(o.xiu.roots)) return null;
+    const w = {
       v: S.V,
       xiu: withDefaults(G.Xiu.newState(o.xiu.seed), o.xiu),
       tr: withDefaults(G.TR.newState(), o.tr),
-      wm: o.wm || {},
-      lang: o.lang || 'zh',
+      wm: isObj(o.wm) ? o.wm : {},
+      lang: typeof o.lang === 'string' ? o.lang : 'zh',
     };
+    if (!valid(w)) return null;
+    // 마지막 확인: 한 조각 돌려 보고 터지면 깨진 저장으로 본다
+    try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); } catch (e) { return null; }
+    return w;
   };
 
   S.load = storage => {

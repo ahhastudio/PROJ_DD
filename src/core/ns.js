@@ -35,13 +35,17 @@ G.fmt = (n, lang) => {
   if (!Number.isFinite(n)) return n > 0 ? '∞' : '0';
   const neg = n < 0 ? '-' : ''; n = Math.abs(n);
   if (n < 1e4) return neg + (Number.isInteger(n) ? String(n) : n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0));
+  // 반올림하면 다음 단위가 되는 값(예: 999,950 → 1000K)은 다음 단위로 올린다
   if (lang === 'en') {
-    const u = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
-    if (n >= 1e15) return neg + n.toExponential(2);
-    for (const [v, s] of u) if (n >= v) { const x = n / v; return neg + x.toPrecision(3) + s; }
+    const u = [[1e3, 'K'], [1e6, 'M'], [1e9, 'B'], [1e12, 'T']];
+    for (const [v, s] of u) {
+      const x = n / v;
+      if (x < 999.5) return neg + (x < 10 ? x.toFixed(2) : x < 100 ? x.toFixed(1) : x.toFixed(0)) + s;
+    }
+    return neg + n.toExponential(2);
   }
   const [wan, yi] = lang === 'ko' ? ['만', '억'] : ['万', '亿'];
-  if (n >= 1e16) return neg + n.toExponential(2);
-  if (n >= 1e8) return neg + (n / 1e8).toFixed(2) + yi;
-  return neg + (n / 1e4).toFixed(2) + wan;
+  if (n / 1e4 < 9999.995) return neg + (n / 1e4).toFixed(2) + wan;
+  if (n / 1e8 < 99999999.995) return neg + (n / 1e8).toFixed(2) + yi;
+  return neg + n.toExponential(2);
 };

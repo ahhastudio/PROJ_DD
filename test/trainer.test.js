@@ -33,11 +33,14 @@ test('setValue clamp', () => {
     assert.equal(G.TR.setValue(tr, 'xiuwei', raw), want, String(raw));
 });
 test('raiseCap costs MP and steps 2→3→5→10…, stops at capMax', () => {
-  const tr = owned('xiuwei'); const mp0 = tr.mp;
-  assert.equal(G.TR.raiseCap(tr, 'xiuwei'), true); assert.equal(tr.caps.xiuwei, 3); assert.ok(tr.mp < mp0);
-  G.TR.raiseCap(tr, 'xiuwei'); G.TR.raiseCap(tr, 'xiuwei'); assert.equal(tr.caps.xiuwei, 10);
-  assert.equal(G.TR.raiseCap(tr, 'xiuwei'), false);
-  const sp = owned('speed'); G.TR.raiseCap(sp, 'speed'); assert.equal(sp.caps.speed, 3); assert.equal(G.TR.raiseCap(sp, 'speed'), false);
+  const tr = owned('stones'); const mp0 = tr.mp;
+  assert.equal(G.TR.raiseCap(tr, 'stones'), true); assert.equal(tr.caps.stones, 3); assert.ok(tr.mp < mp0);
+  G.TR.raiseCap(tr, 'stones'); G.TR.raiseCap(tr, 'stones'); assert.equal(tr.caps.stones, 10);
+  for (const id of ['xiuwei', 'speed', 'stones']) {
+    const t = owned(id); while (G.TR.raiseCap(t, id));
+    assert.equal(t.caps[id], G.TR.FEATURES.find(f => f.id === id).capMax);
+    assert.equal(G.TR.raiseCap(t, id), false);
+  }
   const poor = owned('xiuwei'); poor.mp = 0; assert.equal(G.TR.raiseCap(poor, 'xiuwei'), false);
 });
 test('risk fills, detection locks for 60s, then decays', () => {

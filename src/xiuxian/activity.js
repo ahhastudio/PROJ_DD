@@ -126,6 +126,7 @@
     else if (p.kind === 'heal') { gained = Math.min(s.injury, p.effect * mult); s.injury -= gained; }
     else if (p.kind === 'detox') { gained = Math.min(s.toxin, p.effect); s.toxin -= gained; }
     else if (p.kind === 'life') { gained = p.effect * mult; s.lifeBonus = (s.lifeBonus || 0) + gained; }
+    if (!(gained > 0)) return { gained: 0 };     // 효과가 없으면 먹지 않는다 (병목 · 부상 없음 · 단독 없음)
     if (p.kind !== 'detox') s.toxin = Math.min(100, s.toxin + D.PILL_TOXIN);
     s.tolerance[id] = tol + 1;
     if (!mods.flag('pillsInfinite')) s.pills[id]--;

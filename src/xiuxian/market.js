@@ -12,6 +12,8 @@ G.Market = G.Market || {};
 
   const offer = (kind, item, price, extra) => Object.assign({ id: kind + ':' + item, kind, item, price: Math.round(price) }, extra || {});
 
+  M.period = s => Math.floor(s.day / M.REFRESH_DAYS);
+  const boughtKey = (s, id) => M.period(s) + ':' + id;
   M.list = s => {
     const out = [], tier = s.realm + 1;
     for (const t of D.TECHS) if (t.grade === 'yellow') out.push(offer('tech', t.id, D.TECH_PRICE['yellow_' + t.sub]));
@@ -25,7 +27,7 @@ G.Market = G.Market || {};
       if (a.price > 0 && (a.stage === 0 || s.realm >= 1)) out.push(offer('art', id, a.price));
     }
     // 주기마다 바뀌는 귀한 매물 · 경매 (결정적: 씨앗 + 주기 번호)
-    const rng = G.rng((s.seed * 7919 + Math.floor(s.day / M.REFRESH_DAYS)) >>> 0);
+    const rng = G.rng((s.seed * 7919 + M.period(s)) >>> 0);
     if (rng.next() < M.ZHUJI_CHANCE) out.push(offer('pill', 'zhujidan', D.PILLS.zhujidan.price, { rare: true }));
     for (const id of ['ningyuandan', 'huayingdan']) if (D.PILLS[id].breakFor <= s.realm + 1 && rng.next() < M.ZHUJI_CHANCE) out.push(offer('pill', id, D.PILLS[id].price, { rare: true }));
     if (rng.next() < M.AUCTION_MYSTIC) {
@@ -40,7 +42,8 @@ G.Market = G.Market || {};
       const t = rng.pick(D.TECHS.filter(x => x.grade === 'heaven'));
       out.push(offer('tech', t.id, D.TECH_PRICE['heaven_' + t.sub], { auction: true }));
     }
-    return out;
+    // 귀한 매물 · 경매품은 주기마다 한 번만
+    return out.filter(o => !((o.rare || o.auction) && (s.bought || {})[boughtKey(s, o.id)]));
   };
 
   M.buy = (s, offerId) => {
@@ -48,6 +51,11 @@ G.Market = G.Market || {};
     if (!o || s.stones < o.price) return false;
     if (o.kind === 'tech' && (s.techs || []).includes(o.item)) return false;
     s.stones -= o.price;
+    if (o.rare || o.auction) {
+      s.bought = s.bought || {};
+      for (const k in s.bought) if (+k.split(':')[0] < M.period(s)) delete s.bought[k];   // 지난 주기 기록은 버린다
+      s.bought[boughtKey(s, o.id)] = true;
+    }
     if (o.kind === 'tech') (s.techs = s.techs || []).push(o.item);
     else if (o.kind === 'pill') s.pills[o.item] = (s.pills[o.item] || 0) + 1;
     else if (o.kind === 'herb') s.herbs[o.item] = (s.herbs[o.item] || 0) + 1;

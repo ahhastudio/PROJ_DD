@@ -16,8 +16,8 @@ test('one big step equals many small steps', () => {
   assert.ok(Number.isFinite(a.xiu.xiuwei) && a.xiu.xiuwei >= 0);
 });
 test('speed feature multiplies game days', () => {
-  const w = newWorld(); giveOn(G, w.tr, 'master', 'speed', 3); G.Clock.step(w, 10000, 0);
-  assert.ok(Math.abs(w.xiu.day - 30) < 1e-6);
+  const w = newWorld(); giveOn(G, w.tr, 'master', 'speed', 2); G.Clock.step(w, 10000, 0);
+  assert.ok(Math.abs(w.xiu.day - 20) < 1e-6);
 });
 test('MP earned by cultivation moves into the trainer', () => {
   const w = newWorld(); w.xiu.roots = { metal: 100, wood: 0, water: 0, fire: 0, earth: 0, variant: null };
