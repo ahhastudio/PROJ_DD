@@ -219,6 +219,23 @@ No text, no letters, no calligraphy, no seal stamps, no logos, no watermark, no 
 
 나머지 20개 기연(선택지 없음)은 로그 · 알림으로만 나온다. 나중에 카드로 보여 주고 싶으면 `ev_<번호>.png`를 같은 규칙으로 추가하면 된다.
 
+## 7-5b. 비경 보스 (9장, 1024×1024 투명) + 재료 아이콘 (1장)
+
+비경 탭 카드(작게)와 보스 대결 장면(크게, 오른쪽에 섬)에 쓴다. 정면 또는 3/4 시점, 위협적인 자세.
+
+| 파일 | 보스 | 프롬프트 |
+|---|---|---|
+| `boss_wolf.png` | 적안요랑 (炼气) | `A demon wolf with glowing red eyes and smoky grey fur, snarling, mist curling around its paws, ink wash, transparent background.` |
+| `boss_boar.png` | 철배산저 (筑基) | `A massive boar beast with iron-plated back bristles and broken tusks, lowering its head to charge, ink wash, transparent background.` |
+| `boss_python.png` | 벽린망 (金丹) | `A giant jade-scaled python rearing up, hood-like frills, venom dripping, coiled around a rock, ink wash, transparent background.` |
+| `boss_crane.png` | 혈우요학 (元婴) | `A demonic crane with blood-red feathers and black wingtips, diving with talons forward, ink wash, transparent background.` |
+| `boss_ghost.png` | 음풍귀장 (化神) | `A spectral armored general made of dark wind and tattered banners, hollow glowing eyes, holding a broken halberd, ink wash, transparent background.` |
+| `boss_jiao.png` | 현빙교 (炼虚) | `A serpentine ice jiao dragon with frost horns emerging from cracked ice, cold mist, ink wash with pale blue, transparent background.` |
+| `boss_crow.png` | 분천화아 (合体) | `A gigantic three-legged fire crow with wings of flame, embers scattering, ink wash with vermilion, transparent background.` |
+| `boss_lord.png` | 구유마군 (大乘) | `A towering demon lord on a throne of bones in dark smoke, crown of horns, burning eyes, ink wash, transparent background.` |
+| `boss_demon.png` | 천외사마 (渡劫) | `A cosmic fiend from beyond the heavens, a shifting silhouette of many arms and eyes against a starry rift, ink wash, transparent background.` |
+| `icon_ore.png` (512×512) | 정철 | `A rough ingot of refined spirit iron with a faint blue sheen, icon, transparent background.` |
+
 ## 7-6. 소리 (선택) — `assets/sfx/<이름>.mp3`
 파일이 없으면 코드로 합성한 소리가 난다. 넣으면 그 파일로 바뀐다.
 `bgm`(반복 배경음, 고금 · 수묵 분위기) · `click` · `buy` · `coin` · `minor`(소경지 상승) · `unlock` · `ach`(업적) · `event`(기연 등장) · `break_ok`(돌파 성공) · `break_fail` · `thunder`(천뢰) · `glitch`(트레이너 조작) · `slash`(심마 베기)
@@ -235,7 +252,8 @@ No text, no letters, no calligraphy, no seal stamps, no logos, no watermark, no 
 | 6. 요수 | 4 |
 | 7. 아이템 종류 그림 | 24 |
 | 7-5. 기연 CG | 10 |
-| **합계** | **82** |
+| 7-5b. 비경 보스 · 재료 | 10 |
+| **합계** | **92** |
 
 **먼저 만들면 좋은 순서** (화면 인상이 가장 크게 바뀜): `bg_desktop` → `bg_cave_far/mid/near` → `char_realm_0` → `desk_xiuxian` · `desk_trainer` → `fx_mist` · `fx_qi_particle` → `fx_lightning` · `fx_trib_cloud` → `cg_break_1`.
 

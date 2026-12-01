@@ -16,11 +16,13 @@ G.ItemInfo = G.ItemInfo || {};
     if (kind === 'pill') { const p = G.D.PILLS[id]; return 'q' + Math.min(5, p.kind === 'break' ? 2 + Math.floor(p.tier / 3) : Math.ceil(p.tier / 2)); }
     if (kind === 'herb') return 'q' + { herb_100: 1, herb_1000: 3, herb_10000: 4 }[id];
     if (kind === 'core') return 'q' + Math.min(5, Math.ceil(G.D.CORES[id].tier / 2));
+    if (kind === 'mat') return 'q1';
     return 'q0';
   };
 
   const name = (kind, id) => {
     if (kind === 'tech') return t(G.D.tech(id).nameKey);
+    if (kind === 'mat') return t(G.D.MATS[id].nameKey);
     return t({ pill: G.D.PILLS, herb: G.D.HERBS, core: G.D.CORES, art: G.D.ARTIFACTS }[kind][id].nameKey);
   };
   const subtitle = (kind, id) => {
@@ -49,6 +51,8 @@ G.ItemInfo = G.ItemInfo || {};
       if (p.kind !== 'break' && p.kind !== 'detox') out.push(t('eff.toxin', { n: G.D.PILL_TOXIN }));
       if (p.kind !== 'break' && p.kind !== 'detox') { out.push(t('eff.tolerance', { p: pct(mult) })); out.push(t('eff.toleranceReset')); }
       out.push(t('eff.price', { n: G.fmt(p.price) }));
+    } else if (kind === 'mat') {
+      out.push(t('eff.matUse')); out.push(t('eff.price', { n: G.fmt(G.D.MATS[id].price) }));
     } else if (kind === 'herb' || kind === 'core') {
       if (kind === 'core') { const c = G.D.CORES[id]; out.push(t('eff.coreTier', { tier: c.tier, realm: realmName(c.tier - 1) })); }
       const u = usedIn(kind, id);
@@ -66,6 +70,7 @@ G.ItemInfo = G.ItemInfo || {};
       out.push(t('eff.artPower', { n: a.power.toFixed(2), m: s ? G.Xiu.artPower(s, id).toFixed(2) : a.power.toFixed(2) }));
       out.push(t('eff.artStage', { realm: realmName(G.D.ART_STAGE_REALM[a.stage]) }));
       out.push(t('eff.artUse'));
+      if (s && G.Refine && G.Refine.level(s, id) > 0) out.push(t('eff.refine', { n: G.Refine.level(s, id), m: G.Refine.mult(s, id).toFixed(2) }));
       if (s && s.natal === id) out.push(t('eff.natalNow', { p: pct(s.warm) }));
       else if (a.stage >= 1) out.push(t('eff.natal'));
       if (a.price > 0) out.push(t('eff.price', { n: G.fmt(a.price) }));

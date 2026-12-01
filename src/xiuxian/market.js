@@ -22,6 +22,7 @@ G.Market = G.Market || {};
       const p = D.PILLS[id];
       if (p.kind !== 'break' && p.tier <= tier) out.push(offer('pill', id, p.price));
     }
+    out.push(offer('mat', 'ore', D.PRICES.ore));
     for (const id in D.HERBS) if (id !== 'herb_10000' && (id === 'herb_100' || s.realm >= 1)) out.push(offer('herb', id, D.HERBS[id].price));
     for (const id in D.ARTIFACTS) {
       const a = D.ARTIFACTS[id];
@@ -62,6 +63,7 @@ G.Market = G.Market || {};
     else if (o.kind === 'pill') s.pills[o.item] = (s.pills[o.item] || 0) + 1;
     else if (o.kind === 'herb') s.herbs[o.item] = (s.herbs[o.item] || 0) + 1;
     else if (o.kind === 'art') s.artifacts.push(o.item);
+    else if (o.kind === 'mat') { s.mats = s.mats || {}; s.mats[o.item] = (s.mats[o.item] || 0) + 1; }
     return true;
   };
 
@@ -83,7 +85,7 @@ G.Market = G.Market || {};
   };
   const warmBonus = w => { for (const [x, y] of D.WARM_STEPS) if (w >= x) return y; return 0; };
   X.artPower = (s, id) => {
-    const p = D.ARTIFACTS[id].power * stageFactor(s, id);
+    const p = D.ARTIFACTS[id].power * stageFactor(s, id) * (G.Refine ? G.Refine.mult(s, id) : 1);
     return id === s.natal ? p * (1 + warmBonus(s.warm)) : p;
   };
   X.equippedPower = s => s.equipped.reduce((t, id) => t + X.artPower(s, id), 0) + (s.natal ? X.artPower(s, s.natal) : 0);

@@ -160,3 +160,33 @@ table.facts tr:last-child td { font-weight: 700; border-bottom: 0; }
 .set-btns .danger { border-color: #a03a2c; color: #a03a2c; }
 .set-io { width: 100%; margin-top: 8px; font-family: var(--mono); font-size: 11px; border: 1px solid #cfc5b1; border-radius: 6px; padding: 6px; background: #fff; resize: vertical; }
 .set-ver { margin-top: 12px; color: var(--ink-3); font-size: 11px; text-align: center; }
+
+/* 제련 · 비경 · 천기첨 */
+.sys-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; margin-bottom: 6px; border-radius: 6px; background: #efe7d6; }
+.sys-head .cp-mine { margin-left: auto; font-family: var(--ui); font-weight: 700; color: #8a4a10; }
+.refine-row .lv { color: #c06a12; font-family: var(--ui); }
+.refine-row.dmg { background: rgba(178,58,43,.06); }
+.row button.go { border-color: #8a6418; color: #6d4a0e; font-weight: 700; }
+.boss { margin-bottom: 8px; padding: 8px 10px; border: 1px solid #d6cbb4; border-radius: 8px; background: #fffaf0; }
+.boss-head { display: grid; grid-template-columns: 46px 1fr auto; gap: 10px; align-items: center; }
+.boss-ico .ico { width: 44px; height: 44px; font-size: 24px; border-radius: 8px; background: color-mix(in srgb, var(--qc) 14%, #2a2620); color: #f3e6c6; }
+.boss b.q0, .boss b.q1, .boss b.q2, .boss b.q3, .boss b.q4, .boss b.q5 { color: var(--qc); font-family: var(--brush); font-size: 18px; }
+.boss small { display: block; color: var(--ink-3); font-family: var(--ui); }
+.boss p { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); }
+.boss-go { text-align: center; display: grid; gap: 4px; } .boss-go b { font-family: var(--ui); color: var(--vermilion); }
+.boss-go button { padding: 6px 14px; border: 1px solid #7e231a; border-radius: 6px; background: linear-gradient(#c4473a, #8f2a1f); color: #fff7e6; font-weight: 700; }
+.drops { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; font-family: var(--ui); font-size: 11px; color: var(--ink-3); }
+.drop { display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 2px; border-radius: 10px; background: #f1ead9; color: var(--ink-2); }
+.drop .ico { width: 18px; height: 18px; font-size: 11px; }
+.lot-btns { display: flex; gap: 8px; margin: 8px 0; }
+.lot { flex: 1; padding: 12px 8px; border: 1px solid #5a3f8a; border-radius: 8px; background: linear-gradient(#7b5bb3, #4b3279); color: #fff; font-weight: 700; font-family: var(--serif); }
+.lot.ten { background: linear-gradient(#d39a3a, #9a5d14); border-color: #7a4a10; }
+.pity { margin: 0; font-size: 12px; color: #6d4a0e; font-family: var(--ui); text-align: center; }
+.rates { display: flex; flex-wrap: wrap; gap: 6px; } .rate { font-family: var(--ui); font-size: 11px; padding: 2px 8px; border-radius: 10px; border: 1px solid var(--qc); color: var(--qc); }
+.prizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 10px; }
+.prize { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--qc); background: color-mix(in srgb, var(--qc) 9%, #fff); text-align: center; font-size: 11.5px; color: var(--qc); font-weight: 700; }
+.prize .ico { width: 34px; height: 34px; font-size: 20px; }
+.prizes.reveal .prize { animation: prizeIn .45s cubic-bezier(.2,1.4,.4,1) both; }
+.prize.q4, .prize.q5 { box-shadow: 0 0 12px color-mix(in srgb, var(--qc) 60%, transparent); }
+@keyframes prizeIn { from { opacity: 0; transform: rotateY(90deg) scale(.8); } }
+.xiu-tabs { overflow-x: auto; scrollbar-width: thin; } .xiu-tabs button { flex: none; padding: 5px 11px; }

@@ -67,7 +67,10 @@ G.D.allTextKeys = () => {
   for (const e of G.D.EVENTS) { k.add(e.textKey); if (e.choices) e.choices.forEach(c => k.add(c.key)); }
   for (const r of ['res.win', 'res.lose', 'res.done']) k.add(r);
   for (const l of G.D.LOG_KEYS) k.add(l);
-  for (const sys of ['train', 'market', 'alchemy', 'artifact', 'auction']) k.add('sys.' + sys);
+  for (const sys of ['train', 'market', 'secret', 'alchemy', 'artifact', 'auction']) k.add('sys.' + sys);
+  if (G.D.BOSSES) for (const b of G.D.BOSSES) { k.add(b.nameKey); k.add(b.descKey); }
+  if (G.D.MATS) for (const id in G.D.MATS) { k.add(G.D.MATS[id].nameKey); k.add('desc.mat.' + id); }
+  for (const l of ['log.refine_ok', 'log.refine_fail', 'log.refine_drop', 'log.refine_dmg', 'log.boss_win', 'log.boss_lose', 'log.lottery']) k.add(l);
   return [...k];
 };
 G.D.LOG_KEYS = ['log.minor', 'log.layer_fail', 'log.bottleneck', 'log.tech_cap', 'log.break_ok', 'log.fail_simple', 'log.fail_regress',

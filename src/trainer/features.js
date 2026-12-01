@@ -11,6 +11,11 @@ G.TR.FEATURES = [
   { id: 'stones',        labelKey: 'tr.stones',        minRealm: 0, hotkey: 'Num5',    cost: 200, kind: 'value',  key: 'stones', riskPerX: 0.05, cap0: 1.2, capMax: 100, capCost: 100 },
   { id: 'pillsInfinite', labelKey: 'tr.pillsInfinite', minRealm: 1, hotkey: 'Num6',    cost: 800, kind: 'toggle', key: 'pillsInfinite', risk: 0.5 },
   { id: 'speed',         labelKey: 'tr.speed',         minRealm: 1, hotkey: 'Num7',    cost: 300, kind: 'value',  key: 'speed', riskPerX: 0.1, cap0: 1.2, capMax: 10, capCost: 200 },
+  { id: 'refine100',     labelKey: 'tr.refine100',     minRealm: 1, hotkey: 'Num9',    cost: 1200, kind: 'toggle', key: 'refine100', risk: 0.6 },
+  { id: 'noDrop',        labelKey: 'tr.noDrop',        minRealm: 1, hotkey: 'Num0',    cost: 600,  kind: 'toggle', key: 'noDrop', risk: 0.3 },
+  { id: 'dropMul',       labelKey: 'tr.dropMul',       minRealm: 1, hotkey: 'Ctrl+Num1', cost: 400, kind: 'value', key: 'drop', riskPerX: 0.1, cap0: 1.2, capMax: 10, capCost: 300 },
+  { id: 'oneHit',        labelKey: 'tr.oneHit',        minRealm: 2, hotkey: 'Ctrl+Num2', cost: 2500, kind: 'toggle', key: 'oneHit', risk: 1.2 },
+  { id: 'gacha100',      labelKey: 'tr.gacha100',      minRealm: 1, hotkey: 'Ctrl+Num3', cost: 2000, kind: 'toggle', key: 'gacha100', risk: 1.0 },
   { id: 'life',          labelKey: 'tr.life',          minRealm: 0, hotkey: 'Num8',    cost: 0,   kind: 'toggle', key: 'lifeInfinite', risk: 0, locked: true },
 ];
 // 배율 칸 상한 사다리: 초반엔 ×1.2 · ×1.5만, 경지가 오르면 더 높은 칸이 열린다

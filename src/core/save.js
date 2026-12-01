@@ -25,7 +25,7 @@ G.Save = G.Save || {};
   };
 
   const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
-  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc', 'stats', 'seenEv'];
+  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc', 'stats', 'seenEv', 'mats', 'refine', 'refinePity', 'damaged'];
   const ARR_X = ['artifacts', 'equipped', 'techs', 'log', 'pending'];
   const OBJ_T = ['owned', 'on', 'values', 'caps'];
   const valid = w => {

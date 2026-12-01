@@ -7,7 +7,7 @@ const { owned } = mkTR(G);
 const xs = () => { const s = newS(); s.roots = { metal: 40, wood: 40, water: 40, fire: 40, earth: 40, variant: null }; return s; };
 
 test('feature list order and hotkeys', () => {
-  assert.deepEqual(P(G.TR.FEATURES.map(f => f.id)), ['master', 'xiuwei', 'roots', 'break100', 'trib100', 'stones', 'pillsInfinite', 'speed', 'life']);
+  assert.deepEqual(P(G.TR.FEATURES.map(f => f.id)), ['master', 'xiuwei', 'roots', 'break100', 'trib100', 'stones', 'pillsInfinite', 'speed', 'refine100', 'noDrop', 'dropMul', 'oneHit', 'gacha100', 'life']);
   assert.equal(G.TR.FEATURES.find(f => f.id === 'master').hotkey, 'Ctrl+F1');
   assert.equal(G.TR.FEATURES.find(f => f.id === 'trib100').cost, 3000);
 });

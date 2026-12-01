@@ -140,6 +140,7 @@
         const rate = X.HERB_RATE[h][s.realm >= X.HERB_REALM[h] ? 1 : 0];
         if (rate > 0) { const n = accrue(s, h, rate * t * d); if (n) add(s.herbs, h, n); }
       }
+      const no = accrue(s, 'ore', 0.04 * t * d); if (no) { s.mats = s.mats || {}; s.mats.ore = (s.mats.ore || 0) + no; }
       const nc = accrue(s, 'core', CORE_RATE * t * d); if (nc) add(s.cores, 'core_' + Math.min(9, s.realm + 1), nc);
       const pool = D.EVENTS.filter(e => e.minRealm <= s.realm);
       for (let i = occurrences(rng, X.EVENT_RATE * t * d, 5); i > 0; i--) X.applyEvent(s, rng.weighted(pool, e => e.weight), mods, events, rng);

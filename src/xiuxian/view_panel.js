@@ -13,6 +13,9 @@ G.XiuPanel = G.XiuPanel || {};
     if (v.pill) v.pill = G.t('pill.' + v.pill);
     if (v.sys) v.sys = G.t('sys.' + v.sys);
     if (v.sum && typeof v.sum === 'object') v.sum = G.Xiu.effectText(v.sum);   // 기연 결과 요약
+    if (v.art) v.art = G.t(G.D.ARTIFACTS[v.art].nameKey);
+    if (v.boss) v.boss = G.t('boss.' + v.boss);
+    if (typeof v.best === 'number') v.best = G.t('q.' + [0, 1, 2, 3, 5][v.best]);
     return G.t(e.key, v);
   };
 

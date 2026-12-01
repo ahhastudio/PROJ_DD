@@ -10,6 +10,9 @@ G.XiuView = G.XiuView || {};
     { id: 'bag', key: 'tab.bag', open: () => true, build: (v, w) => G.XiuTabs.bag(v, w) },
     { id: 'tech', key: 'tab.tech', open: s => G.Xiu.unlocked(s, 'market'), build: (v, w) => G.XiuTabs.tech(v, w) },
     { id: 'alchemy', key: 'tab.alchemy', open: s => G.Xiu.unlocked(s, 'alchemy'), build: (v, w) => G.XiuTabs.alchemy(v, w) },
+    { id: 'refine', key: 'tab.refine', open: s => G.Xiu.unlocked(s, 'artifact'), build: (v, w) => G.XiuSys.refine(v, w) },
+    { id: 'secret', key: 'tab.secret', open: s => G.Xiu.unlocked(s, 'secret'), build: (v, w) => G.XiuSys.secret(v, w) },
+    { id: 'lottery', key: 'tab.lottery', open: s => G.Xiu.unlocked(s, 'market'), build: (v, w) => G.XiuSys.lottery(v, w) },
     { id: 'info', key: 'tab.info', open: () => true, build: (v, w) => G.XiuInfo.info(v, w) },
     { id: 'codex', key: 'tab.codex', open: () => true, build: (v, w) => G.XiuInfo.codex(v, w) },
   ];
@@ -68,7 +71,7 @@ G.XiuView = G.XiuView || {};
     const s = w.xiu, tr = w.tr;
     return JSON.stringify([V.tab, G.lang, V.busy, V.pickPills, s.realm, s.minor, s.bottleneck, s.capped, s.ascended, s.tech, s.techs, s.pills, s.herbs, s.cores,
       s.artifacts, s.equipped, s.natal, Math.round(s.warm * 100), s.alloc, s.failStreak, s.tribRetry, s.recipe, Object.keys(s.skill).length && Object.values(s.skill).reduce((a, b) => a + b, 0),
-      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, tr.lockedUntil > Date.now(), s.unlocks]);
+      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, Math.floor(s.keyT || 0), s.pity, G.XiuSys.last && G.XiuSys.last.length, tr.values]);
   };
 
   V.render = w => {

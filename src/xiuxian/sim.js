@@ -13,7 +13,7 @@ G.Xiu = G.Xiu || {};
   X.MP_IDLE = 0.5;                 // 시간 MP: 하루 MP_IDLE × (전역 단계 번호 + 1), 막혀 있으면 × MP_BLOCKED
   X.MP_BLOCKED = 3;
   // 시스템 해금: 이 (경지, 소경지)에 닿으면 열린다 (spec §9-3)
-  X.UNLOCK = { train: [0, 2], market: [0, 4], alchemy: [1, 0], artifact: [1, 0], auction: [1, 0] };         // 소경지가 오를 때 MP = MP_K × (전역 단계 번호 + 1)^MP_P (Task 11 조정)
+  X.UNLOCK = { train: [0, 2], market: [0, 4], secret: [0, 7], alchemy: [1, 0], artifact: [1, 0], auction: [1, 0] };         // 소경지가 오를 때 MP = MP_K × (전역 단계 번호 + 1)^MP_P (Task 11 조정)
   X.LOG_MAX = 200;
 
   // ── 영근 ──
@@ -71,7 +71,7 @@ G.Xiu = G.Xiu || {};
     return {
       seed, rs: rng.state(), day: 0, realm: 0, minor: 0, xiuwei: 0, roots, tech: 'basic', techs: ['basic'], recipe: 'r_juqi', craftProgress: 0, lifeBonus: 0, acc: {},
       stones: 30, herbs: {}, cores: {}, pills: {}, artifacts: [], equipped: [], natal: null, warm: 0,
-      toxin: 0, tolerance: {}, injury: 0, failStreak: 0, tribRetry: 0, unlocks: {}, pending: [], stats: {}, seenEv: {}, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
+      toxin: 0, tolerance: {}, injury: 0, failStreak: 0, tribRetry: 0, unlocks: {}, pending: [], stats: {}, seenEv: {}, mats: {}, refine: {}, refinePity: {}, damaged: {}, keys: 3, keyT: 0, pity: 0, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
       bottleneck: false, capped: false, ascended: false, craft: null, skill: {}, log: [], mpEarned: 0,
     };
   };
