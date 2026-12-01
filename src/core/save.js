@@ -92,6 +92,7 @@ G.Save = G.Save || {};
     const qs = f.quests, QR = G.Fan.QUESTS;
     if (!isObj(qs) || typeof qs.day !== 'string' || !Array.isArray(qs.list) || !isObj(qs.busy)) return false;
     if (!Number.isInteger(qs.xp) || qs.xp < 0 || !Number.isInteger(qs.level) || qs.level < 1 || qs.level > QR.levels.length || !Number.isInteger(qs.nextId) || qs.nextId < 1) return false;
+    if (typeof qs.teamDay !== 'string' || !Number.isInteger(qs.rerolls) || qs.rerolls < 0) return false;
     const qids = new Set(), held = {};
     for (const q of qs.list) {
       if (!isObj(q) || typeof q.id !== 'string' || qids.has(q.id) || !Number.isInteger(q.tier) || q.tier < 1 || q.tier > 5) return false;

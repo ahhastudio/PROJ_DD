@@ -24,7 +24,7 @@ G.Fan = G.Fan || {};
   };
   const RANK = { r: 0, sr: 1, ssr: 2, wanderer: 3 };
 
-  Fan.newQuests = () => ({ day: '', list: [], busy: {}, level: 1, xp: 0, nextId: 1 });
+  Fan.newQuests = () => ({ day: '', list: [], busy: {}, level: 1, xp: 0, nextId: 1, teamDay: '', rerolls: 0 });
   const ensure = fan => { if (!fan.quests || !Array.isArray(fan.quests.list)) fan.quests = Fan.newQuests(); return fan.quests; };
 
   Fan.questLevel = fan => {
@@ -58,13 +58,17 @@ G.Fan = G.Fan || {};
   const fill = fan => {
     const qs = fan.quests, Q = Fan.QUESTS;
     qs.list = qs.list.filter(q => q.startedAt != null);
-    const rng = G.rng(fan.rs);
+    // 다른 행동(모집 등)과 무관하게 굴린다: fan.seed + 날짜 + 새로고침 횟수로 시드(fan.rs는 쓰지 않는다)
+    let h = 2166136261;
+    for (const c of qs.day) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    const rng = G.rng((Math.imul(fan.seed | 0, 2654435761) ^ h ^ Math.imul(qs.rerolls | 0, 40503)) >>> 0);
     const solo = Q.levels[Fan.questLevel(fan) - 1].solo;
     const fresh = [];
     for (let i = 0; i < solo; i++) fresh.push(make(fan, rng, false));
-    for (let i = 0; i < Q.team; i++) fresh.push(make(fan, rng, true));
+    // 팀 의뢰는 하루 1개: 진행 중인 팀 의뢰가 있거나 오늘 이미 팀 의뢰를 시작했으면 새로 만들지 않는다
+    const teamBusy = qs.list.some(q => q.team) || qs.teamDay === qs.day;
+    if (!teamBusy) for (let i = 0; i < Q.team; i++) fresh.push(make(fan, rng, true));
     qs.list = fresh.concat(qs.list);
-    fan.rs = rng.state();
   };
 
   // 날이 바뀌었으면(또는 처음이면) 목록을 만든다. 만들었으면 true
@@ -72,7 +76,7 @@ G.Fan = G.Fan || {};
     if (!fan.unlocked || !fan.unlocked.quests) return false;
     const qs = ensure(fan), k = Fan.dayKey(now);
     if (qs.day === k) return false;
-    qs.day = k; qs.level = Fan.questLevel(fan);
+    qs.day = k; qs.rerolls = 0; qs.level = Fan.questLevel(fan);
     fill(fan);
     return true;
   };
@@ -92,6 +96,7 @@ G.Fan = G.Fan || {};
     if (!q || q.startedAt != null || !Array.isArray(heroIds) || heroIds.length !== q.need) return false;
     if (new Set(heroIds).size !== heroIds.length || !heroIds.every(id => heroOk(fan, q, id))) return false;
     q.startedAt = now; q.heroes = heroIds.slice();
+    if (q.team) fan.quests.teamDay = fan.quests.day;
     for (const id of heroIds) fan.quests.busy[id] = q.id;
     return true;
   };
@@ -127,6 +132,7 @@ G.Fan = G.Fan || {};
     const cost = Fan.QUESTS.refreshDia;
     if (fan.cur.dia < cost) return false;
     fan.cur.dia -= cost;
+    fan.quests.rerolls = (fan.quests.rerolls | 0) + 1;
     fill(fan);
     return true;
   };

@@ -180,3 +180,38 @@ test('save_compat_quests', () => {
   const s3 = G.Save.deserialize(ser(good), NOW);
   assert.deepEqual(P(s3.fan.quests), P(good.quests));
 });
+
+test('quest_team_one_per_day', () => {
+  const teamOf = f => f.quests.list.filter(q => q.team);
+  // 하루가 바뀔 때: 진행 중 팀 의뢰가 있으면 새 팀 의뢰가 없다
+  const f = setup(); strong(f); f.cur.dia = 500; Fan.questRoll(f, NOW);
+  const t = teamOf(f)[0];
+  t.minRar = 'r'; t.faction = null;
+  assert.ok(Fan.questStart(f, t.id, Fan.questAuto(f, t.id), NOW));
+  Fan.questRoll(f, MID);
+  assert.equal(teamOf(f).length, 1);
+  assert.equal(teamOf(f)[0].startedAt, NOW);
+  // 새로고침: 같은 날 진행 중이면 더 안 생긴다
+  const g = setup(); strong(g); g.cur.dia = 500; Fan.questRoll(g, NOW);
+  const u = teamOf(g)[0]; u.minRar = 'r'; u.faction = null;
+  assert.ok(Fan.questStart(g, u.id, Fan.questAuto(g, u.id), NOW));
+  assert.ok(Fan.questRefresh(g, NOW));
+  assert.equal(teamOf(g).length, 1);
+  // 받은 뒤 새로고침해도 오늘은 더 없다
+  assert.ok(Fan.questClaim(g, u.id, NOW + 9 * HOUR));
+  assert.ok(Fan.questRefresh(g, NOW + 9 * HOUR));
+  assert.equal(teamOf(g).length, 0);
+  // 시작 안 했으면 새로고침 뒤에도 1개
+  const h = setup(); h.cur.dia = 500; Fan.questRoll(h, NOW); Fan.questRefresh(h, NOW);
+  assert.equal(teamOf(h).length, 1);
+});
+
+test('quest_roll_independent_of_rs', () => {
+  const a = setup(); Fan.questRoll(a, NOW);
+  const b = setup(); b.cur.flyer = 10; b.cur.dia = 5000; b.unlocked.recruit = true;
+  const rg = G.rng(b.rs); Fan.recruit(b, 10, rg); b.rs = rg.state(); assert.notEqual(b.rs, a.rs);
+  const rs = b.rs; Fan.questRoll(b, NOW);
+  assert.equal(b.rs, rs);
+  const strip = f => JSON.stringify(f.quests.list.map(q => Object.assign({}, q, { id: 0 })));
+  assert.equal(strip(a), strip(b));
+});
