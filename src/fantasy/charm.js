@@ -110,7 +110,7 @@ G.FD = G.FD || {};
     return Object.keys(sp).length ? Fan.sumEff([sp]) : null;
   };
 
-  // 진형의 팀 부적 합(allyMod). 같은 id는 가장 높은 레벨 하나만, 다른 id끼리는 더한다. (동반수는 Task 7이 더한다)
+  // 진형의 팀 부적 합(allyMod). 같은 id는 가장 높은 레벨 하나만, 다른 id끼리는 더한다. 동반수 버프도 더한다(familiar.js)
   Fan.teamMods = (fan, team) => {
     const best = {};
     for (const id of team || []) {
@@ -123,6 +123,8 @@ G.FD = G.FD || {};
       for (const k in d.eff) e[k] = valueAt(d, k, best[cid]);
       list.push(e);
     }
+    const fb = Fan.familiarBuff ? Fan.familiarBuff(fan) : null;
+    if (fb) list.push(fb);
     return Fan.sumEff(list);
   };
 })();

@@ -41,6 +41,7 @@ G.Fan = G.Fan || {};
       hunt: Fan.newHunt(),                        // 거대 마수 사냥(hunt.js)
       duel: Fan.newDuel(),                        // 결투장(duel.js)
       charms: Fan.newCharms(),                    // 부적(charm.js)
+      familiar: Fan.newFamiliar(),                // 동반수(familiar.js)
     };
   };
 

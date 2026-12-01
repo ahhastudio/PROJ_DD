@@ -71,6 +71,12 @@ G.Save = G.Save || {};
     }
     return true;
   };
+  // 동반수 칸(옛 저장엔 없다 → 기본값)
+  const validFamiliar = m => {
+    if (!isObj(m) || typeof m.picked !== 'boolean' || !isObj(m.own)) return false;
+    for (const id in m.own) if (!G.FD.FAMILIAR[id] || !Number.isInteger(m.own[id]) || m.own[id] < 1 || m.own[id] > G.Fan.FAMILIAR.maxLv) return false;
+    return m.active === null || (typeof m.active === 'string' && !!m.own[m.active]);
+  };
   const validDelve = (d, f) => {
     const FD = G.FD, D = G.Fan.DELVE, NF = D.rows.length, MID = Math.floor(D.lanes / 2);
     if (!isObj(d) || typeof d.key !== 'string' || !Number.isInteger(d.runs) || d.runs < 0 || !Number.isInteger(d.bestFloor) || d.bestFloor < 0 || d.bestFloor > NF) return false;
@@ -211,6 +217,7 @@ G.Save = G.Save || {};
     if (!validHunt(f.hunt)) return false;
     if (!validDuel(f.duel)) return false;
     if (!validCharms(f.charms, f)) return false;
+    if (!validFamiliar(f.familiar)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -226,6 +233,7 @@ G.Save = G.Save || {};
       if (!validHunt(f.hunt)) f.hunt = G.Fan.newHunt();           // 깨진 사냥 칸만 기본값
       if (!validDuel(f.duel)) f.duel = G.Fan.newDuel();           // 깨진 결투장 칸만 기본값
       if (!validCharms(f.charms, f)) f.charms = G.Fan.newCharms();   // 깨진 부적 칸만 기본값
+      if (!validFamiliar(f.familiar)) f.familiar = G.Fan.newFamiliar();   // 깨진 동반수 칸만 기본값
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
