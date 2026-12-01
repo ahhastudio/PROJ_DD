@@ -1,6 +1,6 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict');
-const { load } = require('./load');
+const { load, P } = require('./load');
 const G = load(['src/core/ns.js']);
 
 test('rng is deterministic', () => {

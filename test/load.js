@@ -8,4 +8,6 @@ function load(files) {
   for (const f of files) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
   return ctx.G;
 }
-module.exports = { load, ROOT };
+// vm 안의 객체는 프로토타입이 달라 deepStrictEqual이 실패한다 → 평범한 값으로 바꿔 비교
+const P = x => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
+module.exports = { load, ROOT, P };
