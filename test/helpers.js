@@ -9,3 +9,27 @@ const ORDER = ['src/core/ns.js', 'src/core/i18n.js', 'src/lang/zh.js', 'src/lang
   'src/xiuxian/market.js', 'src/trainer/features.js', 'src/trainer/trainer.js', 'src/core/clock.js', 'src/core/save.js'];
 const loadAll = () => load(ORDER.filter(f => fs.existsSync(path.join(ROOT, f))));
 module.exports = { load, P, loadAll, ORDER };
+
+// 상태 · mods 도우미 (G를 받아 만든다)
+const mk = G => {
+  const NO = G.Xiu ? G.Xiu.NO_MODS : null;
+  const FLAGS = (...on) => ({ mul: () => 1, flag: k => on.includes(k) });
+  const MUL = (key, v) => ({ mul: k => (k === key ? v : 1), flag: () => false });
+  const ROOTS = {
+    five: { metal: 40, wood: 40, water: 40, fire: 40, earth: 40, variant: null },
+    three: { metal: 60, wood: 0, water: 60, fire: 0, earth: 60, variant: null },
+    heaven: { metal: 100, wood: 0, water: 0, fire: 0, earth: 0, variant: null },
+  };
+  const newS = (seed = 1) => { const s = G.Xiu.newState(seed); s.roots = Object.assign({}, ROOTS.three); return s; };
+  // realm 대원만 + 병목, 상한 없는 공법
+  const atBottleneck = (realm, opts = {}) => {
+    const s = newS(opts.seed || 1);
+    s.roots = Object.assign({}, ROOTS[opts.roots || 'three']);
+    s.tech = 'heaven_low_none';
+    s.realm = realm; s.minor = G.D.REALMS[realm].minors.length - 1;
+    s.xiuwei = G.D.REALMS[realm].need[s.minor]; s.bottleneck = true;
+    return s;
+  };
+  return { NO, FLAGS, MUL, ROOTS, newS, atBottleneck };
+};
+module.exports.mk = mk;
