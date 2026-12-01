@@ -30,7 +30,7 @@ test('toxin 100 refuses pills; pillsInfinite keeps count', () => {
   const t = newS(); t.pills.juqi = 1; G.Xiu.takePill(t, 'juqi', FLAGS('pillsInfinite')); assert.equal(t.pills.juqi, 1);
 });
 test('alchemy turns herbs into pills over time', () => {
-  const s = newS(); s.herbs.herb_100 = 10; s.recipe = 'r_juqi';
+  const s = newS(); s.realm = 1; s.minor = 0; s.herbs.herb_100 = 10; s.recipe = 'r_juqi';
   G.Xiu.setAlloc(s, { meditate: 0, train: 0, alchemy: 1 }); G.Xiu.tick(s, 100, NO);
   assert.equal(s.herbs.herb_100, 0);
   assert.ok(s.log.filter(e => /^craft/.test(e.type)).length === 10);
@@ -57,11 +57,14 @@ test('sell cores at 40%', () => {
   G.Market.sell(s, 'core_2', 2); assert.equal(s.stones - s0, Math.round(G.D.PRICES.core_2 * 0.4) * 2); assert.equal(s.cores.core_2, 0);
 });
 test('equip: slot limit and stage rule', () => {
-  const s = newS(); s.artifacts.push('faqi_low', 'faqi_mid', 'fabao_low');
-  assert.equal(G.Xiu.equip(s, 'faqi_low'), true); assert.equal(G.Xiu.equip(s, 'faqi_mid'), false);   // 炼气 1칸
-  assert.equal(G.Xiu.equip(s, 'fabao_low'), false);                                                   // 炼气는 법보 불가
-  s.realm = 1; assert.equal(G.Xiu.equip(s, 'fabao_low'), true);
-  assert.equal(G.Xiu.artPower(s, 'fabao_low'), 0.5);                                                  // 筑基 = 50%
+  const s = newS(); s.artifacts.push('faqi_low', 'faqi_mid', 'faqi_high', 'fabao_low');
+  assert.equal(G.Xiu.equip(s, 'faqi_low'), false);                                                    // 炼气: 법기 장착은 아직 잠김
+  s.realm = 1; s.minor = 0;
+  assert.equal(G.Xiu.equip(s, 'faqi_low'), true); assert.equal(G.Xiu.equip(s, 'fabao_low'), true);   // 筑基 2칸
+  assert.equal(G.Xiu.equip(s, 'faqi_mid'), false);
+  assert.equal(G.Xiu.artPower(s, 'fabao_low'), 0.5);                                                  // 筑基가 법보 = 50%
+  s.equipped = []; s.realm = 0; s.minor = 9; s.unlocks = {};
+  assert.equal(G.Xiu.equip(s, 'fabao_low'), false);
 });
 test('natal artifact only from 金丹, warming raises power', () => {
   const s = newS(); s.artifacts.push('fabao_low'); assert.equal(G.Xiu.setNatal(s, 'fabao_low'), false);

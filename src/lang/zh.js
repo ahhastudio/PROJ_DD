@@ -90,6 +90,12 @@
     "tr.buy": "购买",
     "tr.disconnected": "检测到异常，修改器已断开（{s}秒）",
     "tr.success": "修改成功",
+    "log.unlock": "新的玩法已开放：{sys}",
+    "sys.train": "历练",
+    "sys.market": "坊市 · 功法",
+    "sys.alchemy": "炼丹",
+    "sys.artifact": "法器",
+    "sys.auction": "拍卖会",
     'log.detected': '检测到异常，修改器已断开。',
   };
   // 공법 이름: 속성 접두 + 품계 형식

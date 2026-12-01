@@ -20,7 +20,8 @@ const mk = G => {
     three: { metal: 60, wood: 0, water: 60, fire: 0, earth: 60, variant: null },
     heaven: { metal: 100, wood: 0, water: 0, fire: 0, earth: 0, variant: null },
   };
-  const newS = (seed = 1) => { const s = G.Xiu.newState(seed); s.roots = Object.assign({}, ROOTS.three); return s; };
+  // 炼气 5층: 역련 · 방시가 열린 상태 (연단 · 법기 · 경매는 筑基부터)
+  const newS = (seed = 1) => { const s = G.Xiu.newState(seed); s.roots = Object.assign({}, ROOTS.three); s.minor = 4; return s; };
   // realm 대원만 + 병목, 상한 없는 공법
   const atBottleneck = (realm, opts = {}) => {
     const s = newS(opts.seed || 1);

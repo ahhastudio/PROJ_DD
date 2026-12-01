@@ -28,24 +28,27 @@
     const f = F(id);
     if (!f || f.kind !== 'value') return 1;
     const n = typeof raw === 'string' ? (raw.trim() === '' ? NaN : Number(raw)) : Number(raw);
-    const v = G.clamp(Number.isFinite(n) ? n : NaN, 1, tr.caps[id] || f.cap0);
+    let v = G.clamp(Number.isFinite(n) ? n : NaN, 1, tr.caps[id] || f.cap0);
+    if (f.steps) v = f.steps.filter(x => x <= v).pop() || f.steps[0];      // 단계형(영근 수정)은 단계값으로만
     tr.values[id] = v;
     return v;
   };
 
+  const stepsOf = f => f.steps || T.CAP_STEPS;
+  const stepRealmOf = f => f.stepRealm || T.CAP_REALM;
   T.capCost = (tr, id) => {
-    const f = F(id), step = T.CAP_STEPS.indexOf(tr.caps[id] || f.cap0);
+    const f = F(id), step = stepsOf(f).indexOf(tr.caps[id] || f.cap0);
     return Math.round(f.capCost * Math.pow(T.CAP_GROWTH, step));
   };
   T.nextCapRealm = (tr, id) => {
-    const f = F(id), i = T.CAP_STEPS.findIndex(x => x > (tr.caps[id] || f.cap0));
-    return i < 0 ? null : T.CAP_REALM[i];
+    const f = F(id), i = stepsOf(f).findIndex(x => x > (tr.caps[id] || f.cap0));
+    return i < 0 ? null : stepRealmOf(f)[i];
   };
   T.raiseCap = (tr, id, realm) => {
     const f = F(id);
     if (!f || f.kind !== 'value' || !tr.owned[id]) return false;
-    const cur = tr.caps[id] || f.cap0, i = T.CAP_STEPS.findIndex(x => x > cur), next = T.CAP_STEPS[i];
-    if (!next || next > f.capMax || (realm || 0) < T.CAP_REALM[i]) return false;
+    const cur = tr.caps[id] || f.cap0, i = stepsOf(f).findIndex(x => x > cur), next = stepsOf(f)[i];
+    if (!next || next > f.capMax || (realm || 0) < stepRealmOf(f)[i]) return false;
     const cost = T.capCost(tr, id);
     if (tr.mp < cost) return false;
     tr.mp -= cost; tr.caps[id] = next;
@@ -58,7 +61,7 @@
     let r = 0;
     for (const f of T.FEATURES) {
       if (!tr.on[f.id] || f.kind === 'master') continue;
-      r += f.kind === 'value' ? f.riskPerX * ((tr.values[f.id] || 1) - 1) : f.risk;
+      r += f.kind === 'value' ? (f.risk || 0) + f.riskPerX * ((tr.values[f.id] || 1) - 1) : f.risk;
     }
     return r;
   };
@@ -82,7 +85,7 @@
     const mul = {}, flag = {};
     for (const f of T.FEATURES) {
       if (!tr.on[f.id] || !tr.owned[f.id]) continue;
-      if (f.kind === 'value') mul[f.key] = tr.values[f.id] || 1;
+      if (f.kind === 'value') { mul[f.key] = tr.values[f.id] || 1; flag[f.key + 'On'] = true; }
       else if (f.kind === 'toggle') flag[f.key] = true;
     }
     return { mul: k => mul[k] || 1, flag: k => !!flag[k] };

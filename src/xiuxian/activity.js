@@ -13,7 +13,7 @@
 
   X.setAlloc = (s, a) => {
     const v = k => Math.max(0, +a[k] || 0);
-    let m = v('meditate'), t = v('train'), c = v('alchemy');
+    let m = v('meditate'), t = X.unlocked(s, 'train') ? v('train') : 0, c = X.unlocked(s, 'alchemy') ? v('alchemy') : 0;
     const sum = m + t + c;
     if (!(sum > 0)) { s.alloc = { meditate: 1, train: 0, alchemy: 0 }; return; }
     s.alloc = { meditate: m / sum, train: t / sum, alchemy: c / sum };

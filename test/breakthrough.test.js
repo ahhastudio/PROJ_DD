@@ -57,8 +57,8 @@ test('failure never kills and keeps realm', () => {
     const r = G.Xiu.resolveBreak(s, a, NO, G.rng(seed), 5);
     if (!r.ok) { assert.equal(s.realm, 3); assert.equal(s.dead, undefined); keys.add(r.failKey); }
   }
-  for (const k of keys) assert.ok(['fail_simple', 'fail_regress', 'fail_root', 'fail_qi'].includes(k), k);
-  assert.ok(keys.has('fail_simple') && keys.has('fail_regress'));
+  for (const k of keys) assert.ok(['fail_simple', 'fail_root'].includes(k), k);
+  assert.ok(keys.has('fail_simple') && keys.has('fail_root'));
 });
 test('dujie success ascends', () => {
   const s = atBottleneck(8); const m = FLAGS('break100', 'trib100');

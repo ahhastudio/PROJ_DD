@@ -5,7 +5,7 @@ G.TR = G.TR || {};
 G.TR.FEATURES = [
   { id: 'master',        labelKey: 'tr.master',        minRealm: 0, hotkey: 'Ctrl+F1', cost: 0,   kind: 'master', risk: 0 },
   { id: 'xiuwei',        labelKey: 'tr.xiuwei',        minRealm: 0, hotkey: 'Num1',    cost: 80,  kind: 'value',  key: 'xiuwei', riskPerX: 0.05, cap0: 1.2, capMax: 100, capCost: 100 },
-  { id: 'roots',         labelKey: 'tr.roots',         minRealm: 1, hotkey: 'Num2',    cost: 1500, kind: 'toggle', key: 'rootsHeaven', risk: 0.4 },
+  { id: 'roots',         labelKey: 'tr.roots',         minRealm: 1, hotkey: 'Num2',    cost: 1500, kind: 'value', key: 'rootGrade', risk: 0.3, riskPerX: 0.2, cap0: 1, capMax: 3, capCost: 2000, steps: [1, 2, 3], stepRealm: [1, 2, 3] },
   { id: 'break100',      labelKey: 'tr.break100',      minRealm: 1, hotkey: 'Num3',    cost: 1000, kind: 'toggle', key: 'break100', risk: 0.8 },
   { id: 'trib100',       labelKey: 'tr.trib100',       minRealm: 2, hotkey: 'Num4',    cost: 3000, kind: 'toggle', key: 'trib100', risk: 1.0 },
   { id: 'stones',        labelKey: 'tr.stones',        minRealm: 0, hotkey: 'Num5',    cost: 200, kind: 'value',  key: 'stones', riskPerX: 0.05, cap0: 1.2, capMax: 100, capCost: 100 },

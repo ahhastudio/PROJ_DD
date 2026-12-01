@@ -52,8 +52,9 @@ G.D.allTextKeys = () => {
   for (const tbl of [G.D.PILLS, G.D.HERBS, G.D.CORES, G.D.ARTIFACTS]) for (const id in tbl) k.add(tbl[id].nameKey);
   for (const e of G.D.EVENTS) k.add(e.textKey);
   for (const l of G.D.LOG_KEYS) k.add(l);
+  for (const sys of ['train', 'market', 'alchemy', 'artifact', 'auction']) k.add('sys.' + sys);
   return [...k];
 };
 G.D.LOG_KEYS = ['log.minor', 'log.layer_fail', 'log.bottleneck', 'log.tech_cap', 'log.break_ok', 'log.fail_simple', 'log.fail_regress',
   'log.fail_root', 'log.fail_qi', 'log.trib_ok', 'log.trib_fail', 'log.ascend', 'log.craft_ok', 'log.craft_fail', 'log.craft_boom',
-  'log.injury', 'log.gamble_win', 'log.gamble_lose', 'log.ambush', 'log.detected'];
+  'log.injury', 'log.gamble_win', 'log.gamble_lose', 'log.ambush', 'log.detected', 'log.unlock'];

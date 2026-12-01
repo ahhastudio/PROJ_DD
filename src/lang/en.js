@@ -91,6 +91,12 @@
     "tr.buy": "Buy",
     "tr.disconnected": "Anomaly detected, trainer disconnected ({s}s)",
     "tr.success": "Modified",
+    "log.unlock": "New feature unlocked: {sys}",
+    "sys.train": "Outings",
+    "sys.market": "Market & Methods",
+    "sys.alchemy": "Alchemy",
+    "sys.artifact": "Magic Tools",
+    "sys.auction": "Auction",
     'log.detected': 'Anomaly detected. The trainer has been disconnected.',
   };
   const EP = { metal: 'Geng Metal', wood: 'Verdant Wood', water: 'Cold Water', fire: 'Li Fire', earth: 'Thick Earth', none: 'Primordial' };

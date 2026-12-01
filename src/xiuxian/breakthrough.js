@@ -3,14 +3,17 @@
 (() => {
   const X = G.Xiu, D = G.D;
   const MAX_BREAK_PILLS = 2;
-  const FAIL = [['fail_simple', 0.60], ['fail_regress', 0.85], ['fail_root', 0.97], ['fail_qi', 1]];
+  // 실패해도 경지는 그대로 (spec §9-3): 대부분 수위 25% 손실, 가끔 근기 손상(30일 수련 −20%)
+  const FAIL = [['fail_simple', 0.85], ['fail_root', 1]];
+  X.FAIL_LOSS = 0.25;
+  X.STREAK_BONUS = 0.12;             // 실패할 때마다 다음 확률 +12%p, 성공하면 초기화
 
   const validPills = (target, pills) => pills.filter(id => D.PILLS[id] && D.PILLS[id].breakFor === target).slice(0, MAX_BREAK_PILLS);
 
   X.breakChance = (s, mods, opts) => {
     if (mods.flag('break100')) return 1;
     const target = s.realm + 1, R = D.REALMS[target];
-    let c = R.baseBreak + X.rootGrade(X.effRoots(s, mods)).breakBonus;
+    let c = R.baseBreak + X.rootEff(s, mods).breakBonus + X.STREAK_BONUS * (s.failStreak || 0);
     for (const id of validPills(target, opts.pills || [])) c += D.PILLS[id].effect;
     if (s.toxin >= 60) c -= 0.10;
     c -= 0.10 * (opts.demonsMissed || 0);
@@ -22,6 +25,8 @@
     const target = s.realm + 1, R = D.REALMS[target];
     const cap = D.tech(s.tech).cap;
     if (cap && cap.realm < target) return { blocked: 'tech', target };
+    // 지난번에 천겁에서 실패했으면 이번엔 천겁만 다시 (단약은 쓰지 않는다)
+    if (s.tribRetry === target) return { target, pills: [], demons: 0, bolts: R.trib, chance: 1, tribOnly: true };
     // 가진 만큼만 쓴다
     const used = [], cnt = {};
     for (const id of validPills(target, pills || [])) {
@@ -36,21 +41,18 @@
   X.armor = X.armor || (s => D.REALMS[s.realm].power);
 
   const fall = (s, key) => {
-    if (key === 'fail_qi' && s.realm < 3) key = 'fail_root';
-    const need = X.need(s);
     s.bottleneck = false;
-    if (key === 'fail_simple') s.xiuwei = need * 0.7;
-    else if (key === 'fail_regress') { s.minor = Math.max(0, s.minor - 1); s.xiuwei = 0; }
-    else if (key === 'fail_root') { s.debuff.root = 30; s.xiuwei = need * 0.7; }
-    else { s.debuff.qi = 90; s.xiuwei = need * 0.5; }
+    s.failStreak = (s.failStreak || 0) + 1;
+    s.xiuwei = X.need(s) * (1 - X.FAIL_LOSS);
+    if (key === 'fail_root') s.debuff.root = 30;
     return key;
   };
 
   X.resolveBreak = (s, attempt, mods, rng, demonsMissed) => {
     const events = [];
     const target = attempt.target;
-    const chance = X.breakChance(s, mods, { pills: attempt.pills, demonsMissed: demonsMissed || 0 });
-    if (rng.next() >= chance) {
+    const chance = attempt.tribOnly ? 1 : X.breakChance(s, mods, { pills: attempt.pills, demonsMissed: demonsMissed || 0 });
+    if (!attempt.tribOnly && rng.next() >= chance) {
       let u = rng.next(), key = FAIL.find(f => u < f[1])[0];
       key = fall(s, key);
       X.log(s, events, 'break_fail', 'log.' + key);
@@ -63,17 +65,19 @@
       survived = 0;
       while (survived < attempt.bolts && (pT >= 1 || rng.next() < per)) survived++;
       if (survived < attempt.bolts) {
-        const key = fall(s, rng.next() < 0.8 ? 'fail_root' : 'fail_qi');
+        const key = fall(s, 'fail_root');
+        s.tribRetry = target;
         X.log(s, events, 'trib_fail', 'log.trib_fail', { n: survived + 1 });
         X.log(s, events, 'break_fail', 'log.' + key);
-        return { ok: false, failKey: key, boltsSurvived: survived, target, events };
+        return { ok: false, failKey: key, boltsSurvived: survived, tribFailed: true, target, events };
       }
       X.log(s, events, 'trib_ok', 'log.trib_ok', { n: attempt.bolts });
     }
     s.realm = target; s.minor = 0; s.xiuwei = 0; s.bottleneck = false; s.capped = false;
-    s.tolerance = {}; s.toxin = 0;
+    s.tolerance = {}; s.toxin = 0; s.failStreak = 0; s.tribRetry = 0;
     if (target === D.REALMS.length - 1) { s.ascended = true; X.log(s, events, 'ascend', 'log.ascend'); }
     else X.log(s, events, 'breakthrough', 'log.break_ok', { realm: target });
+    X.checkUnlocks(s, events);
     return { ok: true, boltsSurvived: survived, target, events };
   };
 })();

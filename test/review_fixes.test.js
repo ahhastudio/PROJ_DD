@@ -25,7 +25,7 @@ test('saves that parse but have bad fields start fresh and keep a .bak', () => {
 test('heavenly root cheat never slows cultivation', () => {
   const s = newS(); s.roots = { metal: 0, wood: 80, water: 60, fire: 0, earth: 0, variant: null };
   s.techs.push('yellow_low_wood'); G.Xiu.setTech(s, 'yellow_low_wood');
-  assert.ok(G.Xiu.rate(s, FLAGS('rootsHeaven')) >= G.Xiu.rate(s, NO));
+  for (const v of [1, 2, 3]) assert.ok(G.Xiu.rate(s, { mul: k => (k === 'rootGrade' ? v : 1), flag: k => k === 'rootGradeOn' }) >= G.Xiu.rate(s, NO));
 });
 test('a rare market pill can be bought only once per refresh period', () => {
   const s = newS(); s.stones = 1e12; let day = -1;

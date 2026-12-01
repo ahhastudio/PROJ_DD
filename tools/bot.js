@@ -52,7 +52,7 @@ function makeBot(G, trainerMode) {
     const realm = w.xiu.realm;
     const next = BUY_ORDER.find(id => !tr.owned[id] && realm >= (T.FEATURES.find(f => f.id === id).minRealm || 0));
     if (next) T.buy(tr, next, realm);
-    if (!next || tr.mp > 5000) for (const id of ['xiuwei', 'speed', 'stones']) while (T.raiseCap(tr, id, realm));
+    if (!next || tr.mp > 5000) for (const id of ['roots', 'xiuwei', 'speed', 'stones']) while (T.raiseCap(tr, id, realm));
     if (T.isLocked(tr, now)) return;
     if (!tr.on.master) T.toggle(tr, 'master', now);
     // 위험 관리: 70을 넘으면 다 끄고 10 아래로 식을 때까지 기다린다

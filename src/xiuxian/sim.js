@@ -9,7 +9,11 @@ G.Xiu = G.Xiu || {};
   X.XIU_BASE = 50;                  // 하루 기본 수위 (Task 11 조정)
   X.REALM_RATE_K = 8;               // 경지가 하나 오를 때마다 수련 속도 × (높은 경지일수록 영기를 빨리 흡수)
   X.START_AGE = 16;
-  X.MP_K = 20; X.MP_P = 2;         // 소경지가 오를 때 MP = MP_K × (전역 단계 번호 + 1)^MP_P (Task 11 조정)
+  X.MP_K = 20; X.MP_P = 2;
+  X.MP_IDLE = 0.5;                 // 시간 MP: 하루 MP_IDLE × (전역 단계 번호 + 1), 막혀 있으면 × MP_BLOCKED
+  X.MP_BLOCKED = 3;
+  // 시스템 해금: 이 (경지, 소경지)에 닿으면 열린다 (spec §9-3)
+  X.UNLOCK = { train: [0, 2], market: [0, 4], alchemy: [1, 0], artifact: [1, 0], auction: [1, 0] };         // 소경지가 오를 때 MP = MP_K × (전역 단계 번호 + 1)^MP_P (Task 11 조정)
   X.LOG_MAX = 200;
 
   // ── 영근 ──
@@ -36,8 +40,19 @@ G.Xiu = G.Xiu || {};
     }
     return { n, gradeKey: g.key, mul, breakBonus: g.breakBonus };
   };
-  const HEAVEN = { metal: 100, wood: 0, water: 0, fire: 0, earth: 0, variant: null };
-  X.effRoots = (s, mods) => (mods.flag('rootsHeaven') ? HEAVEN : s.roots);
+  // 영근 수정 치트: 트레이너가 정한 배율(1 = 三, 2 = 双, 3 = 天)이 실제 영근보다 좋을 때만 쓴다
+  const OVERRIDE = { 1: { mul: 1, breakBonus: 0 }, 2: { mul: 2, breakBonus: 0.05 }, 3: { mul: 3, breakBonus: 0.10 } };
+  X.rootEff = (s, mods) => {
+    const real = X.rootGrade(s.roots);
+    if (!mods.flag('rootGradeOn')) return real;
+    const o = OVERRIDE[Math.round(mods.mul('rootGrade'))] || OVERRIDE[1];
+    return { mul: Math.max(real.mul, o.mul), breakBonus: Math.max(real.breakBonus, o.breakBonus) };
+  };
+  X.unlocked = (s, sys) => { const u = X.UNLOCK[sys]; return !u || s.realm > u[0] || (s.realm === u[0] && s.minor >= u[1]); };
+  X.checkUnlocks = (s, events) => {
+    s.unlocks = s.unlocks || {};
+    for (const sys in X.UNLOCK) if (!s.unlocks[sys] && X.unlocked(s, sys)) { s.unlocks[sys] = true; X.log(s, events, 'unlock', 'log.unlock', { sys }); }
+  };
 
   // 공법 ↔ 영근 궁합 (lore 02 §2.3)
   X.affinity = (roots, tech) => {
@@ -56,7 +71,7 @@ G.Xiu = G.Xiu || {};
     return {
       seed, rs: rng.state(), day: 0, realm: 0, minor: 0, xiuwei: 0, roots, tech: 'basic', techs: ['basic'], recipe: 'r_juqi', craftProgress: 0, lifeBonus: 0, acc: {},
       stones: 30, herbs: {}, cores: {}, pills: {}, artifacts: [], equipped: [], natal: null, warm: 0,
-      toxin: 0, tolerance: {}, injury: 0, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
+      toxin: 0, tolerance: {}, injury: 0, failStreak: 0, tribRetry: 0, unlocks: {}, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
       bottleneck: false, capped: false, ascended: false, craft: null, skill: {}, log: [], mpEarned: 0,
     };
   };
@@ -69,7 +84,7 @@ G.Xiu = G.Xiu || {};
   X.rate = (s, mods) => {
     // 영근 수정 치트는 등급(배율)만 바꾸고, 공법 궁합은 실제 영근으로 본다 (켜서 느려지는 일이 없게)
     const tech = D.tech(s.tech);
-    let r = X.XIU_BASE * Math.pow(X.REALM_RATE_K, s.realm) * X.rootGrade(X.effRoots(s, mods)).mul * tech.speed * X.affinity(s.roots, tech) * mods.mul('xiuwei') * s.alloc.meditate;
+    let r = X.XIU_BASE * Math.pow(X.REALM_RATE_K, s.realm) * X.rootEff(s, mods).mul * tech.speed * X.affinity(s.roots, tech) * mods.mul('xiuwei') * s.alloc.meditate;
     if (s.injury > 0) r *= 0.7;
     if (s.debuff.root > 0) r *= 0.8;
     if (s.debuff.qi > 0) r *= 0.5;
@@ -93,6 +108,7 @@ G.Xiu = G.Xiu || {};
   const pass = (s, d, mods, events) => {
     if (d <= 0) return;
     for (const h of X.hooks) h(s, d, mods, events);
+    s.mpEarned += X.MP_IDLE * (Math.max(0, X.stage(s)) + 1) * d * (s.bottleneck || s.capped ? X.MP_BLOCKED : 1);
     s.day += d;
     s.injury = Math.max(0, s.injury - d);
     s.debuff.root = Math.max(0, s.debuff.root - d);
@@ -111,6 +127,7 @@ G.Xiu = G.Xiu || {};
     s.minor++; s.xiuwei = 0;
     s.mpEarned += Math.round(X.MP_K * Math.pow(X.stage(s) + 1, X.MP_P));
     X.log(s, events, 'minor', 'log.minor', { stage: [s.realm, s.minor] });
+    X.checkUnlocks(s, events);
   };
 
   X.tick = (s, days, mods) => {

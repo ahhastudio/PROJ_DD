@@ -15,6 +15,7 @@ G.Market = G.Market || {};
   M.period = s => Math.floor(s.day / M.REFRESH_DAYS);
   const boughtKey = (s, id) => M.period(s) + ':' + id;
   M.list = s => {
+    if (!X.unlocked(s, 'market')) return [];
     const out = [], tier = s.realm + 1;
     for (const t of D.TECHS) if (t.grade === 'yellow') out.push(offer('tech', t.id, D.TECH_PRICE['yellow_' + t.sub]));
     for (const id in D.PILLS) {
@@ -30,15 +31,16 @@ G.Market = G.Market || {};
     const rng = G.rng((s.seed * 7919 + M.period(s)) >>> 0);
     if (rng.next() < M.ZHUJI_CHANCE) out.push(offer('pill', 'zhujidan', D.PILLS.zhujidan.price, { rare: true }));
     for (const id of ['ningyuandan', 'huayingdan']) if (D.PILLS[id].breakFor <= s.realm + 1 && rng.next() < M.ZHUJI_CHANCE) out.push(offer('pill', id, D.PILLS[id].price, { rare: true }));
-    if (rng.next() < M.AUCTION_MYSTIC) {
+    const auction = X.unlocked(s, 'auction');
+    if (auction && rng.next() < M.AUCTION_MYSTIC) {
       const t = rng.pick(D.TECHS.filter(x => x.grade === 'mystic'));
       out.push(offer('tech', t.id, D.TECH_PRICE['mystic_' + t.sub], { auction: true }));
     }
-    if (s.realm >= 2 && rng.next() < M.AUCTION_EARTH) {
+    if (auction && s.realm >= 2 && rng.next() < M.AUCTION_EARTH) {
       const t = rng.pick(D.TECHS.filter(x => x.grade === 'earth'));
       out.push(offer('tech', t.id, D.TECH_PRICE['earth_' + t.sub], { auction: true }));
     }
-    if (s.realm >= 3 && rng.next() < M.AUCTION_HEAVEN) {
+    if (auction && s.realm >= 3 && rng.next() < M.AUCTION_HEAVEN) {
       const t = rng.pick(D.TECHS.filter(x => x.grade === 'heaven'));
       out.push(offer('tech', t.id, D.TECH_PRICE['heaven_' + t.sub], { auction: true }));
     }
@@ -89,7 +91,7 @@ G.Market = G.Market || {};
 
   const owned = (s, id) => s.artifacts.filter(x => x === id).length - s.equipped.filter(x => x === id).length - (s.natal === id ? 1 : 0);
   X.equip = (s, id) => {
-    if (!D.ARTIFACTS[id] || owned(s, id) <= 0) return false;
+    if (!X.unlocked(s, 'artifact') || !D.ARTIFACTS[id] || owned(s, id) <= 0) return false;
     if (s.equipped.length >= D.EQUIP_SLOTS[Math.min(s.realm, D.EQUIP_SLOTS.length - 1)]) return false;
     if (stageFactor(s, id) === 0) return false;
     s.equipped.push(id); return true;

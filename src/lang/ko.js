@@ -90,6 +90,12 @@
     "tr.buy": "구매",
     "tr.disconnected": "이상 감지, 수정기 연결 끊김 ({s}초)",
     "tr.success": "수정 성공",
+    "log.unlock": "새 기능이 열렸습니다: {sys}",
+    "sys.train": "역련",
+    "sys.market": "방시 · 공법",
+    "sys.alchemy": "연단",
+    "sys.artifact": "법기",
+    "sys.auction": "경매",
     'log.detected': '이상이 감지되어 수정기 연결이 끊겼습니다.',
   };
   const EP = { metal: '경금', wood: '청목', water: '한수', fire: '이화', earth: '후토', none: '혼원' };
