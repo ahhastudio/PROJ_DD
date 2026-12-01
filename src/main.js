@@ -39,7 +39,7 @@
       else if (e.type === 'bottleneck') G.Desktop.toast(G.XiuPanel.logText(e));
     }
     G.XiuView.onEvents(events, world);
-    for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'ach'); G.Sfx.play('ach'); }
+    for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
     G.WM.renderAll();
     G.Desktop.render();
     G.GuideView.render(world);

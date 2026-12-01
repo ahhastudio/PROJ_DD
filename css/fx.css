@@ -90,7 +90,7 @@
 .guide-skip { border: 0; background: none; color: #a99f8b; font-size: 11px; padding: 0; text-decoration: underline; }
 .guide-target { outline: 3px solid #e0b25a !important; outline-offset: 2px; border-radius: 6px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-color: rgba(224,178,90,.25); } }
-@media (max-width: 760px) { .guide { left: 10px; right: 10px; max-width: none; bottom: 62px; } }
+@media (max-width: 760px) { .guide { left: 10px; right: 10px; top: auto; max-width: none; bottom: 62px; } }
 
 /* 모달 (오프라인 정산) */
 .modal-back { position: absolute; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px; background: rgba(15,14,12,.5); }
