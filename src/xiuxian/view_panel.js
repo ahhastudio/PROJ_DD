@@ -84,6 +84,13 @@ G.XiuPanel = G.XiuPanel || {};
         h('span.alloc-pct', { text: open ? pct + '%' : '' })));
     }
     box.append(h('h4', { text: G.t('ui.alloc') }), alloc);
+    if (G.Xiu.unlocked(s, 'alchemy') && s.alloc.alchemy > 0) box.append(P.craftBar(s));
+    // 자동 돌파
+    const a = s.auto || (s.auto = { break: false, breakMin: 0.5 });
+    box.append(h('label.auto-row', null, h('input', { type: 'checkbox', checked: a.break, onchange: e => { a.break = e.target.checked; view.refresh(); } }),
+      h('span', { text: G.t('ui.autoBreak') }),
+      h('select', { onchange: e => { a.breakMin = +e.target.value; view.refresh(); } }, ...[0.3, 0.5, 0.7, 0.9].map(v => h('option', { value: v, selected: v === a.breakMin, text: G.t('ui.autoMin', { p: v * 100 }) }))),
+      h('small', { text: G.t('ui.autoNote') })));
     // 돌파
     if (s.ascended) box.append(h('div.break-box.done', { text: G.t('log.ascend') }));
     else if (s.capped) box.append(h('div.break-box.capped', null, h('b', { text: G.t('log.tech_cap') }), h('p', { text: G.t('ui.capHint') })));
@@ -91,6 +98,14 @@ G.XiuPanel = G.XiuPanel || {};
     return box;
   };
 
+  // 연단 진행 막대
+  P.craftBar = s => {
+    const c = G.QoL.craft(s), r = c.recipe;
+    return h('div.craft-bar' + (c.ready ? '' : '.wait'), null,
+      h('span', { text: r ? G.t(G.D.PILLS[r.pill].nameKey) : '—' }),
+      h('div.cb', null, h('div', { style: { width: c.pct + '%' } })),
+      h('small', { text: c.ready ? G.t('ui.craftEta', { p: c.pct, d: isFinite(c.etaDays) ? c.etaDays : '∞' }) : G.t('ui.craftNoMats') }));
+  };
   P.breakBox = (view, w) => {
     const s = w.xiu, target = s.realm + 1, R = G.D.REALMS[target], mods = G.TR.mods(w.tr, Date.now());
     const cap = G.D.tech(s.tech).cap;

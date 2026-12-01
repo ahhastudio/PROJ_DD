@@ -12,7 +12,7 @@ G.Save = G.Save || {};
   };
 
   S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true });
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings() });
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0 });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -25,7 +25,7 @@ G.Save = G.Save || {};
   };
 
   const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
-  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc', 'stats', 'seenEv', 'mats', 'refine', 'refinePity', 'damaged'];
+  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc', 'stats', 'seenEv', 'mats', 'refine', 'refinePity', 'damaged', 'auto'];
   const ARR_X = ['artifacts', 'equipped', 'techs', 'log', 'pending'];
   const OBJ_T = ['owned', 'on', 'values', 'caps'];
   const valid = w => {
@@ -53,6 +53,7 @@ G.Save = G.Save || {};
       lang: typeof o.lang === 'string' ? o.lang : 'ko',
       ach: isObj(o.ach) ? o.ach : {}, seen: isObj(o.seen) ? o.seen : {}, tut: Number.isInteger(o.tut) ? o.tut : 0,
       settings: Object.assign(S.defaultSettings(), isObj(o.settings) ? o.settings : {}),
+      help: isObj(o.help) ? o.help : {}, achSeen: Number.isInteger(o.achSeen) ? o.achSeen : 0,
       savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
     if (!valid(w)) return null;

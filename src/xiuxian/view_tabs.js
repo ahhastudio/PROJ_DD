@@ -30,7 +30,7 @@ G.XiuTabs = G.XiuTabs || {};
       if (list.length) box.append(h('h4', { text: G.t(key) }), ...list.map(o => T.offerRow(view, w, o)));
     }
     const sell = [...Object.entries(s.cores), ...Object.entries(s.herbs)].filter(([, n]) => n > 0);
-    if (sell.length) box.append(h('h4', { text: G.t('ui.g.sell') }), ...sell.map(([id, n]) => {
+    if (sell.length) box.append(h('h4', { text: G.t('ui.g.sell') }), h('button.sell-junk', { onclick: () => { const got = G.QoL.sellJunk(s); G.Sfx.play('coin'); G.Desktop.toast('◆ +' + G.fmt(got)); view.refresh(); } }, G.t('ui.sellJunk')), ...sell.map(([id, n]) => {
       const kind = s.cores[id] != null ? 'core' : 'herb';
       const acts = () => [{ label: G.t('ui.sellAll'), onclick: () => { G.Market.sell(s, id, s[kind === 'core' ? 'cores' : 'herbs'][id]); view.refresh(); } }];
       return h('div.row', null, iconCell(view, w, kind, id, acts), nameCell(view, w, kind, id, kind === 'core' ? h('small', { text: ` ${G.D.CORES[id].tier}${G.t('ui.tier')}` }) : null, acts), h('span.qty', { text: '×' + n }),
@@ -45,7 +45,9 @@ G.XiuTabs = G.XiuTabs || {};
     return h('div.row' + (o.auction ? '.auction' : ''), null, iconCell(view, w, o.kind, o.item, acts),
       nameCell(view, w, o.kind, o.item, o.kind === 'tech' ? h('small', { text: ' ' + techLabel(o.item) + ' · ' + G.t('elem.' + G.D.tech(o.item).element) }) : null, acts),
       h('span.price', { text: '◆ ' + G.fmt(o.price) }),
-      h('button', { disabled: owned || s.stones < o.price, onclick: () => { if (G.Market.buy(s, o.id)) { G.Sfx.play('buy'); view.refresh(); } } }, owned ? G.t('ui.owned') : G.t('ui.buy')));
+      h('button', { disabled: owned || s.stones < o.price, onclick: () => { if (G.Market.buy(s, o.id)) { G.Sfx.play('buy'); view.refresh(); } } }, owned ? G.t('ui.owned') : G.t('ui.buy')),
+      ['pill', 'herb', 'mat'].includes(o.kind) && !o.rare ? h('button', { disabled: s.stones < o.price * 10, onclick: () => { if (G.QoL.buyN(s, o.id, 10)) { G.Sfx.play('buy'); view.refresh(); } } }, '×10') : null,
+      ['pill', 'herb', 'mat'].includes(o.kind) && !o.rare ? h('button', { disabled: s.stones < o.price, onclick: () => { const n = G.QoL.buyN(s, o.id, Infinity); if (n) { G.Sfx.play('buy'); G.Desktop.toast(G.t('ui.boughtN', { n })); view.refresh(); } } }, G.t('ui.max')) : null);
   };
 
   T.bag = (view, w) => {
@@ -59,7 +61,8 @@ G.XiuTabs = G.XiuTabs || {};
       const acts = () => (p.kind === 'break' ? [] : [{ label: G.t('ui.use'), onclick: use }]);
       box.append(h('div.row', null, iconCell(view, w, 'pill', id, acts), nameCell(view, w, 'pill', id, h('small', { text: ` ${p.tier}${G.t('ui.tier')} · ${G.t('pk.' + p.kind)}` }), acts), h('span.qty', { text: '×' + n }),
         p.kind === 'break' ? h('span.note', { text: G.t('ui.forBreak') }) :
-          h('button', { onclick: use }, G.t('ui.use'))));
+          h('button', { onclick: use }, G.t('ui.use')),
+          p.kind === 'xiuwei' ? h('button', { onclick: () => { const r = G.QoL.takeAll(s, id, mods()); G.Desktop.toast(G.t('ui.tookN', { n: r.n })); view.refresh(); } }, G.t('ui.useAll')) : null));
     }
     box.append(h('h4', { text: G.t('ui.g.art') }));
     if (!s.artifacts.length) box.append(h('p.empty', { text: G.t('ui.empty') }));
@@ -70,7 +73,8 @@ G.XiuTabs = G.XiuTabs || {};
       box.append(h('div.row' + (eq || natal ? '.on' : ''), null, iconCell(view, w, 'art', id), nameCell(view, w, 'art', id, natal ? h('small.natal', { text: ' ' + G.t('ui.natal') + ' ' + Math.round(s.warm * 100) + '%' }) : null),
         h('span.price', { text: G.t('ui.power', { n: G.Xiu.artPower(s, id).toFixed(2) }) }),
         natal ? null : h('button', { onclick: () => { if (eq) G.Xiu.unequip(s, id); else if (!G.Xiu.equip(s, id)) G.Desktop.toast(G.t('ui.cantEquip')); view.refresh(); } }, eq ? G.t('ui.unequip') : G.t('ui.equip')),
-        !natal && s.realm >= 2 && G.D.ARTIFACTS[id].stage >= 1 ? h('button', { onclick: () => { G.Xiu.setNatal(s, id); view.refresh(); } }, G.t('ui.setNatal')) : null));
+        !natal && s.realm >= 2 && G.D.ARTIFACTS[id].stage >= 1 ? h('button', { onclick: () => { G.Xiu.setNatal(s, id); view.refresh(); } }, G.t('ui.setNatal')) : null,
+        !eq && !natal && G.QoL.unused(s, id) > 0 && s.artifacts.filter(x => x === id).length >= 2 && seen[id] === 1 ? h('button', { title: G.t('ui.dismantleT'), onclick: () => { if (G.QoL.dismantle(s, id)) { G.Sfx.play('coin'); view.refresh(); } } }, G.t('ui.dismantle', { n: G.QoL.dismantleOre(id) })) : null));
     }
     return box;
   };
@@ -91,7 +95,7 @@ G.XiuTabs = G.XiuTabs || {};
 
   T.alchemy = (view, w) => {
     const s = w.xiu, box = h('div.tab-alchemy');
-    box.append(h('p.hint', { text: G.t('ui.alchemyHint', { p: Math.round(s.alloc.alchemy * 100) }) }));
+    box.append(h('p.hint', { text: G.t('ui.alchemyHint', { p: Math.round(s.alloc.alchemy * 100) }) }), G.XiuPanel.craftBar(s));
     for (const r of G.D.RECIPES) {
       const p = G.D.PILLS[r.pill];
       if (p.tier > s.realm + 2) continue;

@@ -71,19 +71,39 @@ G.XiuView = G.XiuView || {};
     const s = w.xiu, tr = w.tr;
     return JSON.stringify([V.tab, G.lang, V.busy, V.pickPills, s.realm, s.minor, s.bottleneck, s.capped, s.ascended, s.tech, s.techs, s.pills, s.herbs, s.cores,
       s.artifacts, s.equipped, s.natal, Math.round(s.warm * 100), s.alloc, s.failStreak, s.tribRetry, s.recipe, Object.keys(s.skill).length && Object.values(s.skill).reduce((a, b) => a + b, 0),
-      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, Math.floor(s.keyT || 0), s.pity, G.XiuSys.last && G.XiuSys.last.length, tr.values]);
+      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, s.auto, Math.floor((s.craftProgress || 0)), tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, Math.floor(s.keyT || 0), s.pity, G.XiuSys.last && G.XiuSys.last.length, tr.values]);
+  };
+
+  // 탭 묶음: 수련 / 장비 / 바깥 / 기록 (상용 게임의 하단 메뉴처럼)
+  const GROUPS = [
+    { id: 'cult', key: 'grp.cult', tabs: ['cultivate', 'alchemy'] },
+    { id: 'gear', key: 'grp.gear', tabs: ['bag', 'refine', 'tech'] },
+    { id: 'out', key: 'grp.out', tabs: ['market', 'secret', 'lottery'] },
+    { id: 'rec', key: 'grp.rec', tabs: ['info', 'codex'] },
+  ];
+  const groupOf = tab => GROUPS.find(g => g.tabs.includes(tab));
+  V.goto = (w, tab) => {
+    V.tab = tab; V.sig.tab = null;
+    w.help = w.help || {};
+    if (!w.help[tab] && G.LANG[G.lang]['help.' + tab]) { w.help[tab] = 1; G.ItemCard.open(V.cardHost, { name: G.t('tab.' + tab), subtitle: G.t('help.title'), rarity: 'q2', flavor: G.t('help.' + tab), effects: [] }, h('span.ico.ico-ph', { text: '?' }), [{ label: G.t('ui.ok'), onclick: () => {} }]); }
+    V.render(w);
   };
 
   V.render = w => {
     if (!V.hudEl) return;
     G.XiuPanel.renderHud(V, w);
     G.XiuPanel.renderBar(V, w);
-    const s = w.xiu;
-    if (!TABS.find(t => t.id === V.tab).open(s)) V.tab = 'cultivate';
-    const navSig = G.lang + TABS.map(t => t.open(s)).join() + V.tab;
+    const s = w.xiu, tab = id => TABS.find(t => t.id === id);
+    if (!tab(V.tab).open(s)) V.tab = 'cultivate';
+    if (V.tab === 'codex') w.achSeen = Object.keys(w.ach || {}).length;
+    const dots = G.Dots.compute(w), gdots = G.Dots.groups(dots), cur = groupOf(V.tab);
+    const navSig = G.lang + TABS.map(t => t.open(s)).join() + V.tab + JSON.stringify(dots);
     if (V.sig.nav !== navSig) {
       V.sig.nav = navSig;
-      V.nav.replaceChildren(...TABS.filter(t => t.open(s)).map(t => h('button' + (t.id === V.tab ? '.on' : ''), { onclick: () => { V.tab = t.id; V.sig.tab = null; V.render(w); } }, G.t(t.key))));
+      const groups = GROUPS.filter(g => g.tabs.some(id => tab(id).open(s)));
+      V.nav.replaceChildren(
+        h('div.grp', null, ...groups.map(g => h('button' + (g === cur ? '.on' : '') + (gdots[g.id] && g !== cur ? '.dot' : ''), { onclick: () => V.goto(w, g.tabs.find(id => tab(id).open(s))) }, G.t(g.key)))),
+        h('div.sub', null, ...cur.tabs.filter(id => tab(id).open(s)).map(id => h('button' + (id === V.tab ? '.on' : '') + (dots[id] && id !== V.tab ? '.dot' : ''), { onclick: () => V.goto(w, id) }, G.t(tab(id).key)))));
     }
     const sig = V.tabSig(w);
     if (V.sig.tab !== sig) { V.sig.tab = sig; const sc = V.tabBody.scrollTop; V.tabBody.replaceChildren(TABS.find(t => t.id === V.tab).build(V, w)); V.tabBody.scrollTop = sc; }
