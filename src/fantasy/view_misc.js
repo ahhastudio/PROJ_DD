@@ -13,7 +13,7 @@ G.FanMisc = G.FanMisc || {};
   };
 
   // ── 원정 보급함 ──
-  const ROWS = [['gold', 'gold'], ['xp', 'xp'], ['dust', 'dust'], ['gear', 'weapon']];
+  const ROWS = [['gold', 'gold'], ['xp', 'xp'], ['dust', 'dust'], ['dia', 'dia'], ['gear', 'weapon']];
   M.supply = V => {
     const fan = V.world.fan;
     const time = h('b.st'), bar = h('i'), vals = {};

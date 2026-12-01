@@ -52,7 +52,7 @@
     ['idle_tyrant',     'imp',      'invuln',  'true_dmg@foes*1.8 dispel@foes#2 | ~6 stun@back/2 dmg@back*1.5'],
   ];
   FD.BOSS_KEYS = BOSS.map(b => b[0]);
-  FD.BOSS_MUL = { hp: 5, atk: 1.6, def: 1.4 };
+  FD.BOSS_MUL = { hp: 2.5, atk: 1.3, def: 1.2 };
   FD.BOSSES = {};
   for (const [key, body, pattern, kit] of BOSS) {
     const m = FD.MONSTERS[body], b = m.base;
@@ -93,23 +93,50 @@
   };
   FD.stageIndex = id => { if (!INDEX) FD.stageList(); return id in INDEX ? INDEX[id] : -1; };
 
-  // 권장 전투력: 스테이지마다 0.95%, 장이 바뀔 때 4% 더(장 경계의 벽). 봇으로 맞춘다.
-  FD.POWER = { base: 600, perStage: 1.0095, perChapter: 1.04 };
+  // 권장 전투력 = 실제 적 무리의 전투력(영웅 전투력과 같은 식 FD.powerOf) × 보정.
+  //   예전 곡선(base × 1.0095^i)은 적 능력치와 따로 놀아 1장에선 3배 넘게 낮고 20장에선 20배 넘게 높았다.
+  //   보정 REC: 같은 전투력이면 적이 스킬 · 패턴만큼 조금 더 세다(봇 · 시험으로 맞춤) → 권장의 1.1배면 대체로 이긴다.
+  //   정예 · 보스는 앞뒤보다 높다(그 뒤 스테이지는 다시 조금 낮을 수 있다). 장 보스끼리는 늘 오른다.
+  FD.powerOf = s => Math.round((s.hp || 0) / 10 + (s.atk || 0) * 2 + (s.def || 0) * 3 + (s.spd || 0));
+  FD.REC = { mob: 1.1, boss: 1.2 };
+  FD.enemyPower = id => (FD.stageEnemies(id) || []).reduce((p, e) => p + FD.powerOf(FD.monsterStats(e.mon, e.lv, e.tier)), 0);
+  let REC_CACHE = null;
+  FD.resetPower = () => { REC_CACHE = null; };   // 곡선 상수를 바꾼 뒤(봇 조정) 다시 계산
   FD.stagePower = id => {
     const i = FD.stageIndex(id);
     if (i < 0) return 0;
-    const ch = LIST[i].ch;
-    return Math.round(FD.POWER.base * Math.pow(FD.POWER.perStage, i) * Math.pow(FD.POWER.perChapter, ch - 1));
+    if (!REC_CACHE) {
+      REC_CACHE = [];
+      for (const s of LIST) REC_CACHE.push(Math.round(FD.enemyPower(s.id) * (s.boss ? FD.REC.boss : FD.REC.mob)));
+    }
+    return REC_CACHE[i];
   };
 
   // 적 구성: 2명에서 시작해 4스테이지마다 1명씩 늘어 5명. 앞줄(0,1)은 탱커 · 전사를 먼저 세운다.
-  // tier: mob 보통 · strong 강적(정예 스테이지 · 보스 호위) · boss 장 보스
-  FD.TIER_MUL = { mob: 1, strong: 1.6, boss: 1 };   // boss는 BOSS_MUL이 이미 들어 있다
+  // tier: mob 보통 · strong 강적(정예 스테이지 앞자리) · escort 보스 호위 · boss 장 보스
+  //   호위가 strong(1.6)이던 때는 보스 스테이지가 앞 스테이지의 2배라 며칠짜리 벽이 됐다 → 호위는 따로 둔다
+  FD.TIER_MUL = { mob: 1, strong: 1.6, escort: 1, boss: 1 };   // boss는 BOSS_MUL이 이미 들어 있다
+  FD.BOSS_LV = 2;   // 보스 레벨 = 스테이지 레벨 + 이것
+  // 기준 레벨 = base + perStage × 순번 + perChapter × (장 − 1). 장이 바뀔 때 perChapter만큼 뛴다(장 경계의 벽).
+  // 실제 적 레벨은 "몬스터 9종 평균 한 마리가 기준 레벨일 때의 전투력 × 마릿수"에 맞춰 무리마다 고른다.
+  //   → 골렘처럼 전투력이 무거운 무리의 장은 레벨이 조금 낮고, 가벼운 무리는 조금 높다(장마다 벽 높이가 고르다).
+  FD.ENEMY_LV = { base: 1, perStage: 0.4, perChapter: 6 };   // 봇으로 맞춤(2026-12-01): 엔딩 7~14일째
+  const noSpd = b => b.hp / 10 + b.atk * 2 + b.def * 3;   // 전투력 식에서 레벨을 타는 부분(속도는 고정)
+  // set = 몬스터 9종 또는 장 보스 20종(보스도 몸통마다 무게가 달라 같은 방법으로 고른다)
+  const avg = (set, f) => set.KEYS.reduce((a, k) => a + f(set.MAP[k].base), 0) / set.KEYS.length;
+  const MOBS = { KEYS: FD.MONSTER_KEYS, MAP: FD.MONSTERS }, BOSS_SET = { KEYS: FD.BOSS_KEYS, MAP: FD.BOSSES };
+  const fitLv = (mons, ref, set = MOBS) => {
+    const A = avg(set, noSpd), S = avg(set, b => b.spd), gRef = 1 + FD.MON_GROWTH * (ref - 1);
+    let a = 0, sp = 0;
+    for (const k of mons) { a += noSpd(set.MAP[k].base); sp += set.MAP[k].base.spd; }
+    const g = (mons.length * (A * gRef + S) - sp) / a;
+    return Math.max(1, Math.round(1 + (g - 1) / FD.MON_GROWTH));
+  };
   FD.stageEnemies = id => {
     const i = FD.stageIndex(id);
     if (i < 0) return null;
     const s = LIST[i], pool = FD.chapterPool(s.ch), fac = FD.chapterFaction(s.ch);
-    const lv = 1 + Math.floor(i / 3);
+    const E = FD.ENEMY_LV, ref = E.base + E.perStage * i + E.perChapter * (s.ch - 1);
     const n = s.boss ? 5 : Math.min(5, 2 + Math.floor(i / 4));
     const melee = pool.filter(k => ['tank', 'warrior'].includes(FD.MONSTERS[k].role));
     const ranged = pool.filter(k => !melee.includes(k));
@@ -117,11 +144,13 @@
     for (let pos = 0; pos < n; pos++) {
       const want = pos < 2 ? (melee.length ? melee : pool) : (ranged.length ? ranged : pool);
       const mon = want[(s.st + pos) % want.length];
-      out.push({ mon, lv, tier: 'mob', pos, faction: fac });
+      out.push({ mon, lv: 0, tier: 'mob', pos, faction: fac });
     }
+    const lv = fitLv((s.boss ? out.slice(1) : out).map(e => e.mon), ref);   // 보스 스테이지는 호위 넷만으로 맞춘다
+    for (const e of out) e.lv = lv;
     if (s.boss) {
-      out[0] = { mon: FD.BOSS_KEYS[s.ch - 1], lv: lv + 5, tier: 'boss', pos: 0, faction: fac };
-      for (let k = 1; k < out.length; k++) out[k].tier = 'strong';
+      out[0] = { mon: FD.BOSS_KEYS[s.ch - 1], lv: fitLv([FD.BOSS_KEYS[s.ch - 1]], ref + FD.BOSS_LV, BOSS_SET), tier: 'boss', pos: 0, faction: fac };
+      for (let k = 1; k < out.length; k++) out[k].tier = 'escort';
     } else if (s.elite) {
       out[0].tier = 'strong'; out[0].lv = lv + 2;
     }

@@ -8,8 +8,9 @@ G.Fan = G.Fan || {};
   Fan.UNLOCK = { recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1' };
   Fan.UNLOCK_LATER = ['tower', 'expedition-board', 'guild-hall', 'arena', 'trial-gate', 'relic-forge', 'rift', 'banner-shop', 'party-bonus', 'seasonal-quest'];
 
-  // 첫 클리어 보상 — 시작값(봇으로 조정). 스테이지 번호에 비례하고 보스는 크게.
-  Fan.CLEAR_REWARD = { gold: 60, goldPer: 12, xp: 30, xpPer: 6, dia: 5, bossGold: 5, bossXp: 5, bossDia: 40 };
+  // 첫 클리어 보상 — 봇으로 맞춤(2026-12-01). 스테이지 번호에 비례하고 보스는 크게.
+  //   모집 전단(flyer): 스테이지마다 1 · 정예 2 · 보스 20 — 복사본(각성)이 레벨 상한을 푸는 유일한 길이라 깨는 만큼 모집한다.
+  Fan.CLEAR_REWARD = { gold: 60, goldPer: 12, xp: 30, xpPer: 6, dia: 5, bossGold: 5, bossXp: 5, bossDia: 40, flyer: 1, eliteFlyer: 2, bossFlyer: 20 };
   Fan.clearReward = id => {
     const i = FD.stageIndex(id), s = FD.stageList()[i], R = Fan.CLEAR_REWARD;
     const m = s.boss ? R.bossGold : 1, x = s.boss ? R.bossXp : 1;
@@ -17,6 +18,7 @@ G.Fan = G.Fan || {};
       gold: (R.gold + R.goldPer * i) * m,
       xp: (R.xp + R.xpPer * i) * x,
       dia: s.boss ? R.bossDia : (s.elite ? R.dia : 0),
+      flyer: s.boss ? R.bossFlyer : (s.elite ? R.eliteFlyer : R.flyer),
     };
   };
 

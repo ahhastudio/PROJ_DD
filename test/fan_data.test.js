@@ -156,9 +156,20 @@ test('stageList: 12+28+36+40x17 = 756, boss last, elite every 4', () => {
   assert.equal(L[0].id, '1-1'); assert.equal(L[755].id, '20-40');
 });
 
-test('stagePower strictly increases', () => {
-  const L = FD.stageList();
-  for (let i = 1; i < L.length; i++) assert.ok(FD.stagePower(L[i].id) > FD.stagePower(L[i - 1].id), L[i].id);
+// 권장 전투력은 실제 적 무리에서 나온다(Task 14) → 정예 · 보스 뒤에는 다시 낮아질 수 있다.
+test('stagePower: bosses climb, boss tops its chapter, elites spike, normal stages barely dip', () => {
+  const L = FD.stageList(), sp = s => FD.stagePower(s.id);
+  const boss = L.filter(s => s.boss);
+  for (let k = 1; k < boss.length; k++) assert.ok(sp(boss[k]) > sp(boss[k - 1]), boss[k].id);
+  for (const b of boss) assert.equal(Math.max(...L.filter(s => s.ch === b.ch).map(sp)), sp(b), b.id);
+  let prev = 0;
+  for (let i = 1; i < L.length; i++) {
+    const s = L[i];
+    if (s.elite) assert.ok(sp(s) > sp(L[i - 1]), s.id);
+    if (s.elite || s.boss) continue;
+    assert.ok(sp(s) >= prev * 0.98, s.id);
+    prev = sp(s);
+  }
 });
 
 test('stageEnemies: known monsters, unique positions, boss & strong tiers', () => {

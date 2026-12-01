@@ -4,15 +4,16 @@ G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
   const CAP = 12 * 3600;   // 보급함 상한(초)
-  // 초당 비율 — 시작값(봇으로 조정). best 스테이지 번호 기준
-  Fan.SUPPLY = { cap: CAP, gold: 0.5, goldPer: 0.12, xp: 0.25, xpPer: 0.06, dust: 0.0004, dustPer: 0.00012, gear: 0.00002, gearPer: 0.000006 };
+  // 초당 비율 — 봇으로 맞춤(2026-12-01). best 스테이지 번호 기준.
+  //   다이아(dia): 하루 3천~5천 → 접속마다 10회 모집 한 번쯤. 밤새 쌓인 보급함이 벽을 넘게 해 주는 몫.
+  Fan.SUPPLY = { cap: CAP, gold: 0.5, goldPer: 0.12, xp: 0.25, xpPer: 0.06, dust: 0.0004, dustPer: 0.00012, gear: 0.00002, gearPer: 0.000006, dia: 0.04, diaPer: 0.00006 };
   Fan.RUSH = { hours: 2, costs: [0, 50, 80, 100] };
 
   Fan.supplyRate = fan => {
     const i = Math.max(0, FD.stageIndex(fan.best)), S = Fan.SUPPLY;
     return {
       gold: S.gold + S.goldPer * i, xp: S.xp + S.xpPer * i,
-      dust: S.dust + S.dustPer * i, gearChance: S.gear + S.gearPer * i,
+      dust: S.dust + S.dustPer * i, gearChance: S.gear + S.gearPer * i, dia: S.dia + S.diaPer * i,
     };
   };
 
@@ -23,6 +24,7 @@ G.Fan = G.Fan || {};
       gold: Math.floor(sec * r.gold * m * mods.mul('gold')),
       xp: Math.floor(sec * r.xp * m * mods.mul('xp')),
       dust: Math.floor(sec * r.dust * m),
+      dia: Math.floor(sec * r.dia * m),
       gear: Math.floor(sec * r.gearChance * m),
     };
   };
@@ -35,7 +37,7 @@ G.Fan = G.Fan || {};
   };
 
   const pay = (fan, p) => {
-    fan.cur.gold += p.gold; fan.cur.xp += p.xp; fan.cur.dust += p.dust;
+    fan.cur.gold += p.gold; fan.cur.xp += p.xp; fan.cur.dust += p.dust; fan.cur.dia += p.dia;
     if (p.gear > 0) {
       if (Fan.rollGear) Fan.rollGear(fan, p.gear);      // Task 7 훅
       else fan.stats.gearPending = (fan.stats.gearPending || 0) + p.gear;
@@ -59,6 +61,7 @@ G.Fan = G.Fan || {};
     fan.cur.dia -= cost;
     fan.daily.rush = (fan.daily.rush || 0) + 1;
     const p = calc(fan, Fan.RUSH.hours * 3600, mods);
+    p.dia = 0;   // 긴급 보급은 다이아를 주지 않는다(다이아로 사서 다이아가 나오면 끝없이 돌린다)
     pay(fan, p);
     return { ok: true, cost, gain: p };
   };

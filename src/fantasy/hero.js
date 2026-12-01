@@ -8,7 +8,7 @@ G.Fan = G.Fan || {};
 
   // 곡선 상수(봇으로 조정)
   const K = {
-    costGold: 40, costXp: 25, costGrow: 1.045,   // 레벨 비용: 기본 × grow^(lv-1)
+    costGold: 40, costXp: 25, costGrow: 1.02,    // 레벨 비용: 기본 × lv × grow^(lv-1). 1.045면 160 넘어 레벨 하나가 하루 수입이라 1.02(봇 2026-12-01)
     dustFrom: 60, dustStep: 20,                  // 레벨 60부터 각성 가루가 든다(20레벨마다 +1)
     lvGrow: 0.10,                                // 레벨당 능력치 +10%(1레벨 기준)
     tierGrow: 0.12,                              // 각성 단계당 능력치 +12%
@@ -104,8 +104,7 @@ G.Fan = G.Fan || {};
 
   Fan.power = (fan, id) => {
     if (!fan.heroes[id]) return 0;
-    const s = Fan.stats(fan, id);
-    return Math.round(s.hp / 10 + s.atk * 2 + s.def * 3 + s.spd);
+    return FD.powerOf(Fan.stats(fan, id));   // 권장 전투력(적 무리)과 같은 식
   };
   // 최강 자동 편성: 전투력 상위 5명, 앞줄(0 · 1)은 탱커 · 전사 우선, 남는 자리는 null
   Fan.bestTeam = fan => {
