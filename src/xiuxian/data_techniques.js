@@ -15,6 +15,6 @@ G.D = G.D || {};
   G.D.TECHS = T;
   G.D.TECH_GRADES = GRADES; G.D.TECH_SUBS = SUBS; G.D.TECH_ELEMS = ELEMS;
   // 공법 값: 방시 黄阶 가격 (하품영석)
-  G.D.TECH_PRICE = { yellow_low: 300, yellow_mid: 900, yellow_high: 2500, mystic_low: 20000, mystic_mid: 50000, mystic_high: 120000, earth_low: 6e5, earth_mid: 1.5e6, earth_high: 4e6 };
+  G.D.TECH_PRICE = { yellow_low: 300, yellow_mid: 900, yellow_high: 2500, mystic_low: 20000, mystic_mid: 50000, mystic_high: 120000, earth_low: 6e5, earth_mid: 1.5e6, earth_high: 4e6, heaven_low: 5e7, heaven_mid: 1.5e8, heaven_high: 4e8 };
   G.D.tech = id => T.find(t => t.id === id);
 })();

@@ -70,3 +70,8 @@ test('natal artifact only from 金丹, warming raises power', () => {
   assert.ok(s.warm > 0.3); assert.ok(G.Xiu.artPower(s, 'fabao_low') > p0);
   assert.ok(G.Xiu.armor(s) > G.D.REALMS[2].power);
 });
+test('heaven-grade technique can appear at auction from 元婴 (otherwise 元婴 cap is a dead end)', () => {
+  const s = newS(); s.realm = 3; let seen = false;
+  for (let d = 0; d < 30 * 400 && !seen; d += 30) { s.day = d; seen = G.Market.list(s).some(o => o.kind === 'tech' && o.item.startsWith('heaven_')); }
+  assert.ok(seen);
+});

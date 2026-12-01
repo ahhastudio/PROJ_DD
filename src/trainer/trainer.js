@@ -34,7 +34,7 @@
 
   T.capCost = (tr, id) => {
     const f = F(id), step = T.CAP_STEPS.indexOf(tr.caps[id] || f.cap0);
-    return Math.round(f.capCost * Math.pow(1.6, step));
+    return Math.round(f.capCost * Math.pow(T.CAP_GROWTH, step));
   };
   T.raiseCap = (tr, id) => {
     const f = F(id);

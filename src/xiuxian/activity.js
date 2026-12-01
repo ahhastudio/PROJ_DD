@@ -2,12 +2,13 @@
 // 활동: 좌선 · 역련 · 연단 배분, 역련 산출과 기연, 연단, 단약 복용(내성 · 丹毒) — docs/lore/03 [기준값].
 (() => {
   const X = G.Xiu, D = G.D;
-  X.STONES_PER_DAY = 2;        // 역련 하루 영석 = 이 값 × 경지 power (Task 11 조정)
+  X.STONES_PER_DAY = 5;        // 역련 하루 영석 = 이 값 × 경지 power (Task 11 조정)
   X.EVENT_RATE = 0.005;        // 역련 하루 기연 확률
   X.INJURY_RATE = 0.002;       // 역련 하루 부상 확률 (법보가 줄임)
   X.CRAFT_DAYS = 10;           // 연단 한 번 = 연단에 쓴 10일
-  const HERB_RATE = { herb_100: 0.05, herb_1000: 0.005, herb_10000: 0.0003 };
-  const HERB_MIN_REALM = { herb_100: 0, herb_1000: 0, herb_10000: 2 };
+  // 영초 하루 산출 (역련 100% 기준): [그 경지 미만일 때, 그 경지 이상일 때]
+  X.HERB_RATE = { herb_100: [0.05, 0.05], herb_1000: [0.003, 0.02], herb_10000: [0, 0.002] };
+  X.HERB_REALM = { herb_100: 0, herb_1000: 1, herb_10000: 2 };
   const CORE_RATE = 0.03;
 
   X.setAlloc = (s, a) => {
@@ -89,7 +90,10 @@
     const t = s.alloc.train * (s.injury > 0 ? 0.5 : 1);
     if (t > 0) {
       gainStones(s, X.STONES_PER_DAY * power * t * d, mods);
-      for (const h in HERB_RATE) if (s.realm >= HERB_MIN_REALM[h]) { const n = accrue(s, h, HERB_RATE[h] * t * d); if (n) add(s.herbs, h, n); }
+      for (const h in X.HERB_RATE) {
+        const rate = X.HERB_RATE[h][s.realm >= X.HERB_REALM[h] ? 1 : 0];
+        if (rate > 0) { const n = accrue(s, h, rate * t * d); if (n) add(s.herbs, h, n); }
+      }
       const nc = accrue(s, 'core', CORE_RATE * t * d); if (nc) add(s.cores, 'core_' + Math.min(9, s.realm + 1), nc);
       const pool = D.EVENTS.filter(e => e.minRealm <= s.realm);
       for (let i = occurrences(rng, X.EVENT_RATE * t * d, 5); i > 0; i--) X.applyEvent(s, rng.weighted(pool, e => e.weight), mods, events, rng);

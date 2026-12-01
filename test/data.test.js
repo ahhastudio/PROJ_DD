@@ -57,3 +57,9 @@ test('t falls back to key and fills vars', () => {
   G.setLang('ko'); assert.equal(G.t('no.such.key'), 'no.such.key');
   G.setLang('zh'); assert.equal(G.t('realm.jindan'), '金丹');
 });
+test('break-pill recipes use cores obtainable in the realm before the breakthrough', () => {
+  for (const r of G.D.RECIPES) {
+    const p = G.D.PILLS[r.pill]; if (p.kind !== 'break') continue;
+    for (const c of Object.keys(r.cores)) assert.ok(G.D.CORES[c].tier <= p.breakFor, `${r.id} needs ${c}`);
+  }
+});

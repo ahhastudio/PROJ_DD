@@ -6,8 +6,10 @@ G.Xiu = G.Xiu || {};
   const X = G.Xiu, D = G.D, RT = D.ROOTS;
   X.NO_MODS = { mul: () => 1, flag: () => false };
   X.hooks = X.hooks || [];          // (state, days, mods, events) => void — 시간이 흐를 때마다 불림
-  X.XIU_BASE = 1;                   // 하루 기본 수위 (Task 11에서 조정)
+  X.XIU_BASE = 50;                  // 하루 기본 수위 (Task 11 조정)
+  X.REALM_RATE_K = 13.5;               // 경지가 하나 오를 때마다 수련 속도 × (높은 경지일수록 영기를 빨리 흡수)
   X.START_AGE = 16;
+  X.MP_K = 20; X.MP_P = 2;         // 소경지가 오를 때 MP = MP_K × (전역 단계 번호 + 1)^MP_P (Task 11 조정)
   X.LOG_MAX = 200;
 
   // ── 영근 ──
@@ -66,7 +68,7 @@ G.Xiu = G.Xiu || {};
   // 하루 수위
   X.rate = (s, mods) => {
     const roots = X.effRoots(s, mods), tech = D.tech(s.tech);
-    let r = X.XIU_BASE * X.rootGrade(roots).mul * tech.speed * X.affinity(roots, tech) * mods.mul('xiuwei') * s.alloc.meditate;
+    let r = X.XIU_BASE * Math.pow(X.REALM_RATE_K, s.realm) * X.rootGrade(roots).mul * tech.speed * X.affinity(roots, tech) * mods.mul('xiuwei') * s.alloc.meditate;
     if (s.injury > 0) r *= 0.7;
     if (s.debuff.root > 0) r *= 0.8;
     if (s.debuff.qi > 0) r *= 0.5;
@@ -106,7 +108,7 @@ G.Xiu = G.Xiu || {};
       if (!ok) { s.xiuwei = X.need(s) * 0.8; X.log(s, events, 'layer_fail', 'log.layer_fail', { stage: [s.realm, s.minor + 1] }); return; }
     }
     s.minor++; s.xiuwei = 0;
-    s.mpEarned += Math.round(5 * Math.pow(X.stage(s) + 1, 1.5));
+    s.mpEarned += Math.round(X.MP_K * Math.pow(X.stage(s) + 1, X.MP_P));
     X.log(s, events, 'minor', 'log.minor', { stage: [s.realm, s.minor] });
   };
 

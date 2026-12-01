@@ -9,7 +9,7 @@ const xs = () => { const s = newS(); s.roots = { metal: 40, wood: 40, water: 40,
 test('feature list order and hotkeys', () => {
   assert.deepEqual(P(G.TR.FEATURES.map(f => f.id)), ['master', 'xiuwei', 'roots', 'break100', 'trib100', 'stones', 'pillsInfinite', 'speed', 'life']);
   assert.equal(G.TR.FEATURES.find(f => f.id === 'master').hotkey, 'Ctrl+F1');
-  assert.equal(G.TR.FEATURES.find(f => f.id === 'trib100').cost, 500);
+  assert.equal(G.TR.FEATURES.find(f => f.id === 'trib100').cost, 3000);
 });
 test('buy needs MP and is permanent; master is free and owned from start', () => {
   const tr = G.TR.newState(); assert.equal(tr.owned.master, true);
@@ -33,10 +33,11 @@ test('setValue clamp', () => {
     assert.equal(G.TR.setValue(tr, 'xiuwei', raw), want, String(raw));
 });
 test('raiseCap costs MP and steps 2→3→5→10…, stops at capMax', () => {
-  const tr = owned('speed'); const mp0 = tr.mp;
-  assert.equal(G.TR.raiseCap(tr, 'speed'), true); assert.equal(tr.caps.speed, 3); assert.ok(tr.mp < mp0);
-  G.TR.raiseCap(tr, 'speed'); G.TR.raiseCap(tr, 'speed'); assert.equal(tr.caps.speed, 10);
-  assert.equal(G.TR.raiseCap(tr, 'speed'), false);
+  const tr = owned('xiuwei'); const mp0 = tr.mp;
+  assert.equal(G.TR.raiseCap(tr, 'xiuwei'), true); assert.equal(tr.caps.xiuwei, 3); assert.ok(tr.mp < mp0);
+  G.TR.raiseCap(tr, 'xiuwei'); G.TR.raiseCap(tr, 'xiuwei'); assert.equal(tr.caps.xiuwei, 10);
+  assert.equal(G.TR.raiseCap(tr, 'xiuwei'), false);
+  const sp = owned('speed'); G.TR.raiseCap(sp, 'speed'); assert.equal(sp.caps.speed, 3); assert.equal(G.TR.raiseCap(sp, 'speed'), false);
   const poor = owned('xiuwei'); poor.mp = 0; assert.equal(G.TR.raiseCap(poor, 'xiuwei'), false);
 });
 test('risk fills, detection locks for 60s, then decays', () => {
@@ -66,4 +67,8 @@ test('every feature label exists in zh, ko, en; trainer name is the parody', () 
   for (const f of G.TR.FEATURES) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][f.labelKey], `${l}:${f.labelKey}`);
   assert.equal(G.LANG.zh['tr.name'], '风铃夜影修改器');
   assert.ok(!JSON.stringify(G.LANG).includes('风灵月影'));
+});
+test('cap raise cost grows by CAP_GROWTH per step', () => {
+  const tr = owned('xiuwei'); const c0 = G.TR.capCost(tr, 'xiuwei'); G.TR.raiseCap(tr, 'xiuwei');
+  assert.equal(G.TR.capCost(tr, 'xiuwei'), Math.round(c0 * G.TR.CAP_GROWTH));
 });

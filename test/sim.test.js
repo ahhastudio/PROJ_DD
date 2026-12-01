@@ -52,3 +52,7 @@ test('huge single tick is fast and finite', () => {
   const s = G.Xiu.newState(2); const t0 = Date.now(); G.Xiu.tick(s, 1e7, NO());
   assert.ok(Date.now() - t0 < 500); assert.ok(Number.isFinite(s.xiuwei) && s.xiuwei >= 0);
 });
+test('higher realm cultivates faster (realm rate multiplier)', () => {
+  const s = G.Xiu.newState(1); const r0 = G.Xiu.rate(s, NO()); s.realm = 2;
+  assert.ok(Math.abs(G.Xiu.rate(s, NO()) / r0 - Math.pow(G.Xiu.REALM_RATE_K, 2)) < 1e-9);
+});

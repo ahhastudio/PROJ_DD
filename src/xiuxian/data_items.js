@@ -61,10 +61,15 @@ G.D = G.D || {};
     { id: 'r_liaoshang',pill: 'liaoshang',   herbs: { herb_100: 1 },               cores: {},           difficulty: 0 },
     { id: 'r_peiyuan',  pill: 'peiyuan',     herbs: { herb_100: 3 },               cores: { core_1: 1 }, difficulty: 1 },
     { id: 'r_jiedu',    pill: 'jiedu',       herbs: { herb_100: 2 },               cores: {},           difficulty: 1 },
-    { id: 'r_zhujidan', pill: 'zhujidan',    herbs: { herb_1000: 2 },              cores: { core_2: 1 }, difficulty: 2 },
+    { id: 'r_zhujidan', pill: 'zhujidan',    herbs: { herb_1000: 2 },              cores: { core_1: 2 }, difficulty: 2 },
     { id: 'r_ningshen', pill: 'ningshen',    herbs: { herb_1000: 1 },              cores: { core_2: 1 }, difficulty: 2 },
-    { id: 'r_ningyuan', pill: 'ningyuandan', herbs: { herb_1000: 5 },              cores: { core_3: 1 }, difficulty: 3 },
-    { id: 'r_huaying',  pill: 'huayingdan',  herbs: { herb_10000: 2 },             cores: { core_4: 1 }, difficulty: 3 },
+    { id: 'r_ningyuan', pill: 'ningyuandan', herbs: { herb_1000: 5 },              cores: { core_2: 2 }, difficulty: 3 },
+    { id: 'r_huaying',  pill: 'huayingdan',  herbs: { herb_10000: 2 },             cores: { core_3: 2 }, difficulty: 3 },
+    { id: 'r_huashen',  pill: 'huashendan',  herbs: { herb_10000: 3 },             cores: { core_4: 2 }, difficulty: 3 },
+    { id: 'r_pojing5',  pill: 'pojing5',     herbs: { herb_10000: 4 },             cores: { core_5: 2 }, difficulty: 3 },
+    { id: 'r_pojing6',  pill: 'pojing6',     herbs: { herb_10000: 5 },             cores: { core_6: 2 }, difficulty: 3 },
+    { id: 'r_pojing7',  pill: 'pojing7',     herbs: { herb_10000: 6 },             cores: { core_7: 2 }, difficulty: 3 },
+    { id: 'r_pojing8',  pill: 'pojing8',     herbs: { herb_10000: 8 },             cores: { core_8: 2 }, difficulty: 3 },
   ];
   G.D.BASE_CRAFT = [0.70, 0.50, 0.30, 0.15];
 

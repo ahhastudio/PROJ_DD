@@ -6,8 +6,9 @@ G.Market = G.Market || {};
   M.REFRESH_DAYS = 30;          // 매물 · 경매가 바뀌는 주기
   M.SELL_RATE = 0.4;
   M.ZHUJI_CHANCE = 0.03;        // 축기단 매물 확률 (有价无市)
-  M.AUCTION_MYSTIC = 0.20;      // 경매에 玄阶 공법이 나올 확률
+  M.AUCTION_MYSTIC = 0.35;      // 경매에 玄阶 공법이 나올 확률
   M.AUCTION_EARTH = 0.10;       // (金丹+) 地阶
+  M.AUCTION_HEAVEN = 0.05;      // (元婴+) 天阶
 
   const offer = (kind, item, price, extra) => Object.assign({ id: kind + ':' + item, kind, item, price: Math.round(price) }, extra || {});
 
@@ -34,6 +35,10 @@ G.Market = G.Market || {};
     if (s.realm >= 2 && rng.next() < M.AUCTION_EARTH) {
       const t = rng.pick(D.TECHS.filter(x => x.grade === 'earth'));
       out.push(offer('tech', t.id, D.TECH_PRICE['earth_' + t.sub], { auction: true }));
+    }
+    if (s.realm >= 3 && rng.next() < M.AUCTION_HEAVEN) {
+      const t = rng.pick(D.TECHS.filter(x => x.grade === 'heaven'));
+      out.push(offer('tech', t.id, D.TECH_PRICE['heaven_' + t.sub], { auction: true }));
     }
     return out;
   };
