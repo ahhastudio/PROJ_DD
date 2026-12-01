@@ -193,8 +193,10 @@ G.FanView = G.FanView || {};
   V.onEvents = (events, w) => {
     for (const e of events) {
       if (e.type === 'fanUnlock') {
-        // 창이 열려 있으면 창 안에서만, 닫혀 있으면 바탕화면 알림
-        if (V.root && V.root.isConnected) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
+        // 창이 보일 때만 창 안, 닫힘 · 최소화 · (폰에서) 뒤로 가려졌으면 바탕화면 알림
+        const ws = G.WM.world && G.WM.world.wm.wins.fantasy;
+        const shown = V.root && ws && ws.open && !ws.min && (!G.WM.isMobile() || G.WM.top(G.WM.world.wm) === 'fantasy');
+        if (shown) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
         else G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
       }

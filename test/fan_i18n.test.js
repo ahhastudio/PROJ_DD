@@ -12,7 +12,7 @@ test('keys_ko_en_complete', () => {
   const dir = path.join(ROOT, 'src/fantasy');
   for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.js'))) {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
-    for (const m of src.matchAll(/\bG\.t\(\s*'([^']+)'/g)) if (!m[1].endsWith('.')) keys.add(m[1]); // 'a.b.' + x 꼴은 데이터 키가 맡는다
+    for (const m of src.matchAll(/\bG\.t\(\s*(['"`])([^'"`$]+)\1/g)) if (!m[2].endsWith('.')) keys.add(m[2]); // 'a.b.' + x 꼴은 데이터 키가 맡는다
   }
   assert.ok(keys.size > 100, '키가 너무 적다: ' + keys.size);
   for (const lang of ['ko', 'en', 'zh']) {
