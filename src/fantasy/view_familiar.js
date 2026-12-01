@@ -13,7 +13,7 @@ G.FanFamView = G.FanFamView || {};
     host.append(S.head, S.body);
   };
   FV.enter = () => { S.sel = null; };
-  // 빨간 점: 아직 고르지 않았거나, 먹이로 지금 레벨을 올릴 수 있다
+  // 빨간 점: 아직 고르지 않았거나, 먹이가 넉넉하다(지금 비용의 3번어치 — 한 번 줄 수 있을 때마다 켜지면 너무 자주 뜬다)
   FV.dot = fan => {
     const s = fan.familiar;
     if (!s || !s.picked) return true;
@@ -27,8 +27,7 @@ G.FanFamView = G.FanFamView || {};
   };
 
   // 효과 값(레벨 lv)
-  const lin = (pair, lv) => pair[0] + pair[1] * (lv - 1);
-  const buffAt = (d, lv) => { const e = {}; for (const k in d.buff) e[k] = lin(d.buff[k], lv); return e; };
+  const buffAt = (d, lv) => Fan.familiarBuffAt(d.id, lv) || {};
   const skillText = (d, lv) => G.t('fan.fm.every', { n: Math.round(Fan.familiarEvery(lv) * 10) / 10 }) + ' · ' + d.parts.map(G.FanHeroDetail.partText).join(' / ');
 
   FV.render = (V, w) => {
@@ -56,7 +55,7 @@ G.FanFamView = G.FanFamView || {};
 
   // ── 목록 + 고른 동반수 ──
   const owned = (V, fan, s) => {
-    const sel = S.sel && FD.FAMILIAR[S.sel] ? S.sel : s.active || FD.FAMILIARS.find(d => s.own[d.id]).id;
+    const sel = S.sel && FD.FAMILIAR[S.sel] ? S.sel : s.active || (FD.FAMILIARS.find(d => s.own[d.id]) || FD.FAMILIARS[0]).id;
     const d = FD.FAMILIAR[sel], lv = Fan.familiarLv(fan, sel), has = lv > 0;
     const cost = has && lv < Fan.FAMILIAR.maxLv ? Fan.familiarCost(lv, mods(V)) : 0;
     const feed = () => {

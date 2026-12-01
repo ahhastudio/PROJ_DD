@@ -31,13 +31,19 @@ G.Fan = G.Fan || {};
     const c = K.cost[Math.ceil(lv / 10) - 1], i = ((lv - 1) % 10) + 1;
     return { cur: c.cur, n: c.base + 2 * (i - 1) };
   };
+  // 실제로 내는 비용(ksCost 배율 적용) { cur, n } 또는 null — keepsakeUp과 화면이 함께 쓴다
+  Fan.keepsakeCostFor = (lv, mods) => {
+    const c = Fan.keepsakeCost(lv);
+    if (!c) return null;
+    const m = mods && mods.mul ? mods.mul('ksCost') : 1;
+    return { cur: c.cur, n: Math.max(1, Math.round(c.n * (m > 0 ? m : 1))) };
+  };
   Fan.keepsakeUp = (fan, id, mods) => {
     if (!Fan.keepsakeOpen(fan, id)) return false;
-    const lv = Fan.keepsakeLv(fan, id), c = Fan.keepsakeCost(lv + 1);
+    const lv = Fan.keepsakeLv(fan, id), c = Fan.keepsakeCostFor(lv + 1, mods);
     if (!c) return false;
-    const m = mods && mods.mul ? mods.mul('ksCost') : 1, n = Math.max(1, Math.round(c.n * (m > 0 ? m : 1)));
-    if (!(fan.cur[c.cur] >= n)) return false;
-    fan.cur[c.cur] -= n;
+    if (!(fan.cur[c.cur] >= c.n)) return false;
+    fan.cur[c.cur] -= c.n;
     if (!fan.keepsake) fan.keepsake = {};
     fan.keepsake[id] = lv + 1;
     return true;

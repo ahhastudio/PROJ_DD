@@ -75,13 +75,18 @@ G.FD = G.FD || {};
   };
 
   const active = fan => { const s = fan && fan.familiar, id = s && s.active, lv = id && lvOf(fan, id); return lv ? { d: FD.FAMILIAR[id], lv } : null; };
+  // 동반수 id의 레벨 lv 팀 버프 { 효과 키: 값 } (모르는 id면 null) — 규칙과 화면이 함께 쓴다
+  Fan.familiarBuffAt = (id, lv) => {
+    const d = FD.FAMILIAR[id];
+    if (!d) return null;
+    const out = {};
+    for (const k in d.buff) out[k] = lin(d.buff[k], Math.max(1, lv));
+    return out;
+  };
   // 활동 중 동반수의 팀 버프 { 효과 키: 값 } (없으면 null) — teamMods가 더한다
   Fan.familiarBuff = fan => {
     const a = active(fan);
-    if (!a) return null;
-    const out = {};
-    for (const k in a.d.buff) out[k] = lin(a.d.buff[k], a.lv);
-    return out;
+    return a ? Fan.familiarBuffAt(a.d.id, a.lv) : null;
   };
   // 전투 opts.familiar (없으면 null). atk = 진형 평균 공격력 × 배율(절대값)
   Fan.familiarOpts = (fan, team) => {

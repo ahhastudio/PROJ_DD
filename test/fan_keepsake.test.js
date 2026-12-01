@@ -153,3 +153,20 @@ test('keepsake_reaches_battle', () => {
   assert.ok(d0 > 0, 'ult did damage');
   assert.ok(d10 > d0, d10 + ' > ' + d0);
 });
+
+// 화면이 보이는 비용 = keepsakeUp이 실제로 빼는 비용(ksCost 배율 포함)
+test('keepsake_cost_for_matches_charge', () => {
+  for (const mul of [1, 0.5, 0.01]) {
+    const mods = { mul: k => (k === 'ksCost' ? mul : 1), flag: () => false };
+    const f = mk(); fill(f);
+    for (let lv = 1; lv <= 30; lv++) {
+      const c = Fan.keepsakeCostFor(lv, mods), before = f.cur[c.cur];
+      assert.ok(Fan.keepsakeUp(f, IDS[0], mods));
+      assert.equal(before - f.cur[c.cur], c.n, 'lv ' + lv + ' ×' + mul);
+      if (mul === 1) assert.deepEqual(P(c), P(Fan.keepsakeCost(lv)));
+      assert.ok(c.n >= 1);
+    }
+    assert.equal(Fan.keepsakeCostFor(31, mods), null);
+  }
+  assert.deepEqual(P(Fan.keepsakeCostFor(5)), P(Fan.keepsakeCost(5)));
+});

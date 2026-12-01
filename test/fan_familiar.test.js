@@ -144,3 +144,18 @@ test('save_compat_familiar', () => {
     assert.deepEqual(P(r.familiar), def); assert.equal(r.heroes[f.team[0]].lv, 30);
   }
 });
+
+// familiarBuffAt = 활동 중 동반수 버프(teamMods · allyMod가 쓰는 값)
+test('familiar_buff_at_matches_active', () => {
+  assert.equal(Fan.familiarBuffAt('nope', 3), null);
+  const { f } = mk();
+  Fan.familiarPick(f, 'dew_sprite');
+  for (const lv of [1, 17, 60]) {
+    f.familiar.own.dew_sprite = lv;
+    assert.deepEqual(P(Fan.familiarBuffAt('dew_sprite', lv)), P(Fan.familiarBuff(f)));
+    const d = FD.FAMILIAR.dew_sprite;
+    assert.ok(Math.abs(Fan.familiarBuffAt('dew_sprite', lv).healIn - (d.buff.healIn[0] + d.buff.healIn[1] * (lv - 1))) < 1e-12);
+    assert.ok(Math.abs(FB.setupSpecs(f, f.team, [], {}).opts.allyMod.healIn - Fan.familiarBuffAt('dew_sprite', lv).healIn) < 1e-12);
+  }
+  assert.deepEqual(P(Fan.familiarBuffAt('gale_owl', 0)), P(Fan.familiarBuffAt('gale_owl', 1)));   // 0 이하는 1레벨로 본다
+});

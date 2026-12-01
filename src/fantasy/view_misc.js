@@ -141,11 +141,7 @@ G.FanMisc = G.FanMisc || {};
 
   // ── 부적 ──
   // 부적 하나의 지금 효과 { 효과 키: 값 } (lv를 주면 그 레벨)
-  M.charmEff = (c, lv) => {
-    const d = FD.CHARM[c.id], out = {};
-    for (const k in d.eff) out[k] = d.eff[k][0] + d.eff[k][1] * ((lv || c.lv) - 1);
-    return out;
-  };
+  M.charmEff = (c, lv) => G.Fan.charmEffAt(c.id, lv || c.lv) || {};
   M.charmWorn = fan => { const m = {}, w = (fan.charms && fan.charms.worn) || {}; for (const id in w) m[w[id]] = id; return m; };
   const scopeTag = d => h('span.fan-cmscope.' + d.scope, null, G.t('fan.cm.' + d.scope));
   const teamHint = d => (d.scope === 'team' ? h('div.fan-sub.fan-cmhint', null, G.t('fan.cm.teamHint')) : null);

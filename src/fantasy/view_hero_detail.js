@@ -97,9 +97,8 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     const lockCard = msg => h('div.fan-card.locked', null, h('div.fan-h', null, V.icon('lock'), G.t('fan.ks.title'), h('span.grow'), h('span.fan-sub', null, msg)));
     if (!fan.unlocked.keepsake) return lockCard(V.lockMsg('keepsake'));
     if (!G.Fan.keepsakeOpen(fan, id)) return lockCard(G.t('fan.ks.needTier', { step: G.t('fan.step.' + FD.TIERS[K.minTier].id) }));
-    const lv = G.Fan.keepsakeLv(fan, id), e = G.Fan.keepsakeEff(fan, id), next = G.Fan.keepsakeCost(lv + 1);
-    const mods = G.Clock.fanMods(V.world, Date.now()), m = mods && mods.mul ? mods.mul('ksCost') : 1;
-    const n = next ? Math.max(1, Math.round(next.n * (m > 0 ? m : 1))) : 0;
+    const lv = G.Fan.keepsakeLv(fan, id), e = G.Fan.keepsakeEff(fan, id), next = G.Fan.keepsakeCostFor(lv + 1, G.Clock.fanMods(V.world, Date.now()));
+    const n = next ? next.n : 0;
     const up = () => {
       if (!G.Fan.keepsakeUp(fan, id, G.Clock.fanMods(V.world, Date.now()))) { V.toast(G.t('fan.ks.short', { cur: G.t('fan.cur.' + next.cur) })); return; }
       G.Sfx && G.Sfx.play(lv + 1 === 10 || lv + 1 === 20 || lv + 1 === 30 ? 'unlock' : 'minor');

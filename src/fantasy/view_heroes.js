@@ -89,12 +89,10 @@ G.FanHeroView = G.FanHeroView || {};
   };
 
   // 팀 효과 합계(진영 + 팀 부적 + 동반수). 부적 · 동반수가 열리기 전에는 진영 줄만으로 충분해 숨긴다
-  const teamFx = (V, fan, bonus) => {
+  const teamFx = (V, fan) => {
     if (!fan.unlocked.charm && !fan.unlocked.familiar) return null;
-    const all = G.Fan.teamMods(fan, fan.team), fam = G.Fan.familiarBuff(fan) || {};
-    const fac = {}, cm = {};
-    for (const k of G.Fan.EFF_KEYS) { fac[k] = typeof bonus[k] === 'number' ? bonus[k] : 0; cm[k] = all[k] - (fam[k] || 0); }
-    const sum = G.Fan.sumEff([fac, all]);
+    const p = G.Fan.teamModsParts(fan, fan.team), fac = p.faction, cm = p.charm, fam = p.familiar;
+    const sum = G.Fan.sumEff([fac, cm, fam]);
     const src = (lb, e) => (V.effText(e) ? h('span', null, h('em', null, lb), V.effText(e)) : null);
     return h('div.fan-teamfx', null,
       h('div', null, h('b', null, G.t('fan.ui.teamFx')), V.effText(sum) || '—'),
@@ -135,7 +133,7 @@ G.FanHeroView = G.FanHeroView || {};
           h('span', null, '⚡' + V.fmt(G.Fan.teamPower(fan))),
           ...Object.keys(cnt).map(f => h('span.fb', { style: { '--fc': FD.FACTION_META[f].color } }, V.facName(f) + ' ×' + cnt[f])),
           h('span.bn' + (bonus.atk ? '.on' : ''), null, G.t('fan.ui.bonus', { atk: Math.round(bonus.atk * 100), hp: Math.round(bonus.hp * 100) }))),
-        teamFx(V, fan, bonus),
+        teamFx(V, fan),
         famChip(V, fan),
         h('div.fan-sub', null, G.t(HV.st.slot != null ? 'fan.ui.formHintSel' : 'fan.ui.formHint')),
         h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); } }, G.t('fan.ui.strongest')))),

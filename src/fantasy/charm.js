@@ -34,6 +34,14 @@ G.FD = G.FD || {};
   const st = fan => fan.charms || (fan.charms = Fan.newCharms());
   const find = (fan, uid) => st(fan).inv.find(c => c.uid === uid) || null;
   const valueAt = (def, key, lv) => def.eff[key][0] + def.eff[key][1] * (lv - 1);
+  // 부적 id의 레벨 lv 효과 { 효과 키: 값 } (모르는 id면 null) — 규칙과 화면이 함께 쓴다
+  Fan.charmEffAt = (id, lv) => {
+    const d = FD.CHARM[id];
+    if (!d) return null;
+    const out = {};
+    for (const k in d.eff) out[k] = valueAt(d, k, lv);
+    return out;
+  };
 
   Fan.charmFind = find;
   // 굴림 시드: fan.seed + 열쇠 조각들(fan.rs는 쓰지 않는다)
@@ -88,9 +96,7 @@ G.FD = G.FD || {};
   const selfEff = (fan, heroId) => {
     const c = Fan.charmOf(fan, heroId), d = c && FD.CHARM[c.id];
     if (!d || d.scope !== 'self') return null;
-    const out = {};
-    for (const k in d.eff) out[k] = valueAt(d, k, c.lv);
-    return out;
+    return Fan.charmEffAt(c.id, c.lv);
   };
 
   // statsAt이 부른다: 자기 부적의 능력치 비율(atk · hp · def · spd 곱, crit 더하기)
@@ -112,21 +118,21 @@ G.FD = G.FD || {};
     return Object.assign({}, m, { ks });
   };
 
-  // 진형의 팀 부적 합(allyMod). 같은 id는 가장 높은 레벨 하나만, 다른 id끼리는 더한다. 동반수 버프도 더한다(familiar.js)
-  Fan.teamMods = (fan, team) => {
+  // 팀 효과 조각: { faction: 진영 보너스(전투가 따로 더함), charm: 팀 부적 합, familiar: 동반수 버프 } — 모두 sumEff 꼴
+  //   팀 부적은 같은 id면 가장 높은 레벨 하나만, 다른 id끼리는 더한다
+  Fan.teamModsParts = (fan, team) => {
     const best = {};
     for (const id of team || []) {
       const c = id ? Fan.charmOf(fan, id) : null, d = c && FD.CHARM[c.id];
       if (d && d.scope === 'team' && (!best[c.id] || c.lv > best[c.id])) best[c.id] = c.lv;
     }
-    const list = [];
-    for (const cid in best) {
-      const d = FD.CHARM[cid], e = {};
-      for (const k in d.eff) e[k] = valueAt(d, k, best[cid]);
-      list.push(e);
-    }
-    const fb = Fan.familiarBuff ? Fan.familiarBuff(fan) : null;
-    if (fb) list.push(fb);
-    return Fan.sumEff(list);
+    const facs = (team || []).filter(id => id && FD.HERO[id]).map(id => FD.HERO[id].faction);
+    return {
+      faction: Fan.sumEff([FD.teamBonus(facs)]),
+      charm: Fan.sumEff(Object.keys(best).map(cid => Fan.charmEffAt(cid, best[cid]))),
+      familiar: Fan.sumEff([Fan.familiarBuff ? Fan.familiarBuff(fan) : null]),
+    };
   };
+  // 진형의 allyMod = 팀 부적 + 동반수 버프(진영 보너스는 전투가 따로 더한다)
+  Fan.teamMods = (fan, team) => { const p = Fan.teamModsParts(fan, team); return Fan.sumEff([p.charm, p.familiar]); };
 })();

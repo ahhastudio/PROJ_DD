@@ -213,3 +213,38 @@ test('delve_boss_bag_full_gives_coin', () => {
   assert.equal(f.charms.inv.length, 60);
   assert.ok(f.cur.coin >= 30);
 });
+
+// charmEffAt = 능력치 · 전투가 실제로 쓰는 값
+test('charm_eff_at_matches_rules', () => {
+  assert.equal(Fan.charmEffAt('nope', 1), null);
+  for (const c of FD.CHARMS) for (const lv of [1, 4, 10]) {
+    const e = Fan.charmEffAt(c.id, lv);
+    for (const k in c.eff) assert.ok(Math.abs(e[k] - (c.eff[k][0] + c.eff[k][1] * (lv - 1))) < 1e-12);
+  }
+  // 자기 능력치: charmStats가 곱하는 비율
+  const { f, ids } = mk();
+  Fan.charmEquip(f, ids[0], give(f, 'ember_locket', 6));
+  const s = Fan.charmStats(f, ids[0], { atk: 1000, hp: 1000, def: 1000, spd: 100, crit: 0 });
+  assert.equal(s.atk, Math.round(1000 * (1 + Fan.charmEffAt('ember_locket', 6).atk)));
+  // 자기 특수: heroMod(spec.mod)
+  Fan.charmEquip(f, ids[1], give(f, 'veil_pin', 3));
+  assert.ok(Math.abs(Fan.heroMod(f, ids[1]).shield - Fan.charmEffAt('veil_pin', 3).shield) < 1e-12);
+});
+
+// teamModsParts: 조각 합 = teamMods(allyMod), 진영 조각 = teamBonus, 부적 조각은 같은 id 가장 높은 하나만
+test('team_mods_parts_breakdown', () => {
+  const { f, ids } = mk('8-1');
+  Fan.charmEquip(f, ids[0], give(f, 'war_drum', 4));
+  Fan.charmEquip(f, ids[1], give(f, 'war_drum', 2));
+  Fan.charmEquip(f, ids[2], give(f, 'tide_bell', 3));
+  Fan.familiarPick(f, 'ember_kit'); f.familiar.own.ember_kit = 20;
+  const p = Fan.teamModsParts(f, f.team);
+  assert.ok(Math.abs(p.charm.atk - Fan.charmEffAt('war_drum', 4).atk) < 1e-12);
+  assert.ok(Math.abs(p.charm.hp - Fan.charmEffAt('tide_bell', 3).hp) < 1e-12);
+  assert.deepEqual(P(p.familiar), P(Fan.sumEff([Fan.familiarBuff(f)])));
+  const tb = FD.teamBonus(f.team.filter(Boolean).map(id => FD.HERO[id].faction));
+  assert.ok(Math.abs(p.faction.atk - tb.atk) < 1e-12 && Math.abs(p.faction.hp - tb.hp) < 1e-12);
+  assert.deepEqual(P(Fan.teamMods(f, f.team)), P(Fan.sumEff([p.charm, p.familiar])));
+  const sp = FB.setupSpecs(f, f.team, [], {});
+  for (const k of Fan.EFF_KEYS) assert.ok(Math.abs(sp.opts.allyMod[k] - (p.charm[k] + p.familiar[k])) < 1e-12, k);
+});
