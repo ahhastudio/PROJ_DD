@@ -173,3 +173,31 @@ test('skillLevel: 해금 레벨 · 20레벨마다 +1', () => {
   assert.equal(at(60, 3), 0); assert.equal(at(61, 3), 1);
   assert.equal(at(1, 0), 1); assert.equal(at(21, 0), 2);
 });
+
+test('canAwaken: 해금 · 장수 · 단계 끝', () => {
+  const id = byRar('ssr'), f = fresh(id, 0);
+  const need = Fan.awakenNeed(f, id);
+  f.heroes[id].copies = need;
+  assert.equal(Fan.canAwaken(f, id), false);          // 아직 잠김
+  f.unlocked.awaken = true;
+  assert.equal(Fan.canAwaken(f, id), true);
+  f.heroes[id].copies = need - 1;
+  assert.equal(Fan.canAwaken(f, id), false);
+  const r = byRar('r'), g = fresh(r, 50); g.unlocked.awaken = true;
+  g.heroes[r].tier = FD.RARITY.r.maxTier;
+  assert.equal(Fan.canAwaken(g, r), false);           // r는 단계 끝
+});
+
+test('bestTeam: 전투력 상위 5명 · 앞줄은 탱커/전사 우선 · 빈자리 null', () => {
+  const f = Fan.newState(1);
+  const ids = FD.HEROES.slice(0, 8).map(h => h.id);
+  ids.forEach((id, i) => { Fan.addCopy(f, id); f.heroes[id].lv = 1 + i * 5; });
+  const t = Fan.bestTeam(f);
+  assert.equal(t.length, 5);
+  const top5 = Object.keys(f.heroes).sort((a, b) => Fan.power(f, b) - Fan.power(f, a)).slice(0, 5);
+  assert.deepEqual(P(t.slice().sort()), P(top5.slice().sort()));
+  const melee = top5.filter(id => ['tank', 'warrior'].includes(FD.HERO[id].role));
+  for (const id of melee.slice(0, 2)) assert.ok(t.indexOf(id) < 2);
+  const g = Fan.newState(1); Fan.addCopy(g, ids[0]);
+  assert.deepEqual(P(Fan.bestTeam(g).filter(x => x == null).length), 4);
+});

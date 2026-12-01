@@ -79,6 +79,13 @@ G.Fan = G.Fan || {};
     return true;
   };
 
+  // 지금 각성할 수 있나(해금 · 단계 끝 · 장수)
+  Fan.canAwaken = (fan, id) => {
+    if (!fan.unlocked.awaken) return false;
+    const need = Fan.awakenNeed(fan, id);
+    return need != null && fan.heroes[id].copies >= need;
+  };
+
   // 능력치: 기본 × 레벨 × 단계 (+ 장비 훅)
   Fan.stats = (fan, id) => {
     const h = fan.heroes[id], d = FD.HERO[id];
@@ -99,6 +106,14 @@ G.Fan = G.Fan || {};
     if (!fan.heroes[id]) return 0;
     const s = Fan.stats(fan, id);
     return Math.round(s.hp / 10 + s.atk * 2 + s.def * 3 + s.spd);
+  };
+  // 최강 자동 편성: 전투력 상위 5명, 앞줄(0 · 1)은 탱커 · 전사 우선, 남는 자리는 null
+  Fan.bestTeam = fan => {
+    const ids = Object.keys(fan.heroes).filter(id => FD.HERO[id]).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a) || (a < b ? -1 : 1)).slice(0, 5);
+    const front = ids.filter(id => ['tank', 'warrior'].includes(FD.HERO[id].role)).slice(0, 2);
+    for (const id of ids) if (front.length < 2 && !front.includes(id)) front.push(id);
+    const back = ids.filter(id => !front.includes(id));
+    return [front[0], front[1], back[0], back[1], back[2]].map(x => x || null);
   };
   Fan.teamPower = fan => fan.team.reduce((p, id) => p + (id ? Fan.power(fan, id) : 0), 0);
 

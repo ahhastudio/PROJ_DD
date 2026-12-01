@@ -37,8 +37,7 @@ G.FanHeroView = G.FanHeroView || {};
   // 영웅 카드(목록 · 진형 공용)
   HV.card = (V, fan, id, opts = {}) => {
     const d = FD.HERO[id], hs = fan.heroes[id];
-    const need = G.Fan.awakenNeed(fan, id);
-    const up = G.Fan.canLevel(fan, id) || (fan.unlocked.awaken && need != null && hs.copies >= need);
+    const up = G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id);
     const slot = fan.team.indexOf(id);
     return h('button.fan-hcard' + (opts.on ? '.on' : '') + (opts.dim ? '.dim' : ''), { style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[d.rarity] }, onclick: opts.onclick },
       V.portrait(id, 62),
@@ -67,16 +66,6 @@ G.FanHeroView = G.FanHeroView || {};
   };
 
   // ── 진형 편집 ──
-  // 최강 자동: 전투력 상위 5명, 앞줄은 탱커 · 전사 우선
-  HV.strongest = fan => {
-    const ids = Object.keys(fan.heroes).sort((a, b) => G.Fan.power(fan, b) - G.Fan.power(fan, a)).slice(0, 5);
-    const melee = ids.filter(id => ['tank', 'warrior'].includes(FD.HERO[id].role));
-    const front = melee.slice(0, 2);
-    for (const id of ids) if (front.length < 2 && !front.includes(id)) front.push(id);
-    const back = ids.filter(id => !front.includes(id));
-    const team = [front[0], front[1], back[0], back[1], back[2]].map(x => x || null);
-    return team;
-  };
   const setTeam = (V, fan, team) => {
     if (!team.some(Boolean)) { V.toast(G.t('fan.ui.needOne')); return; }
     fan.team = team; G.Fan.restart(fan); V.dirty();
@@ -119,7 +108,7 @@ G.FanHeroView = G.FanHeroView || {};
           ...Object.keys(cnt).map(f => h('span.fb', { style: { '--fc': FD.FACTION_META[f].color } }, V.facName(f) + ' ×' + cnt[f])),
           h('span.bn' + (bonus.atk ? '.on' : ''), null, G.t('fan.ui.bonus', { atk: Math.round(bonus.atk * 100), hp: Math.round(bonus.hp * 100) }))),
         h('div.fan-sub', null, G.t(HV.st.slot != null ? 'fan.ui.formHintSel' : 'fan.ui.formHint')),
-        h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { setTeam(V, fan, HV.strongest(fan)); V.toast(G.t('fan.ui.autoFormed')); } }, G.t('fan.ui.strongest')))),
+        h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); } }, G.t('fan.ui.strongest')))),
       h('div.fan-hgrid', null, ...ids.map(id => HV.card(V, fan, id, { up: false, onclick: () => place(V, fan, id), on: fan.team.includes(id) }))));
   };
 })();

@@ -763,6 +763,10 @@
     "fan.tgt.ally_weak": "가장 다친 아군",
     "fan.tgt.ally_strong": "가장 강한 아군",
     "fan.tgt.ally_front": "아군 앞줄",
+    "fan.ui.ult": "필살!",
+    "fan.ui.miss": "빗나감",
+    "fan.ui.new": "NEW",
+    "fan.ui.worn": "착",
     "fan.tgt.ally_back": "아군 뒷줄",
   });
   G.LANG.ko = L;

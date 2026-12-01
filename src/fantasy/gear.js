@@ -104,7 +104,9 @@ G.Fan = G.Fan || {};
     return true;
   };
 
-  const score = (it, fac) => { const s = Fan.itemStats(it, fac); return (s.hp || 0) / 10 + (s.atk || 0) * 2 + (s.def || 0) * 3 + (s.spd || 0); };
+  // 장비 점수(자동 장착 · 고르기 창 정렬 공용): 전투력 식과 같은 가중치
+  Fan.gearScore = (it, fac) => { const s = Fan.itemStats(it, fac); return (s.hp || 0) / 10 + (s.atk || 0) * 2 + (s.def || 0) * 3 + (s.spd || 0); };
+  const score = Fan.gearScore;
   // 칸마다 유형이 맞고 남이 안 낀(또는 이 영웅이 낀) 장비 중 점수가 가장 높은 것
   Fan.autoEquip = (fan, id) => {
     const h = fan.heroes[id];

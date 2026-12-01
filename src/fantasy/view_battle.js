@@ -43,7 +43,7 @@ G.FanBattleView = G.FanBattleView || {};
         const d = unitOf(bt, e.dst);
         if (d && e.v >= 1) pop(d, at, '+' + V.fmt(e.v), '#5dff8a', 0.9);
       } else if (e.t === 'miss') {
-        const d = unitOf(bt, e.dst); if (d) pop(d, at, 'MISS', '#d6dbe6', 0.8);
+        const d = unitOf(bt, e.dst); if (d) pop(d, at, G.t('fan.ui.miss'), '#d6dbe6', 0.8);
       } else if (e.t === 'ult') {
         const s = unitOf(bt, e.src);
         if (s) {
@@ -59,9 +59,15 @@ G.FanBattleView = G.FanBattleView || {};
         const d = unitOf(bt, e.who); if (d) S.fx.push({ k: 'poof', key: d.key, at });
       } else if (e.t === 'end') {
         S.end = { result: e.result, at: G.Clock.mono(), rewards: null };
-        G.Clock.fanPauseUntil = G.Clock.mono() + END_SHOW;
+        if (B.seen(V)) G.Clock.fanPauseUntil = G.Clock.mono() + END_SHOW;
       }
     });
+  };
+  // 전투 장면이 실제로 보이나: 전투 탭 · 브라우저 탭 보임 · 창 열림(최소화 아님) · 전화기에선 맨 위 창
+  B.seen = V => {
+    const w = V.world, win = w.wm.wins.fantasy;
+    if (V.tab !== 'battle' || document.hidden || !win || !win.open || win.min) return false;
+    return !G.WM.isMobile() || G.WM.top(w.wm) === 'fantasy';
   };
   const anim = u => S.anim[u.key] || (S.anim[u.key] = { atk: -1e9, hit: -1e9 });
   const pop = (u, at, text, color, size) => S.pops.push({ key: u.key, at, text, color, size, dx: (Math.random() - 0.5) * 26 });
@@ -270,7 +276,7 @@ G.FanBattleView = G.FanBattleView || {};
         const live = G.Fan.battle(V.world.fan);
         if (live && G.FB.useUlt(live, i)) { e.currentTarget.classList.add('fire'); G.Sfx && G.Sfx.play('minor'); }
       },
-    }, V.portrait(u.ref, 52), h('span.ult', null, 'ULT'), h('span.hp', null, h('i')), h('span.en', null, h('i')))));
+    }, V.portrait(u.ref, 52), h('span.ult', null, G.t('fan.ui.ult')), h('span.hp', null, h('i')), h('span.en', null, h('i')))));
   };
 
   const statRows = (V, bt) => {

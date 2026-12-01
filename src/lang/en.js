@@ -764,6 +764,10 @@
     "fan.tgt.ally_weak": "Most hurt ally",
     "fan.tgt.ally_strong": "Strongest ally",
     "fan.tgt.ally_front": "Ally front row",
+    "fan.ui.ult": "ULT",
+    "fan.ui.miss": "MISS",
+    "fan.ui.new": "NEW",
+    "fan.ui.worn": "E",
     "fan.tgt.ally_back": "Ally back row",
   });
   G.LANG.en = L;

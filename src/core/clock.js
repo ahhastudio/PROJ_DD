@@ -20,7 +20,9 @@ G.Clock = G.Clock || {};
   C.fanBattleHook = null;   // (bt, events) — 조각마다 그 전투에서 생긴 사건(피해 숫자 · 궁극기 연출용)
   C.step = (w, realMs, nowMs) => {
     const events = [];
-    const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w) && !(C.fanPauseUntil > C.mono());
+    // 따라잡기(실시간 1초 넘게 밀린 조각)에서는 화면 멈춤을 무시한다 → 판타지 시간을 잃지 않는다
+    const paused = () => !C.catchingUp && C.fanPauseUntil > C.mono();
+    const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w) && !paused();
     // 속도 ×1 · ×2는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
     const fanMul = w.fan && w.fan.auto && w.fan.auto.speed === 2 ? 2 : 1;
     let left = Math.min(Math.max(0, realMs || 0), C.MAX_CATCHUP_MS), now = nowMs;
@@ -30,7 +32,7 @@ G.Clock = G.Clock || {};
       if (run) for (const e of G.Xiu.tick(w.xiu, sec * mods.mul('speed'), mods)) events.push(e);
       for (const e of G.TR.tick(w.tr, sec, now, !run)) G.Xiu.log(w.xiu, events, e.type, e.key, e.vars);
       w.tr.mp += w.xiu.mpEarned; w.xiu.mpEarned = 0;
-      if (fanRun && !(C.fanPauseUntil > C.mono())) {
+      if (fanRun && !paused()) {
         const b0 = G.Fan.battle(w.fan);
         for (const e of G.Fan.tick(w.fan, sec * fanMul, C.fanMods(w, now), now)) events.push(e);
         const bt = b0 || G.Fan.battle(w.fan);
@@ -46,7 +48,10 @@ G.Clock = G.Clock || {};
     let last = Date.now();
     C.stop();
     C.timer = setInterval(() => {
-      const now = Date.now(), ev = C.step(w, (now - last) * C.TIME_MUL, last);
+      const now = Date.now();
+      C.catchingUp = now - last > 1000;
+      const ev = C.step(w, (now - last) * C.TIME_MUL, last);
+      C.catchingUp = false;
       last = now;
       if (onFrame) onFrame(ev, now);
     }, C.SLICE_MS);

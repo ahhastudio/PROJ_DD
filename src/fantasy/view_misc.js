@@ -76,7 +76,7 @@ G.FanMisc = G.FanMisc || {};
     const owned = Object.keys(fan.heroes), bench = owned.filter(id => !fan.team.includes(id));
     const weakest = team.length ? Math.min(...team.map(id => G.Fan.power(fan, id))) : 0;
     if ((team.length < 5 && bench.length) || bench.some(id => G.Fan.power(fan, id) > weakest * 1.05)) out.push('formation');
-    if (fan.unlocked.awaken && team.some(id => { const n = G.Fan.awakenNeed(fan, id); return n != null && fan.heroes[id].copies >= n; })) out.push('awaken');
+    if (team.some(id => G.Fan.canAwaken(fan, id))) out.push('awaken');
     if (fan.gearInv.length) {
       const c = JSON.parse(JSON.stringify(fan));
       for (const id of team) G.Fan.autoEquip(c, id);
@@ -88,7 +88,17 @@ G.FanMisc = G.FanMisc || {};
     if (!out.length) out.push('wait');
     return out.slice(0, 3);
   };
-  M.tipSig = fan => advice(fan).join();
+  // 조언 계산(복사 + 자동 장착 흉내)은 무겁다 → 값싼 서명이 바뀔 때만 다시 계산
+  let tipCache = { key: null, out: null };
+  const adviceCached = fan => {
+    const key = JSON.stringify([fan.stage, fan.stats.tries, fan.stats.stopped, fan.team, fan.gearInv.length, fan.unlocked,
+      Object.keys(fan.heroes).map(id => { const x = fan.heroes[id]; return x.lv + '.' + x.tier + '.' + x.copies + '.' + Object.values(x.gear).join(','); }),
+      ['gold', 'xp', 'dust', 'dia', 'flyer'].map(c => Math.floor(Math.log2(fan.cur[c] + 1))),
+      Math.floor(G.Fan.supplyPending(fan, Date.now()).sec / 600)]);
+    if (tipCache.key !== key) tipCache = { key, out: advice(fan) };
+    return tipCache.out;
+  };
+  M.tipSig = fan => adviceCached(fan).join();
   M.tips = (V, w) => {
     const fan = w.fan;
     const go = {
@@ -102,7 +112,7 @@ G.FanMisc = G.FanMisc || {};
     };
     return h('div.fan-card.tips', null,
       h('div.fan-h', null, V.icon('up'), G.t('fan.ui.howStrong')),
-      ...advice(fan).map((k, i) => h('div.fan-tip' + (i === 0 ? '.first' : ''), null,
+      ...adviceCached(fan).map((k, i) => h('div.fan-tip' + (i === 0 ? '.first' : ''), null,
         h('div', null, h('b', null, G.t('fan.ui.tip.' + k)), h('div.fan-sub', null, G.t('fan.ui.tip.' + k + '.d'))),
         go[k] ? h('button.fan-btn.' + (i === 0 ? 'y' : 'b') + '.sm', { onclick: go[k] }, G.t(k === 'gear' ? 'fan.ui.autoEquip' : 'fan.ui.go')) : null)));
   };

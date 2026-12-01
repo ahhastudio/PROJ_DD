@@ -25,10 +25,16 @@ G.Fan = G.Fan || {};
     return rng.pick(pool);
   };
 
+  // n회 모집이 낼 값: 전단 먼저, 모자란 회차는 회당 300 다이아
+  Fan.recruitCost = (fan, n) => {
+    const flyer = Math.min(Math.max(0, fan.cur.flyer), n);
+    return { flyer, dia: (n - flyer) * Fan.RECRUIT.dia };
+  };
+
   // 전단을 먼저 쓰고 모자란 회차는 회당 300 다이아. 부족하면 실패하고 상태는 그대로
   Fan.recruit = (fan, n, rng, mods = Fan.NO_MODS) => {
     if (!fan.unlocked.recruit || (n !== 1 && n !== 10)) return { ok: false, got: [] };
-    const useFlyer = Math.min(fan.cur.flyer, n), dia = (n - useFlyer) * Fan.RECRUIT.dia;
+    const { flyer: useFlyer, dia } = Fan.recruitCost(fan, n);
     if (fan.cur.dia < dia) return { ok: false, got: [], cost: dia };
     fan.cur.flyer -= useFlyer; fan.cur.dia -= dia;
     const got = [];

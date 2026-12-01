@@ -14,7 +14,6 @@ G.FanRecruitView = G.FanRecruitView || {};
     V.rebuild(R.el, sig, () => build(V, fan));
   };
 
-  const costOf = (fan, n) => { const f = Math.min(fan.cur.flyer, n); return { flyer: f, dia: (n - f) * G.Fan.RECRUIT.dia }; };
   const doRecruit = (V, fan, n) => {
     const rng = G.rng(fan.rs);
     const r = G.Fan.recruit(fan, n, rng);
@@ -43,7 +42,7 @@ G.FanRecruitView = G.FanRecruitView || {};
   const build = (V, fan) => {
     if (!fan.unlocked.recruit) return [banner(V, fan, true), h('div.fan-card.locked.center', null, V.icon('lock', 'big'), h('b', null, G.t('fan.ui.recruit')), h('div.fan-sub', null, V.lockMsg('recruit')))];
     const btn = (n, cls) => {
-      const c = costOf(fan, n), ok = fan.cur.dia >= c.dia;
+      const c = G.Fan.recruitCost(fan, n), ok = fan.cur.dia >= c.dia;
       return h('button.fan-btn.big.' + cls, { disabled: !ok, onclick: () => doRecruit(V, fan, n) },
         h('b', null, G.t(n === 1 ? 'fan.ui.recruit1' : 'fan.ui.recruit10')),
         h('span.cl', null, c.flyer ? V.cost(fan, 'flyer', c.flyer) : null, c.dia ? V.cost(fan, 'dia', c.dia) : null));
@@ -101,7 +100,7 @@ G.FanRecruitView = G.FanRecruitView || {};
       return h('div.fan-rcard.r-' + g.rarity, { style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[g.rarity] } },
         h('div.in', null,
           h('div.bk', null, h('span', null, '?')),
-          h('div.fr', null, V.heroCv(g.id, 84, 'rc'), h('span.rar', null, G.t('fan.rar.' + g.rarity)), g.isNew ? h('span.new', null, 'NEW') : null, h('span.nm', null, V.shortName(g.id)))),
+          h('div.fr', null, V.heroCv(g.id, 84, 'rc'), h('span.rar', null, G.t('fan.rar.' + g.rarity)), g.isNew ? h('span.new', null, G.t('fan.ui.new')) : null, h('span.nm', null, V.shortName(g.id)))),
         h('div.pillar'));
     });
     let t = 300;

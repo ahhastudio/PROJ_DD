@@ -74,7 +74,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
       h('div.fan-h', null, G.t('fan.awaken'), h('span.grow'), h('span.fan-sub', null, G.t('fan.step.' + FD.TIERS[hs.tier].id) + ' → ' + G.t('fan.step.' + next.id))),
       h('div.fan-row', null,
         h('div.fan-copies', null, V.portrait(id, 30), h('div.fan-prog' + (hs.copies >= need ? '.full' : ''), null, h('i', { style: { width: Math.min(100, 100 * hs.copies / need) + '%' } }), h('em', null, G.t('fan.ui.copies', { n: hs.copies, need })))),
-        h('button.fan-btn.y', { disabled: hs.copies < need, onclick: () => {
+        h('button.fan-btn.y', { disabled: !G.Fan.canAwaken(fan, id), onclick: () => {
           if (G.Fan.awaken(fan, id)) { G.Sfx && G.Sfx.play('unlock'); V.toast(G.t('fan.ui.awakened', { name: V.heroName(id), step: G.t('fan.step.' + FD.TIERS[hs.tier].id) }), 'unlock'); V.dirty(); }
         } }, G.t('fan.awaken'))),
       h('div.fan-sub', null, G.t('fan.ui.awakenD', { cap: next.cap })));
@@ -97,7 +97,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
   // 칸 고르기: 유형 · 칸이 맞는 장비(점수순)
   const picker = (V, fan, id, slot) => {
     const d = FD.HERO[id], worn = G.FanMisc.wornMap(fan), cur = fan.heroes[id].gear[slot];
-    const sc = it => { const s = G.Fan.itemStats(it, d.faction); return (s.hp || 0) / 10 + (s.atk || 0) * 2 + (s.def || 0) * 3 + (s.spd || 0); };
+    const sc = it => G.Fan.gearScore(it, d.faction);
     const items = fan.gearInv.filter(it => it.slot === slot && it.type === d.type).sort((a, b) => sc(b) - sc(a));
     const close = V.modal(h('div.fan-picker', null,
       h('div.fan-mh', null, V.icon(V.SLOT_ICON[slot], 'big'), h('b', null, G.t('fan.slot.' + slot) + ' · ' + G.t('fan.type.' + d.type))),

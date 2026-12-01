@@ -81,7 +81,7 @@ G.FanView = G.FanView || {};
       V.icon(V.SLOT_ICON[it.slot]),
       it.star ? h('span.gs', null, '★' + it.star) : null,
       it.faction ? h('span.gf', { style: { background: G.FD.FACTION_META[it.faction].color } }) : null,
-      opts.worn ? h('span.gw', null, 'E') : null);
+      opts.worn ? h('span.gw', null, G.t('fan.ui.worn')) : null);
     return el;
   };
   V.gearName = it => G.t('fan.q.' + G.FD.GEAR.QUALITY[it.q].id) + ' ' + G.t('fan.gear.' + it.type + '.' + it.slot);
@@ -162,7 +162,7 @@ G.FanView = G.FanView || {};
 
   const dots = w => {
     const fan = w.fan, d = {};
-    d.heroes = fan.team.some(id => id && (G.Fan.canLevel(fan, id) || (fan.unlocked.awaken && G.Fan.awakenNeed(fan, id) != null && fan.heroes[id].copies >= G.Fan.awakenNeed(fan, id))));
+    d.heroes = fan.team.some(id => id && (G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id)));
     d.recruit = !!fan.unlocked.recruit && (fan.cur.flyer > 0 || fan.cur.badge >= G.Fan.RECRUIT.badgeNeed);
     d.battle = G.Fan.supplyPending(fan, Date.now()).sec >= 3600 || !!fan.stats.stopped;
     return d;

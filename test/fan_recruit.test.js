@@ -116,3 +116,11 @@ test('dupes_to_copies: 처음은 isNew, 중복은 장수', () => {
   const a = Fan.recruit(g, 1, G.rng(7)).got[0];
   assert.equal(a.isNew, true);
 });
+
+test('recruitCost: 전단 먼저, 모자란 만큼 다이아 — recruit가 실제로 그만큼 쓴다', () => {
+  const f = open(); f.cur.flyer = 3; f.cur.dia = 5000;
+  assert.deepEqual(P(Fan.recruitCost(f, 10)), { flyer: 3, dia: 2100 });
+  assert.deepEqual(P(Fan.recruitCost(f, 1)), { flyer: 1, dia: 0 });
+  Fan.recruit(f, 10, G.rng(3));
+  assert.equal(f.cur.flyer, 0); assert.equal(f.cur.dia, 2900);
+});
