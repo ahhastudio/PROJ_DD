@@ -1,0 +1,208 @@
+'use strict';
+// 「방치 용사단」 창: 위 자원 막대 · 가운데 탭 화면 · 아래 탭(전투 · 영웅 · 모집 · 가방). 창 관리자에 등록한다.
+// 탭 화면은 서명(sig)이 바뀔 때만 다시 만든다. 누르는 중(hold)에는 다시 만들지 않는다(버튼이 사라지지 않게).
+// 전투 장면은 view_battle.js가 requestAnimationFrame으로 따로 그린다.
+G.FanView = G.FanView || {};
+(() => {
+  const V = G.FanView, h = G.h;
+  V.tab = 'battle'; V.sig = {}; V.hold = false;
+
+  // ── 작은 그림(인라인 SVG) ──
+  const SVG = {
+    gold: '<circle cx="12" cy="12" r="9" fill="#ffcf3a" stroke="#a8730c" stroke-width="2"/><circle cx="12" cy="12" r="5.2" fill="none" stroke="#e09a16" stroke-width="1.6"/><path d="M9 8.5h3.5" stroke="#fff4b8" stroke-width="1.6" stroke-linecap="round"/>',
+    dia: '<path d="M6 4h12l4 6-10 11L2 10z" fill="#5fd4ff" stroke="#16639a" stroke-width="1.8" stroke-linejoin="round"/><path d="M2 10h20M8 4l-2 6 6 11 6-11-2-6" fill="none" stroke="#16639a" stroke-width="1" opacity=".55"/><path d="M8 6l-2 3" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
+    xp: '<path d="M9 3h6v5l5 9a3 3 0 0 1-2.6 4H6.6A3 3 0 0 1 4 17l5-9z" fill="#7be36a" stroke="#2c7a2a" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 15h12" stroke="#2c7a2a" stroke-width="1.2"/><circle cx="10" cy="17.5" r="1.2" fill="#e9ffd9"/>',
+    dust: '<path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" fill="#c78bff" stroke="#5b2a99" stroke-width="1.6" stroke-linejoin="round"/><circle cx="12" cy="12" r="2" fill="#fff"/>',
+    flyer: '<path d="M5 3h11l3 3v15H5z" fill="#fff1cf" stroke="#9a6a2a" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h8M8 16h5" stroke="#d0702a" stroke-width="1.8" stroke-linecap="round"/>',
+    badge: '<path d="M8 13l-3 9 4-2 2 3 1-8M16 13l3 9-4-2-2 3-1-8" fill="#ff6b5a" stroke="#8a2318" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="9" r="6.5" fill="#ffc94a" stroke="#8a5a10" stroke-width="1.8"/><path d="M12 5.5l1 2.2 2.4.2-1.8 1.6.6 2.4L12 10.6l-2.2 1.3.6-2.4-1.8-1.6 2.4-.2z" fill="#fff6cf"/>',
+    stone: '<path d="M12 2l8 5v10l-8 5-8-5V7z" fill="#9fb3c8" stroke="#3a4c63" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 2v20M4 7l8 5 8-5" fill="none" stroke="#3a4c63" stroke-width="1" opacity=".5"/>',
+    battle: '<path d="M4 3l9 9-2 2-9-9V3zM20 3v2l-9 9-2-2 9-9z" fill="currentColor"/><path d="M6 15l3 3-3 3-1-1 1.5-2L4 15.5zM18 15l-3 3 3 3 1-1-1.5-2 2.5-2.5z" fill="currentColor"/>',
+    heroes: '<path d="M12 2c4.5 0 7 3 7 7v5l-2 2v-5H7v5l-2-2V9c0-4 2.5-7 7-7z" fill="currentColor"/><path d="M8 12h8v4l-4 5-4-5z" fill="currentColor" opacity=".75"/>',
+    recruit: '<path d="M5 2h2v20H5z" fill="currentColor"/><path d="M7 3h12l-3 4.5 3 4.5H7z" fill="currentColor" opacity=".85"/><circle cx="12" cy="7.5" r="1.6" fill="#fff" opacity=".9"/>',
+    bag: '<path d="M8 7V5a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 8h16l-1.5 13h-13z" fill="currentColor"/><path d="M9 13h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>',
+    lock: '<rect x="5" y="10" width="14" height="11" rx="2.5" fill="currentColor"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+    chest: '<path d="M3 10h18v10a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20z" fill="#c9762e" stroke="#4a2410" stroke-width="1.6"/><path d="M3 10c0-4 3-6 9-6s9 2 9 6z" fill="#e8973e" stroke="#4a2410" stroke-width="1.6"/><path d="M3 10h18M3 14h18" stroke="#ffd25a" stroke-width="2"/><rect x="10" y="11.5" width="4" height="5" rx="1" fill="#ffd25a" stroke="#4a2410" stroke-width="1.2"/>',
+    star: '<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.1l1.5-7L2 9.3l7-.8z" fill="currentColor"/>',
+    up: '<path d="M12 3l8 9h-5v9H9v-9H4z" fill="currentColor"/>',
+    stats: '<path d="M4 20V11h3v9zM10.5 20V5h3v15zM17 20v-6h3v6z" fill="currentColor"/>',
+    next: '<path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    back: '<path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+    weapon: '<path d="M19 3l2 2-11 11-2-2zM6 15l3 3-2 2-1.5-.5L4 21l-1-1 1.5-1.5L4 17z" fill="currentColor"/>',
+    head: '<path d="M4 15c0-6 3.5-10 8-10s8 4 8 10v3h-6v-4h-4v4H4z" fill="currentColor"/>',
+    chest_s: '<path d="M8 3l4 2 4-2 5 3-2 5-2-1v11H7V10l-2 1-2-5z" fill="currentColor"/>',
+    heart: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/>',
+    shield: '<path d="M12 2l8 3v6c0 5.5-3.5 9.5-8 11-4.5-1.5-8-5.5-8-11V5z" fill="currentColor"/>',
+    boots: '<path d="M7 3h6v10l7 3v4H5v-4l2-1z" fill="currentColor"/>',
+  };
+  V.icon = (name, cls) => {
+    const s = h('span.fan-ico' + (cls ? '.' + cls : ''));
+    s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SVG[name] || '') + '</svg>';
+    return s;
+  };
+  V.CUR_ICON = { gold: 'gold', xp: 'xp', dust: 'dust', dia: 'dia', flyer: 'flyer', badge: 'badge', stone: 'stone' };
+  V.SLOT_ICON = { weapon: 'weapon', head: 'head', chest: 'chest_s', boots: 'boots' };
+  V.Q_COLOR = ['#9aa5b1', '#4cbb5e', '#3a8ee6', '#a35ee8', '#f39a1c', '#ff4f6a'];
+  V.RAR_COLOR = { r: '#6fa0d0', sr: '#b06be0', ssr: '#ffb020', wanderer: '#2fc6a8' };
+
+  V.fmt = n => G.fmt(Math.floor(n));
+  // 비용 한 칸: 아이콘 + 수(모자라면 빨강)
+  V.cost = (fan, cur, n) => h('span.fan-cost' + (fan.cur[cur] < n ? '.short' : ''), null, V.icon(V.CUR_ICON[cur]), V.fmt(n));
+  V.facName = f => G.t('fan.fac.' + f);
+  V.heroName = id => G.t('fan.hero.' + id);
+  // 짧은 이름: 한국어는 끝 낱말(「고래뼈 수니」→수니), 영어 · 임시 중국어는 첫 낱말(「Sunny Whalebone」→Sunny)
+  V.shortName = id => { const w = V.heroName(id).split(' '); return G.lang === 'ko' ? w[w.length - 1] : w[0]; };
+  V.dur = sec => {
+    sec = Math.max(0, Math.floor(sec));
+    const hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60), ss = sec % 60, p = n => String(n).padStart(2, '0');
+    return hh + ':' + p(mm) + ':' + p(ss);
+  };
+
+  // 초상 캔버스(레티나 대비 2배로 그려 줄인다)
+  V.portrait = (id, size) => {
+    const c = h('canvas.fan-pic', { width: size * 2, height: size * 2, style: { width: size + 'px', height: size + 'px' } });
+    const src = G.FanArt.portrait(id, size * 2);
+    if (src) c.getContext('2d').drawImage(src, 0, 0);
+    return c;
+  };
+  // 전신 그림: 인형 캔버스의 가운데(발 ~ 머리)만 잘라 크게 보인다
+  V.heroCv = (id, size, cls) => {
+    const c = h('canvas.' + (cls || 'fan-big'), { width: size * 2, height: size * 2, style: { width: size + 'px', height: size + 'px' } });
+    const n = size * 3, src = G.FanArt.hero(id, 'idle', 0, n);
+    if (src) c.getContext('2d').drawImage(src, n * 0.07, n * 0.1, n * 0.84, n * 0.84, 0, 0, size * 2, size * 2);
+    return c;
+  };
+  // 진영 표시(색 동그라미 + 첫 글자)
+  V.facDot = f => h('span.fan-fac', { style: { background: G.FD.FACTION_META[f].color }, title: V.facName(f) }, V.facName(f).slice(0, 1));
+  V.stars = n => h('span.fan-stars', null, ...Array.from({ length: n }, () => V.icon('star')));
+
+  // 장비 한 칸 그림
+  V.gearEl = (it, opts = {}) => {
+    const el = h('div.fan-gear' + (opts.sel ? '.sel' : '') + (opts.worn ? '.worn' : ''), { style: { '--q': V.Q_COLOR[it.q] }, onclick: opts.onclick },
+      V.icon(V.SLOT_ICON[it.slot]),
+      it.star ? h('span.gs', null, '★' + it.star) : null,
+      it.faction ? h('span.gf', { style: { background: G.FD.FACTION_META[it.faction].color } }) : null,
+      opts.worn ? h('span.gw', null, 'E') : null);
+    return el;
+  };
+  V.gearName = it => G.t('fan.q.' + G.FD.GEAR.QUALITY[it.q].id) + ' ' + G.t('fan.gear.' + it.type + '.' + it.slot);
+  V.statLine = s => Object.keys(s).filter(k => s[k]).map(k => G.t('fan.ui.st.' + k) + ' +' + V.fmt(s[k])).join(' · ');
+
+  // ── 창 위에 뜨는 팝업 ──
+  V.modal = (content, opts = {}) => {
+    const box = h('div.fan-modal' + (opts.cls ? '.' + opts.cls : ''), null, content);
+    const ov = h('div.fan-ov', { onclick: e => { if (e.target === ov && !opts.sticky) close(); } }, box);
+    const close = () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 180); if (opts.onClose) opts.onClose(); };
+    V.root.append(ov);
+    return close;
+  };
+  // 창 안 짧은 알림
+  V.toast = (text, cls) => {
+    if (!V.toastHost) return;
+    const t = h('div.fan-toast' + (cls ? '.' + cls : ''), { text });
+    V.toastHost.append(t);
+    while (V.toastHost.children.length > 3) V.toastHost.firstChild.remove();
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 2200);
+  };
+  V.lockMsg = key => G.t('fan.ui.lockAt', { stage: G.Fan.UNLOCK[key] });
+
+  // 탭: 각 모듈은 mount(V, pane) 한 번 · render(V, w) 매번
+  const TABS = [
+    { id: 'battle', icon: 'battle', mod: () => G.FanBattleView },
+    { id: 'heroes', icon: 'heroes', mod: () => G.FanHeroView },
+    { id: 'recruit', icon: 'recruit', mod: () => G.FanRecruitView },
+    { id: 'bag', icon: 'bag', mod: () => G.FanMisc.bag },
+  ];
+
+  V.mount = (body, w) => {
+    V.world = w;
+    V.top = h('div.fan-top');
+    V.panes = {};
+    const main = h('div.fan-main');
+    for (const t of TABS) { const p = h('div.fan-pane.fan-pane-' + t.id); V.panes[t.id] = p; main.append(p); }
+    V.nav = h('nav.fan-nav');
+    V.toastHost = h('div.fan-toasts');
+    V.root = h('div.fan', null, V.top, main, V.nav, V.toastHost);
+    body.append(V.root);
+    V.root.addEventListener('pointerdown', () => { V.hold = true; V.holdAt = performance.now(); });
+    addEventListener('pointerup', () => { V.hold = false; }); addEventListener('pointercancel', () => { V.hold = false; });
+    for (const t of TABS) t.mod().mount(V, V.panes[t.id]);
+    G.FanArt.onPartsReady(() => { V.sig = {}; V.partsTick = (V.partsTick || 0) + 1; V.render(V.world); });
+    V.render(w);
+  };
+
+  // 패널 다시 만들기: 서명이 바뀌었고 누르는 중이 아닐 때만. 스크롤은 지킨다
+  V.busy = () => {
+    const act = document.activeElement;
+    // 누름이 3초 넘게 안 풀리면(놓친 pointerup) 풀린 것으로 본다
+    return (V.hold && performance.now() - V.holdAt < 3000) || (act && V.root.contains(act) && (act.tagName === 'SELECT' || act.tagName === 'INPUT'));
+  };
+  // page: 다른 화면으로 넘어가면(목록 → 상세 등) 스크롤을 맨 위로
+  V.rebuild = (el, sig, build, page) => {
+    el.classList.add('fan-rb');
+    if (el._sig === sig || (V.busy() && el.childNodes.length)) return false;
+    el._sig = sig;
+    const sc = el._page === page ? el.scrollTop : 0;
+    el._page = page;
+    el.replaceChildren(...[].concat(build()).filter(x => x != null && x !== false));
+    el.scrollTop = sc;
+    return true;
+  };
+
+  V.goto = tab => { V.tab = tab; V.sig = {}; V.render(V.world); };
+
+  const renderTop = (w) => {
+    const fan = w.fan;
+    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan)]);
+    if (V.sig.top === sig) return;
+    V.sig.top = sig;
+    V.top.replaceChildren(
+      h('div.fan-power', { title: G.t('fan.ui.teamPower') }, h('b', null, '⚡'), V.fmt(G.Fan.teamPower(fan))),
+      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur', { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c]))))));
+  };
+
+  const dots = w => {
+    const fan = w.fan, d = {};
+    d.heroes = fan.team.some(id => id && (G.Fan.canLevel(fan, id) || (fan.unlocked.awaken && G.Fan.awakenNeed(fan, id) != null && fan.heroes[id].copies >= G.Fan.awakenNeed(fan, id))));
+    d.recruit = !!fan.unlocked.recruit && (fan.cur.flyer > 0 || fan.cur.badge >= G.Fan.RECRUIT.badgeNeed);
+    d.battle = G.Fan.supplyPending(fan, Date.now()).sec >= 3600 || !!fan.stats.stopped;
+    return d;
+  };
+
+  V.render = w => {
+    if (!V.root) return;
+    renderTop(w);
+    const d = dots(w);
+    const navSig = G.lang + V.tab + JSON.stringify(d) + !!w.fan.unlocked.recruit;
+    if (V.sig.nav !== navSig) {
+      V.sig.nav = navSig;
+      V.nav.replaceChildren(...TABS.map(t => h('button.fan-tab' + (t.id === V.tab ? '.on' : '') + (d[t.id] && t.id !== V.tab ? '.dot' : ''), { onclick: () => V.goto(t.id) },
+        V.icon(t.icon), h('span', null, G.t('fan.ui.tab.' + t.id)))));
+    }
+    for (const t of TABS) V.panes[t.id].hidden = t.id !== V.tab;
+    TABS.find(t => t.id === V.tab).mod().render(V, w);
+  };
+
+  V.refresh = () => { V.sig = {}; V.dirty(); };
+  // 상태를 바꾼 뒤: 패널 서명을 지우고 다시 그린 다음 저장
+  V.dirty = () => {
+    for (const id in V.panes) { V.panes[id]._sig = null; V.panes[id].querySelectorAll('.fan-rb').forEach(e => { e._sig = null; }); }
+    V.render(V.world); G.Desktop.save();
+  };
+
+  // 시계 사건: 해금 알림 · 클리어 보상 · 패배
+  V.onEvents = (events, w) => {
+    for (const e of events) {
+      if (e.type === 'fanUnlock') {
+        G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
+        if (V.root) V.toast(G.t('fan.ui.unlock.' + e.key), 'unlock');
+        G.Sfx && G.Sfx.play('unlock');
+      }
+      if (e.type === 'fanClear' || e.type === 'fanLose') G.FanBattleView && G.FanBattleView.onResult(V, e);
+    }
+  };
+
+  V.app = {
+    id: 'fantasy', titleKey: 'app.fantasy', icon: 'desk_fantasy', glyph: '⚔', rect: { x: 660, y: 16, w: 420, h: 720 },
+    mount: (body, w) => V.mount(body, w), render: w => V.render(w), relabel: w => { V.refresh(); },
+  };
+})();

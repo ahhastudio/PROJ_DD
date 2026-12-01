@@ -14,9 +14,15 @@ G.Clock = G.Clock || {};
   C.fanRunning = w => { const wins = w.wm && w.wm.wins; return !wins || !!(wins.fantasy && wins.fantasy.open); };
   // 판타지 트레이너 mods 자리: 트레이너가 생기면 여기서 돌려준다(지금은 없음)
   C.fanMods = (w, now) => G.Fan.NO_MODS;
+  // 화면용: 승리 · 패배 창을 잠깐 보여 주는 동안 판타지 전투를 멈춘다(C.mono 기준) · 전투 사건 훅
+  C.fanPauseUntil = 0;
+  C.mono = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());   // 단조 시계(벽시계가 튀어도 안전)
+  C.fanBattleHook = null;   // (bt, events) — 조각마다 그 전투에서 생긴 사건(피해 숫자 · 궁극기 연출용)
   C.step = (w, realMs, nowMs) => {
     const events = [];
-    const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w);
+    const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w) && !(C.fanPauseUntil > C.mono());
+    // 속도 ×1 · ×2는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
+    const fanMul = w.fan && w.fan.auto && w.fan.auto.speed === 2 ? 2 : 1;
     let left = Math.min(Math.max(0, realMs || 0), C.MAX_CATCHUP_MS), now = nowMs;
     while (left > 1e-9) {
       const ms = Math.min(C.SLICE_MS, left), sec = ms / 1000;
@@ -24,7 +30,12 @@ G.Clock = G.Clock || {};
       if (run) for (const e of G.Xiu.tick(w.xiu, sec * mods.mul('speed'), mods)) events.push(e);
       for (const e of G.TR.tick(w.tr, sec, now, !run)) G.Xiu.log(w.xiu, events, e.type, e.key, e.vars);
       w.tr.mp += w.xiu.mpEarned; w.xiu.mpEarned = 0;
-      if (fanRun) for (const e of G.Fan.tick(w.fan, sec, C.fanMods(w, now), now)) events.push(e);
+      if (fanRun && !(C.fanPauseUntil > C.mono())) {
+        const b0 = G.Fan.battle(w.fan);
+        for (const e of G.Fan.tick(w.fan, sec * fanMul, C.fanMods(w, now), now)) events.push(e);
+        const bt = b0 || G.Fan.battle(w.fan);
+        if (bt && C.fanBattleHook && bt.ev.length) C.fanBattleHook(bt, bt.ev);
+      }
       left -= ms; now += ms;
     }
     return events;
