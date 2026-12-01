@@ -68,6 +68,8 @@ G.Save = G.Save || {};
       if (it.set != null && !GR.SETS.some(x => x.id === it.set)) return false;
       uids.add(it.uid);
     }
+    const sf = f.stats.supplyFrac;
+    if (sf !== undefined && (!isObj(sf) || !Object.keys(sf).every(k => fin(sf[k]) && sf[k] >= 0))) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -78,6 +80,12 @@ G.Save = G.Save || {};
       const s = fin(got.seed) ? got.seed : seed;
       f = withDefaults(G.Fan.newState(s), got);
       if (!validFan(f)) f = null;
+    }
+    // 팀이 전부 비면 틱이 영영 멈추므로 채운다(최강 편성, 영웅이 없으면 시작 영웅)
+    if (f && !f.team.some(Boolean)) {
+      f.team = G.Fan.bestTeam(f);
+      if (!f.team.some(Boolean)) G.Fan.starter(f);
+      f.stats.stopped = false;
     }
     // 시험 운전: 복사본으로 한 조각 돌려 보고 터지면 이 칸만 새로 만든다(앞으로 생길 다른 터짐도 수선 저장을 버리지 않게)
     if (f) {

@@ -37,6 +37,9 @@ G.Fan = G.Fan || {};
     return bt;
   };
 
+  // 마지막 스테이지까지 깼고 멈춘 상태(= 엔딩). 패배로 멈춘 것과 구분한다
+  Fan.allCleared = fan => !Fan.nextStage(fan.stage) && FD.stageIndex(fan.best) >= FD.stageIndex(fan.stage);
+
   Fan.battle = fan => LIVE.get(fan) || null;
   // UI: 멈춘 진행을 다시 시작하거나 진형을 바꾼 뒤 전투를 새로 건다
   Fan.restart = fan => { fan.stats.stopped = false; LIVE.delete(fan); };
@@ -46,6 +49,7 @@ G.Fan = G.Fan || {};
     const events = [];
     if (now != null) Fan.rollDay(fan, now);
     if (fan.stats.stopped || !(sec > 0)) return events;
+    if (!fan.team.some(Boolean)) { fan.stats.stopped = true; return events; }   // 빈 팀은 돌릴 수 없다 — 멈춤
     const bt = LIVE.get(fan) || start(fan, mods);
     G.FB.step(bt, sec * mods.mul('battleSpeed'), mods);
     const r = G.FB.over(bt);

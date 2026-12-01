@@ -251,7 +251,7 @@ G.FanBattleView = G.FanBattleView || {};
       S.endEl.className = 'fan-end' + (showing ? ' ' + e.result : stopped ? ' lose stop' : '');
       if (showing) S.endEl.replaceChildren(...[h('div.big', null, G.t(e.result === 'win' ? 'fan.ui.win' : 'fan.ui.lose')),
         e.rewards ? h('div.rw', null, ...Object.keys(e.rewards).filter(k => e.rewards[k] > 0).map(k => h('span.fan-cost', null, V.icon(V.CUR_ICON[k]), '+' + V.fmt(e.rewards[k])))) : null].filter(Boolean));
-      else if (stopped) S.endEl.replaceChildren(h('div.big', null, G.t(G.Fan.nextStage(fan.stage) || FD.stageIndex(fan.best) < FD.stageIndex(fan.stage) ? 'fan.ui.lose' : 'fan.ui.allClear')),
+      else if (stopped) S.endEl.replaceChildren(h('div.big', null, G.t(G.Fan.allCleared(fan) ? 'fan.ui.allClear' : 'fan.ui.lose')),
         h('button.fan-btn.y', { onclick: () => { G.Fan.restart(fan); S.end = null; V.dirty(); } }, G.t('fan.ui.retryNow')));
     }
     // 보급함

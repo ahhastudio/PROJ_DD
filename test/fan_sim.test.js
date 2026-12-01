@@ -39,21 +39,21 @@ test('auto_advance: 강한 진형으로 120초 틱하면 스테이지가 오른�
 });
 
 test('auto_retry_on_restarts_same_stage', () => {
-  const f = Fan.newState(3);   // 영웅이 없으면 바로 진다
+  const f = Fan.starter(Fan.newState(3)); f.stage = FD.stageList()[FD.stageList().length - 1].id;   // 시작 영웅으로 마지막 스테이지는 바로 진다
   f.auto.retry = true;
   const ev = runTicks(f, 5);
   assert.ok(ev.filter(e => e.type === 'fanLose').length >= 2);
-  assert.equal(f.stage, '1-1');
+  assert.equal(f.stage, FD.stageList()[FD.stageList().length - 1].id);
   assert.ok(!f.stats.stopped);
 });
 
 test('auto_retry_off_stops: 재도전을 끄고 지면 멈춘다', () => {
-  const f = Fan.newState(3);
+  const f = Fan.starter(Fan.newState(3)); f.stage = FD.stageList()[FD.stageList().length - 1].id;
   f.auto.retry = false;
   const ev = runTicks(f, 5);
   assert.equal(ev.filter(e => e.type === 'fanLose').length, 1);
   assert.ok(f.stats.stopped);
-  assert.equal(f.stage, '1-1');
+  assert.equal(f.stage, FD.stageList()[FD.stageList().length - 1].id);
   assert.equal(runTicks(f, 5).length, 0);
   Fan.restart(f);
   assert.ok(!f.stats.stopped);

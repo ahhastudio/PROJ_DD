@@ -17,17 +17,20 @@ G.Fan = G.Fan || {};
     };
   };
 
+  // 소수점 이월: 키마다 floor로 버리던 나머지를 fan.stats.supplyFrac에 쌓아 다음 수령에 더한다(자주 받아도 손해가 없게)
+  const KEYS = ['gold', 'xp', 'dust', 'dia', 'gear'];
   const calc = (fan, sec, mods) => {
-    const r = Fan.supplyRate(fan), m = mods.mul('idle');
-    return {
-      sec,
-      gold: Math.floor(sec * r.gold * m * mods.mul('gold')),
-      xp: Math.floor(sec * r.xp * m * mods.mul('xp')),
-      dust: Math.floor(sec * r.dust * m),
-      dia: Math.floor(sec * r.dia * m),
-      gear: Math.floor(sec * r.gearChance * m),
-    };
+    const r = Fan.supplyRate(fan), m = mods.mul('idle'), fr = (fan.stats && fan.stats.supplyFrac) || {};
+    const raw = { gold: sec * r.gold * m * mods.mul('gold'), xp: sec * r.xp * m * mods.mul('xp'), dust: sec * r.dust * m, dia: sec * r.dia * m, gear: sec * r.gearChance * m };
+    const p = { sec }, rem = {};
+    for (const k of KEYS) {
+      const t = raw[k] + (Number.isFinite(fr[k]) && fr[k] > 0 ? fr[k] : 0), n = Math.floor(t + 1e-9);
+      p[k] = n; rem[k] = Math.max(0, t - n);
+    }
+    Object.defineProperty(p, 'rem', { value: rem, enumerable: false });   // 받을 때만 저장
+    return p;
   };
+  const keepFrac = (fan, p) => { fan.stats.supplyFrac = Object.assign({}, p.rem); };
 
   Fan.supplyPending = (fan, now, mods = Fan.NO_MODS) => {
     let sec = fan.supplyAt > 0 ? Math.floor((now - fan.supplyAt) / 1000) : 0;
@@ -47,6 +50,7 @@ G.Fan = G.Fan || {};
   Fan.claimSupply = (fan, now, mods = Fan.NO_MODS) => {
     const p = Fan.supplyPending(fan, now, mods);
     pay(fan, p);
+    keepFrac(fan, p);
     fan.supplyAt = now;
     return p;
   };
@@ -62,8 +66,9 @@ G.Fan = G.Fan || {};
     fan.cur.dia -= cost;
     fan.daily.rush = (fan.daily.rush || 0) + 1;
     const p = calc(fan, Fan.RUSH.hours * 3600, mods);
-    p.dia = 0;   // 긴급 보급은 다이아를 주지 않는다(다이아로 사서 다이아가 나오면 끝없이 돌린다)
+    p.dia = 0; p.rem.dia = (fan.stats.supplyFrac && fan.stats.supplyFrac.dia) || 0;   // 긴급 보급은 다이아를 주지 않는다(다이아로 사서 다이아가 나오면 끝없이 돌린다)
     pay(fan, p);
+    keepFrac(fan, p);
     return { ok: true, cost, gain: p };
   };
 })();
