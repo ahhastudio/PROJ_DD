@@ -1,0 +1,410 @@
+'use strict';
+// 판타지 실시간 결정론 전투 — 0.1초 틱. DOM 없음.
+// 난수는 모두 G.rng(seed)에서 나온다(Date · Math.random 금지). 수동 궁극기는 틱 번호와 함께 기록돼 재현된다.
+// 효과 부품 처리 함수(FX[fx])는 battle_fx.js에 있다.
+// 트레이너 mods: flag('godMode') · mul('enemyHp')(만들 때와 매 틱) · flag('ultInstant'). battleSpeed는 바깥(Task 8)이 dt에 곱한다.
+G.FB = G.FB || {};
+(() => {
+  const FD = G.FD, FB = G.FB;
+  const NO = { mul: () => 1, flag: () => false };
+
+  // 전투 상수(봇으로 조정)
+  const K = {
+    TICK: 0.1,          // 틱 길이(초)
+    LIMIT: 900,         // 90초 = 900틱. 넘으면 패배
+    E_MAX: 1000,        // 궁극기 에너지
+    E_ATK: 150,         // 공격(일반 · 액티브) 한 번에 +
+    E_HURT: 600,        // 맞으면 + (받은 피해 / 최대 체력) × 이 값
+    E_HURT_CAP: 200,    // 한 번 맞을 때 상한
+    ATK_GAP: 1.0,       // 속도 100일 때 공격 간격(초)
+    CRIT_MUL: 1.5,      // 치명 배율
+    DEF_K: 1,           // 피해 = 공격 × v × 공격 / (공격 + 방어 × DEF_K)
+    SKILL_LV: 0.10,     // 스킬 레벨 1 위로 레벨마다 크기 값(v) +10%
+    CHAIN_DECAY: 0.8,   // 튕길 때마다 ×0.8
+    DEF_DUR: 3,         // dur 없는 상태 효과의 기본 지속(초)
+    POISON_HEAL: 0.3,   // 독에 걸리면 회복 -30%
+    ACTIVE_FIRST: 0.5,  // 액티브 첫 쿨타임 = cd × 0.5
+    LOW: 0.5,           // 'low' 발동 체력 비율
+    DEPTH: 4,           // 지속 효과가 지속 효과를 부르는 깊이 상한
+  };
+  FB.K = K;
+
+  // 스킬 레벨이 키우는 '크기' 부품(피해 · 회복 · 보호막 · 지속 피해). 비율형(강화 · 약화 · 확률)은 그대로 둔다.
+  FB.SCALE_FX = new Set(['dmg', 'pierce', 'true_dmg', 'multi_hit', 'splash', 'chain', 'execute', 'burn', 'poison', 'bleed',
+    'heal', 'regen', 'shield', 'knockback', 'charge', 'decoy']);
+  // 해로운 상태(정화 대상) · 이로운 상태(해제 대상)
+  FB.DEBUFF = new Set(['burn', 'poison', 'bleed', 'stun', 'freeze', 'silence', 'blind', 'mark', 'heal_block', 'atk_down', 'def_down', 'spd_down', 'pull']);
+  FB.BUFF = new Set(['shield', 'taunt', 'reflect', 'guard', 'dodge', 'undying', 'regen', 'lifesteal', 'atk_up', 'def_up', 'spd_up', 'crit_up']);
+  const DOT = new Set(['burn', 'poison', 'bleed']);
+
+  // 일반 공격 대상(역할별 표). 민첩 전사는 암살형이라 뒷줄을 노린다.
+  FB.ROLE_TARGET = { tank: 'front', warrior: 'front', ranger: 'weak', mage: 'rand', support: 'front' };
+  FB.TYPE_TARGET = { 'warrior.agi': 'back' };
+  const attackTarget = u => FB.TYPE_TARGET[u.role + '.' + u.type] || FB.ROLE_TARGET[u.role] || 'front';
+
+  // 장 보스 고유 패턴 → 지속 효과(데이터). 체력 50% 아래에서 한 번.
+  FB.PATTERN = {
+    enrage: 'atk_up@self*0.5/99 spd_up@self*0.3/99',
+    shield: 'shield@self*8/10',
+    invuln: 'guard@self*1/3 cleanse@self',
+    summon: 'heal@allies*3 atk_up@allies*0.2/10',   // 부하를 불러 모은다
+  };
+
+  // ── 작은 도우미 ──
+  const emit = (bt, e) => { e.k = bt.tick; bt.ev.push(e); return e; };
+  const sum = (u, fx) => { let s = 0; for (const x of u.st) if (x.fx === fx) s += x.v; return s; };
+  const has = (u, fx) => u.st.some(x => x.fx === fx);
+  const eff = (u, k) => {
+    const b = u.base;
+    if (k === 'atk') return b.atk * Math.max(0.1, 1 + sum(u, 'atk_up') - sum(u, 'atk_down'));
+    if (k === 'def') return b.def * Math.max(0, 1 + sum(u, 'def_up') - sum(u, 'def_down'));
+    if (k === 'spd') return b.spd * Math.max(0.2, 1 + sum(u, 'spd_up') - sum(u, 'spd_down'));
+    if (k === 'crit') return b.crit + sum(u, 'crit_up');
+    return b[k];
+  };
+  const disabled = u => has(u, 'stun') || has(u, 'freeze');
+  const isFront = u => FD.FRONT.includes(u.pos) || has(u, 'pull');
+  const enemiesOf = (bt, u) => (u.side === 'a' ? bt.foes : bt.allies).filter(x => x.alive);
+  const friendsOf = (bt, u) => (u.side === 'a' ? bt.allies : bt.foes).filter(x => x.alive);
+  const ratio = u => u.hp / u.maxHp;
+  const minBy = (arr, f) => arr.reduce((m, x) => (m == null || f(x) < f(m) ? x : m), null);
+  const maxBy = (arr, f) => arr.reduce((m, x) => (m == null || f(x) > f(m) ? x : m), null);
+  Object.assign(FB, { _emit: emit, _sum: sum, _has: has, _eff: eff, _isFront: isFront, _enemiesOf: enemiesOf });
+
+  // 대상 고르기 → 배열. 도발한 적이 있으면 한 명을 노리는 고르기는 그쪽으로 간다.
+  const SINGLE = new Set(['front', 'back', 'rand', 'weak', 'strong']);
+  FB.pick = (bt, u, tgt) => {
+    const E = enemiesOf(bt, u), A = friendsOf(bt, u);
+    if (SINGLE.has(tgt)) {
+      if (!E.length) return [];
+      const taunt = E.find(x => has(x, 'taunt'));
+      if (taunt) return [taunt];
+    }
+    const rowF = E.filter(isFront), rowB = E.filter(x => !isFront(x));
+    const byPos = arr => arr.slice().sort((a, b) => a.pos - b.pos);
+    switch (tgt) {
+      case 'front': return [byPos(rowF.length ? rowF : E)[0]];
+      case 'back': return [bt.rng.pick(rowB.length ? rowB : E)];
+      case 'rand': return [bt.rng.pick(E)];
+      case 'weak': return [minBy(E, ratio)];
+      case 'strong': return [maxBy(E, x => eff(x, 'atk'))];
+      case 'foes': return E;
+      case 'row_f': return rowF.length ? rowF : E;
+      case 'row_b': return rowB.length ? rowB : E;
+      case 'self': return u.alive ? [u] : [];
+      case 'allies': return A;
+      case 'ally_weak': return A.length ? [minBy(A, ratio)] : [];
+      case 'ally_strong': return A.length ? [maxBy(A, x => eff(x, 'atk'))] : [];
+      case 'ally_front': { const f = A.filter(isFront); return f.length ? f : A; }
+      case 'ally_back': { const b = A.filter(x => !isFront(x)); return b.length ? b : A; }
+    }
+    return [];
+  };
+
+  // 상태 효과 붙이기. 같은 출처 · 같은 효과의 짧은 상태는 쌓지 않고 새로 고친다(99초짜리는 쌓인다).
+  FB.addSt = (bt, src, u, fx, v, dur) => {
+    if (!u.alive) return;
+    const left = dur == null ? K.DEF_DUR : dur;
+    if (left < 99) {
+      const old = u.st.find(x => x.fx === fx && x.src === src && x.left < 99);
+      if (old) { old.left = Math.max(old.left, left); old.v = Math.max(old.v, v || 0); return; }
+    }
+    u.st.push({ fx, v: v || 0, left, src, acc: 0 });
+  };
+
+  // 회복
+  FB.heal = (bt, src, u, amt) => {
+    if (!u.alive || has(u, 'heal_block')) return 0;
+    if (has(u, 'poison')) amt *= 1 - K.POISON_HEAL;
+    const v = Math.min(Math.round(amt), u.maxHp - u.hp);
+    if (v <= 0) return 0;
+    u.hp += v;
+    src.rec.heal += v;
+    emit(bt, { t: 'heal', src: src.key, dst: u.key, v });
+    return v;
+  };
+
+  const gainEnergy = (u, v) => { if (u.alive && !has(u, 'freeze')) u.energy = Math.min(K.E_MAX, u.energy + v); };
+
+  // 정해진 양의 피해를 넣는다(미끼 · 보호막 → 체력). o = {crit, fx, single, dot, noReflect}
+  FB.applyDmg = (bt, src, dst, d, o = {}) => {
+    if (!dst.alive || d <= 0) return 0;
+    let abs = 0;
+    const decoy = bt.decoy[dst.side];
+    if (o.single && decoy && decoy.hp > 0) { const a = Math.min(decoy.hp, d); decoy.hp -= a; abs += a; d -= a; }
+    for (const s of dst.st) {
+      if (d <= 0) break;
+      if (s.fx === 'shield' && s.v > 0) { const a = Math.min(s.v, d); s.v -= a; abs += a; d -= a; }
+    }
+    dst.st = dst.st.filter(s => !(s.fx === 'shield' && s.v <= 0));
+    const floor = (dst.side === 'a' && bt.mods.flag('godMode')) || has(dst, 'undying') ? 1 : 0;
+    const dealt = Math.max(0, Math.min(d, dst.hp - floor));
+    dst.hp -= dealt;
+    src.rec.dmg += dealt; dst.rec.taken += dealt;
+    const e = { t: 'hit', src: src.key, dst: dst.key, dmg: dealt, crit: !!o.crit };
+    if (abs) e.abs = abs;
+    if (o.fx) e.fx = o.fx;
+    emit(bt, e);
+    gainEnergy(dst, Math.min(K.E_HURT_CAP, Math.round(K.E_HURT * (dealt + abs) / dst.maxHp)));
+    if (!o.dot && src.alive && dealt > 0) { const ls = sum(src, 'lifesteal'); if (ls > 0) FB.heal(bt, src, src, dealt * ls); }
+    if (!o.noReflect && !o.dot && src.alive && src !== dst) {
+      const r = sum(dst, 'reflect');
+      if (r > 0) FB.applyDmg(bt, dst, src, Math.round((dealt + abs) * r), { noReflect: true, fx: 'reflect' });
+    }
+    if (dst.hp <= 0) die(bt, dst, src);
+    else {
+      if (!dst.lowDone && ratio(dst) <= K.LOW) { dst.lowDone = true; trigger(bt, dst, 'low'); }
+      if (dealt + abs > 0) trigger(bt, dst, 'hurt');
+    }
+    return dealt;
+  };
+
+  // 공식대로 친다: 명중 → 공격/방어 → 치명 → 상성 → 표식 · 경감. o = {pierce(0~1), crit(true=반드시), single, fx}
+  FB.strike = (bt, src, dst, v, o = {}) => {
+    if (!dst.alive || !src) return 0;
+    const adv = FD.advantage(src.faction, dst.faction);
+    const miss = sum(src, 'blind') + sum(dst, 'dodge') - (adv ? FD.ADV.hit : 0);
+    if (miss > 0 && bt.rng.next() < miss) { emit(bt, { t: 'miss', src: src.key, dst: dst.key }); return 0; }
+    const atk = eff(src, 'atk'), def = eff(dst, 'def') * (1 - (o.pierce || 0)) * K.DEF_K;
+    let d = atk + def > 0 ? atk * v * atk / (atk + def) : 0;
+    const crit = o.crit === true || bt.rng.next() < eff(src, 'crit');
+    if (crit) d *= K.CRIT_MUL;
+    if (adv) d *= 1 + FD.ADV.dmg;
+    d *= 1 + sum(dst, 'mark');
+    d *= Math.max(0, 1 - sum(dst, 'guard'));
+    d = Math.round(d);
+    if (d <= 0) return 0;
+    return FB.applyDmg(bt, src, dst, d, { crit, single: o.single, fx: o.fx });
+  };
+
+  const die = (bt, u, killer) => {
+    u.alive = false; u.hp = 0; u.st = []; u.energy = 0;
+    emit(bt, { t: 'die', who: u.key });
+    if (killer && killer !== u && killer.alive) trigger(bt, killer, 'kill');
+  };
+
+  // 스킬 실행: 부품마다 FX 처리 함수. 같은 고르기(tgt)는 한 번 시전 안에서 같은 대상을 쓴다.
+  // p는 발동 확률(execute만 체력 비율 기준이라 FX가 직접 본다).
+  const cast = (bt, u, sk) => {
+    if (bt.depth >= K.DEPTH) return;
+    bt.depth++;
+    const lvMul = 1 + K.SKILL_LV * ((sk.lv || 1) - 1), memo = {};
+    for (const part of sk.parts) {
+      if (!u.alive && part.tgt === 'self') continue;
+      if (part.p != null && part.fx !== 'execute' && bt.rng.next() >= part.p) continue;
+      const tg = memo[part.tgt] || (memo[part.tgt] = FB.pick(bt, u, part.tgt).filter(Boolean));
+      const live = tg.filter(x => x.alive);
+      if (!live.length) continue;
+      const p = Object.assign({}, part);
+      if (p.v != null && FB.SCALE_FX.has(p.fx)) p.v *= lvMul;
+      FB.FX[p.fx](bt, u, live, p);
+    }
+    bt.depth--;
+  };
+  FB.cast = cast;
+
+  const trigger = (bt, u, on) => {
+    for (const sk of u.passives) {
+      if (sk.on !== on || !u.alive) continue;
+      if (on !== 'attack' && on !== 'hurt') emit(bt, { t: 'skill', src: u.key, key: sk.key, kind: 'passive' });
+      cast(bt, u, sk);
+    }
+  };
+
+  const canUlt = u => u.alive && !!u.ult && u.energy >= K.E_MAX && !disabled(u) && !has(u, 'silence');
+  const ult = (bt, u) => {
+    u.energy = 0;
+    emit(bt, { t: 'ult', src: u.key, key: u.ult.key });
+    cast(bt, u, u.ult);
+  };
+
+  // 일반 공격: 역할별 대상 v1(충전이면 v배 + 반드시 치명) → 'attack' 지속 효과
+  const attack = (bt, u) => {
+    const tg = FB.pick(bt, u, attackTarget(u))[0];
+    if (!tg) return;
+    let v = 1, crit;
+    if (u.charge) { v = u.charge; crit = true; u.charge = 0; }
+    FB.strike(bt, u, tg, v, { crit, single: true });
+    trigger(bt, u, 'attack');
+  };
+
+  // ── 유닛 만들기 ──
+  const mkUnit = (spec, side, i, bonus, hpMul) => {
+    const s = spec.stats || {};
+    const hp = Math.round((s.hp || 1) * (1 + bonus.hp));
+    const skills = (spec.skills || []).filter(sk => sk && sk.lv !== 0);
+    const u = {
+      key: side + i, side, i, ref: spec.ref, faction: spec.faction, role: spec.role, type: spec.type,
+      pos: spec.pos == null ? i : spec.pos, tier: spec.tier, pattern: spec.pattern,
+      base: { hp, atk: Math.round((s.atk || 0) * (1 + bonus.atk)), def: s.def || 0, spd: s.spd || 100, crit: s.crit || 0 },
+      maxHp0: hp, maxHp: side === 'f' ? hp * hpMul : hp, hp: 0,
+      energy: 0, alive: true, st: [], charge: 0, lowDone: false, undyingUsed: false,
+      skills,
+      ult: skills.find(sk => sk.kind === 'ult') || null,
+      active: skills.find(sk => sk.kind === 'active') || null,
+      passives: skills.filter(sk => sk.kind === 'passive'),
+      rec: { dmg: 0, heal: 0, taken: 0 },
+    };
+    u.hp = u.maxHp;
+    if (u.pattern && FB.PATTERN[u.pattern]) {
+      u.passives.push({ kind: 'passive', on: 'low', key: 'fan.pat.' + u.pattern, parts: FD.parseKit(FB.PATTERN[u.pattern])[0].parts });
+    }
+    return u;
+  };
+
+  const enemyMul = mods => { const m = mods.mul('enemyHp'); return m > 0 ? m : 0.01; };
+
+  FB.create = (allies, foes, seed, opts = {}) => {
+    const mods = opts.mods || NO;
+    const m = enemyMul(mods);
+    const facs = list => list.map(x => x.faction);
+    const aB = FD.teamBonus(facs(allies)), fB = opts.foeBonus ? FD.teamBonus(facs(foes)) : { atk: 0, hp: 0 };
+    const bt = {
+      tick: 0, acc: 0, seed, rng: G.rng(seed), opts: { autoUlt: !!opts.autoUlt },
+      allies: allies.map((s, i) => mkUnit(s, 'a', i, aB, 1)),
+      foes: foes.map((s, i) => mkUnit(s, 'f', i, fB, m)),
+      enemyMul: m, mods, inputs: [], queue: [], decoy: { a: null, f: null },
+      result: null, ev: [], depth: 0,
+    };
+    bt.units = bt.allies.concat(bt.foes);
+    for (const u of bt.units) {
+      u.atkCd = K.ATK_GAP * (0.3 + 0.5 * bt.rng.next());
+      u.acd = u.active ? u.active.cd * K.ACTIVE_FIRST : 0;
+    }
+    return bt;
+  };
+
+  // 적 최대 체력 배율을 다시 읽는다. 잃은 체력(최대 − 현재)은 그대로 두고 최대치만 바꾼다.
+  const rescale = bt => {
+    const m = enemyMul(bt.mods);
+    if (m === bt.enemyMul) return;
+    bt.enemyMul = m;
+    for (const u of bt.foes) {
+      if (!u.alive) continue;
+      const lost = u.maxHp - u.hp;
+      u.maxHp = u.maxHp0 * m;
+      u.hp = u.maxHp - lost;
+      if (u.hp <= 0) die(bt, u, null);
+    }
+  };
+
+  const allDead = list => list.every(u => !u.alive);
+  const checkEnd = bt => {
+    if (bt.result) return true;
+    const r = allDead(bt.allies) ? 'lose' : allDead(bt.foes) ? 'win' : bt.tick >= K.LIMIT ? 'lose' : null;
+    if (r) { bt.result = r; emit(bt, { t: 'end', result: r }); }
+    return !!r;
+  };
+
+  // 상태 시간 흐름 · 지속 피해/회복(1초마다)
+  const tickStatus = (bt, u) => {
+    for (const s of u.st.slice()) {
+      if (!u.alive) return;
+      s.left -= K.TICK;
+      if (DOT.has(s.fx) || s.fx === 'regen') {
+        s.acc += K.TICK;
+        if (s.acc >= 1 - 1e-9) {
+          s.acc -= 1;
+          if (s.fx === 'regen') FB.heal(bt, s.src, u, s.v);
+          else FB.applyDmg(bt, s.src, u, Math.round(s.v), { fx: s.fx, dot: true, noReflect: true });
+        }
+      }
+    }
+    if (u.alive) u.st = u.st.filter(s => s.left > 1e-9);
+  };
+
+  const act = (bt, u) => {
+    if (!u.alive || disabled(u)) return;
+    if ((u.side === 'f' || bt.opts.autoUlt) && canUlt(u)) ult(bt, u);
+    if (!u.alive || disabled(u)) return;
+    if (u.active) u.acd -= K.TICK;
+    u.atkCd -= K.TICK * eff(u, 'spd') / 100;
+    if (u.atkCd > 1e-9) return;
+    u.atkCd += K.ATK_GAP;
+    if (u.active && u.acd <= 1e-9 && !has(u, 'silence')) {
+      u.acd = u.active.cd;
+      emit(bt, { t: 'skill', src: u.key, key: u.active.key, kind: 'active' });
+      cast(bt, u, u.active);
+    } else attack(bt, u);
+    gainEnergy(u, K.E_ATK);
+  };
+
+  const tick = bt => {
+    bt.tick++;
+    rescale(bt);
+    if (bt.mods.flag('ultInstant')) for (const u of bt.allies) if (u.alive) u.energy = K.E_MAX;
+    if (bt.tick === 1) for (const u of bt.units) trigger(bt, u, 'start');
+    for (const i of bt.queue) { const u = bt.allies[i]; if (canUlt(u)) ult(bt, u); }
+    bt.queue = [];
+    if (checkEnd(bt)) return;
+    for (const side of ['a', 'f']) {
+      const d = bt.decoy[side];
+      if (d) { d.left -= K.TICK; if (d.left <= 1e-9 || d.hp <= 0) bt.decoy[side] = null; }
+    }
+    for (const u of bt.units) tickStatus(bt, u);
+    if (checkEnd(bt)) return;
+    for (const u of bt.units) { act(bt, u); if (checkEnd(bt)) return; }
+    checkEnd(bt);
+  };
+
+  // dt초만큼 0.1초 틱을 돌린다 → 이번에 생긴 사건
+  FB.step = (bt, dt, mods) => {
+    bt.mods = mods || NO;
+    bt.ev = [];
+    if (bt.result) return bt.ev;
+    bt.acc += dt * 10;
+    while (bt.acc >= 1 - 1e-6 && !bt.result) { bt.acc -= 1; tick(bt); }
+    return bt.ev;
+  };
+
+  // 수동 궁극기: 에너지가 가득일 때만. 다음 틱 처음에 나가고, 틱 번호와 함께 기록된다.
+  FB.useUlt = (bt, i) => {
+    const u = bt.allies[i];
+    if (!u || bt.result || !canUlt(u) || bt.queue.includes(i)) return false;
+    bt.queue.push(i);
+    bt.inputs.push({ tick: bt.tick, a: i });
+    return true;
+  };
+
+  FB.over = bt => bt.result;
+
+  FB.stats = bt => {
+    const row = u => ({ key: u.key, ref: u.ref, dmg: u.rec.dmg, heal: u.rec.heal, taken: u.rec.taken });
+    return { allies: bt.allies.map(row), foes: bt.foes.map(row) };
+  };
+
+  // 기록 재생: inputs = [{tick, a}], mods는 객체 또는 tick → mods 함수
+  FB.replay = (allies, foes, seed, opts, inputs, mods) => {
+    const at = t => (typeof mods === 'function' ? mods(t) : mods) || NO;
+    const bt = FB.create(allies, foes, seed, Object.assign({}, opts, { mods: at(0) }));
+    const ev = [];
+    while (!bt.result && bt.tick <= K.LIMIT) {
+      for (const inp of inputs) if (inp.tick === bt.tick) FB.useUlt(bt, inp.a);
+      ev.push(...FB.step(bt, K.TICK, at(bt.tick)));
+    }
+    return ev;
+  };
+
+  // 우리 진형 대 스테이지 적. 잠긴 스킬(레벨 0)은 빠진다.
+  FB.fromStage = (fan, stageId, seed, opts = {}) => {
+    const allies = [];
+    fan.team.forEach((id, pos) => {
+      const h = id && FD.HERO[id];
+      if (!h || !fan.heroes[id]) return;
+      allies.push({
+        ref: id, faction: h.faction, role: h.role, type: h.type, pos,
+        stats: G.Fan.stats(fan, id),
+        skills: h.skills.map((sk, n) => Object.assign({}, sk, { lv: G.Fan.skillLevel(fan, id, n) })),
+      });
+    });
+    const foes = (FD.stageEnemies(stageId) || []).map(e => {
+      const m = FD.MONSTERS[e.mon] || FD.BOSSES[e.mon];
+      return {
+        ref: e.mon, faction: e.faction, role: m.role, type: m.type, pos: e.pos, tier: e.tier, pattern: m.pattern,
+        stats: FD.monsterStats(e.mon, e.lv, e.tier),
+        skills: m.skills.map(sk => Object.assign({}, sk, { lv: 1 })),
+      };
+    });
+    return FB.create(allies, foes, seed, opts);
+  };
+})();
