@@ -79,3 +79,15 @@
 .xiu-log .lg-break_fail, .xiu-log .lg-trib_fail, .xiu-log .lg-injury, .xiu-log .lg-detected { color: var(--vermilion); }
 .xiu-log .lg-event { color: #2f5f6a; }
 .xiu-log .lg-unlock { color: var(--jade); font-weight: 700; }
+
+@media (max-width: 760px) {
+  .xiu-stage { flex-basis: 34%; min-height: 150px; }
+  .hud-l .realm { font-size: 22px; }
+  .xiu-tabs { overflow-x: auto; padding: 4px 6px 0; }
+  .xiu-tabs button { padding: 6px 12px; flex: none; }
+  .xiu-tabbody { padding: 8px; }
+  .row { flex-wrap: wrap; }
+  .row button { padding: 6px 12px; }
+  .alloc-row input { height: 28px; }
+  .xiu-log { flex-basis: 15%; }
+}

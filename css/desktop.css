@@ -54,4 +54,17 @@
 .toast.bad { border-left: 3px solid #e2574a; }
 .toast.out { opacity: 0; transform: translateX(20px); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(10px); } }
-@media (max-width: 700px) { .desk-icon { width: 64px; } .desk-icon .ico { width: 38px; height: 38px; } .task span { display: none; } }
+/* 휴대폰: 창 하나가 화면을 채운다 (wm.js가 맨 위 창만 보이게 함) */
+@media (max-width: 760px) {
+  .win { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0; border: 0; min-width: 0; }
+  .win-title { cursor: default; }
+  .win-btns .wb-max { display: none; }
+  .desk-icon { width: 72px; } .desk-icon .ico { width: 42px; height: 42px; }
+  .taskbar { height: 52px; padding: 0 6px; }
+  .desk-wins { bottom: 52px; }
+  .task { flex: 1; max-width: none; justify-content: center; height: 42px; }
+  .tray .clock { display: none; }
+  .tray { gap: 6px; font-size: 12px; }
+  .toasts { left: 10px; right: 10px; bottom: 62px; align-items: stretch; }
+  .toast { max-width: none; }
+}

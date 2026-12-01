@@ -37,4 +37,12 @@ select.tr-val { text-align: left; color: #ffb3a6; }
 .tr-mp { font-family: var(--mono); color: #9fe0c4; }
 .tr-warn { color: #e0b25a; font-size: 11px; }
 .tr-lock { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 20px; text-align: center; background: rgba(20,20,22,.82); color: #ff8f80; font-size: 15px; font-weight: 700; backdrop-filter: grayscale(1); }
-@media (max-width: 520px) { .tr-row { grid-template-columns: 18px 1fr 54px 60px; } .tr-row kbd, .tr-row .tr-owned { display: none; } }
+.tr-row input[type=checkbox] { cursor: pointer; }
+@media (max-width: 760px) {
+  .tr-row { grid-template-columns: 26px minmax(0, 1fr) 62px 74px; row-gap: 4px; padding: 8px; }
+  .tr-row kbd, .tr-row .tr-owned, .tr-row .tr-val-ph, .tr-row > span:empty { display: none; }
+  .tr-row .tr-buy, .tr-row .tr-locked { grid-column: 2 / -1; justify-self: start; padding: 5px 10px; }
+  .tr-row input[type=checkbox] { width: 22px; height: 22px; }
+  .tr-val { width: 60px; padding: 5px 4px; }
+  .tr-raise { padding: 5px 6px; }
+}

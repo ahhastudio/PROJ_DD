@@ -28,6 +28,8 @@ G.WM = G.WM || {};
   };
 
   // ── DOM ── (브라우저에서만)
+  // 좁은 화면(휴대폰): 창 하나가 화면을 꽉 채우고, 작업 표시줄로 전환한다
+  W.isMobile = () => typeof matchMedia !== 'undefined' && matchMedia('(max-width: 760px)').matches;
   // app: { id, titleKey | title(), icon, rect, mount(bodyEl, world), render(world), onClose? }
   W.apps = {};
   W.els = {};
@@ -35,6 +37,7 @@ G.WM = G.WM || {};
 
   W.mountDOM = (root, world, onChange) => {
     W.root = root; W.world = world; W.onChange = onChange || (() => {});
+    if (typeof matchMedia !== 'undefined') matchMedia('(max-width: 760px)').addEventListener('change', () => W.sync());
     for (const id in world.wm.wins) if (world.wm.wins[id].open && W.apps[id]) W.ensureEl(id);
     W.sync();
   };
@@ -55,7 +58,7 @@ G.WM = G.WM || {};
     el.querySelector('.wb-x').onclick = e => { e.stopPropagation(); W.close(st, id); if (app.onClose) app.onClose(W.world); W.sync(); W.onChange(); };
     // 제목줄 끌기
     head.addEventListener('pointerdown', e => {
-      if (e.target.closest('button')) return;
+      if (e.target.closest('button') || W.isMobile()) return;
       const w = st.wins[id], sx = e.clientX - w.x, sy = e.clientY - w.y;
       head.setPointerCapture(e.pointerId);
       const mv = ev => { W.move(st, id, ev.clientX - sx, ev.clientY - sy, W.root.clientWidth, W.root.clientHeight); W.place(id); };
@@ -70,7 +73,7 @@ G.WM = G.WM || {};
     const el = W.els[id], w = W.world.wm.wins[id];
     if (!el || !w) return;
     el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; el.style.zIndex = 10 + w.z;
-    el.hidden = !w.open || w.min;
+    el.hidden = !w.open || w.min || (W.isMobile() && W.top(W.world.wm) !== id);
     el.classList.toggle('active', W.top(W.world.wm) === id);
   };
 

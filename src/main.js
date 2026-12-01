@@ -18,7 +18,8 @@
   const save = () => G.Save.save(localStorage, world);
   G.WM.register(G.XiuView.app);
   G.WM.register(G.TRView.app);
-  if (first) { G.WM.open(world.wm, 'xiuxian', G.XiuView.app.rect); G.WM.open(world.wm, 'trainer', G.TRView.app.rect); }
+  // 처음엔 수선 창이 맨 위 (휴대폰에선 맨 위 창만 보인다)
+  if (first) { G.WM.open(world.wm, 'trainer', G.TRView.app.rect); G.WM.open(world.wm, 'xiuxian', G.XiuView.app.rect); }
   G.Desktop.mount(document.getElementById('desktop'), world, save);
   G.Xiu.checkUnlocks(world.xiu, []);
 
