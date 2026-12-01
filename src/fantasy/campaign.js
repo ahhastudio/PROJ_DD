@@ -1,0 +1,60 @@
+'use strict';
+// 판타지 캠페인 진행 · 첫 클리어 보상 · 해금 · 하루 초기화. DOM 없음.
+G.Fan = G.Fan || {};
+(() => {
+  const FD = G.FD, Fan = G.Fan;
+
+  // 해금: 1단계에서 쓰는 것만 연결. 나머지(4-22 표)는 이름만 둔다(2 · 3단계에서 연결).
+  Fan.UNLOCK = { recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1' };
+  Fan.UNLOCK_LATER = ['tower', 'expedition-board', 'guild-hall', 'arena', 'trial-gate', 'relic-forge', 'rift', 'banner-shop', 'party-bonus', 'seasonal-quest'];
+
+  // 첫 클리어 보상 — 시작값(봇으로 조정). 스테이지 번호에 비례하고 보스는 크게.
+  Fan.CLEAR_REWARD = { gold: 60, goldPer: 12, xp: 30, xpPer: 6, dia: 5, bossGold: 5, bossXp: 5, bossDia: 40 };
+  Fan.clearReward = id => {
+    const i = FD.stageIndex(id), s = FD.stageList()[i], R = Fan.CLEAR_REWARD;
+    const m = s.boss ? R.bossGold : 1, x = s.boss ? R.bossXp : 1;
+    return {
+      gold: (R.gold + R.goldPer * i) * m,
+      xp: (R.xp + R.xpPer * i) * x,
+      dia: s.boss ? R.bossDia : (s.elite ? R.dia : 0),
+    };
+  };
+
+  Fan.nextStage = id => {
+    const L = FD.stageList(), i = FD.stageIndex(id);
+    return i < 0 || i + 1 >= L.length ? null : L[i + 1].id;
+  };
+
+  // 처음 깰 때만 보상 · 해금. 이미 깬 곳이면 rewards는 null
+  Fan.clearStage = (fan, id) => {
+    const i = FD.stageIndex(id);
+    if (i < 0 || i <= FD.stageIndex(fan.best)) return { rewards: null, unlocks: [] };
+    const rewards = Fan.clearReward(id);
+    for (const k in rewards) fan.cur[k] += rewards[k];
+    fan.best = id;
+    const unlocks = [];
+    for (const k in Fan.UNLOCK) {
+      if (!fan.unlocked[k] && FD.stageIndex(Fan.UNLOCK[k]) <= i) { fan.unlocked[k] = true; unlocks.push(k); }
+    }
+    return { rewards, unlocks };
+  };
+
+  // 트레이너 gate용: 가장 멀리 깬 장(없으면 0)
+  Fan.chapterOf = fan => {
+    const i = FD.stageIndex(fan.best);
+    return i < 0 ? 0 : FD.stageList()[i].ch;
+  };
+
+  // 현지 날짜 YYYY-MM-DD
+  Fan.dayKey = now => {
+    const d = new Date(now), p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  };
+  // 날짜가 바뀌었으면 하루 기록을 비운다. 바뀌었으면 true
+  Fan.rollDay = (fan, now) => {
+    const k = Fan.dayKey(now);
+    if (fan.day === k) return false;
+    fan.day = k; fan.daily = {};
+    return true;
+  };
+})();
