@@ -4,8 +4,9 @@
 // 그래서 늘 두 길이 있다:
 //   1) 부품이 있으면: rig.json의 뼈대 + anims.json의 곡선 + 부품 그림을 HERO_LOOKS 조합대로 끼워 그린다.
 //   2) 없으면(또는 아직 읽는 중이면): 코드로 그린 둥근 인형 — 역할 실루엣(갑옷 모양 · 무기) + 진영 색.
-// 읽기: rig.json · anims.json은 fetch로 읽는다. file://에서는 fetch가 막히므로 그때는 조용히 2)로 남는다
-// (그림 파일 자체는 file://에서도 읽히지만 뼈대 · 곡선 없이는 쓸 수 없다). 개발 서버(http)에서는 1)이 된다.
+// 읽기: 먼저 <script src="assets/ll/chars/rig.js">(node tools/ll_pack.js로 rig.json · anims.json에서 만든다, 저장소 밖)를
+// 붙인다 — file://(index.html 더블클릭 · Electron)에서도 된다. 그게 없으면 fetch(rig.json · anims.json)를 해 보고(http에서만 됨),
+// 둘 다 안 되면 조용히 2)로 남는다. 부품 색 입히기는 합성(multiply)으로 해서 file://의 캔버스 오염에도 걸리지 않는다.
 //   G.FanArt.hero(heroId, pose, t, size) -> canvas (오른쪽을 본다, 발 = 아래 가운데 근처)
 //   G.FanArt.portrait(heroId, size) -> canvas (진영 색 바탕 + 얼굴)
 //   G.FanArt.loadParts(base) -> Promise<bool>  (처음 hero()를 부를 때 저절로 시작)
@@ -26,14 +27,21 @@ G.FanArt = G.FanArt || {};
     if (base) PD.base = base.endsWith('/') ? base : base + '/';
     PD.loading = (async () => {
       try {
-        const [rigData, anims] = await Promise.all([
+        // 1) assets/ll/chars/rig.js (tools/ll_pack.js가 만든다) — <script>라 file://에서도 읽힌다
+        // 2) 안 되면 fetch(rig.json · anims.json) — http에서만 된다
+        let rigData = A.RIG, anims = A.ANIMS;
+        if (!rigData || !anims) {
+          await new Promise(res => { const sc = document.createElement('script'); sc.src = PD.base + 'rig.js'; sc.onload = res; sc.onerror = res; document.head.appendChild(sc); });
+          rigData = A.RIG; anims = A.ANIMS;
+        }
+        if (!rigData || !anims) [rigData, anims] = await Promise.all([
           fetch(PD.base + 'rig.json').then(r => { if (!r.ok) throw new Error('rig ' + r.status); return r.json(); }),
           fetch(PD.base + 'anims.json').then(r => { if (!r.ok) throw new Error('anims ' + r.status); return r.json(); }),
         ]);
         PD.rig = rigData.rig; PD.sprites = rigData.sprites; PD.catalog = rigData.catalog; PD.anims = anims;
         await Promise.all(Object.keys(PD.sprites).map(async key => { PD.images[key] = await loadImage(PD.base + 'parts/' + key + '.png'); }));
         PD.ready = true;
-        heroCache.clear();
+        heroCache.clear(); portraitCache.clear();
         readyHooks.splice(0).forEach(fn => { try { fn(); } catch (e) { console.warn(e); } });
         return true;
       } catch (e) {
@@ -66,10 +74,14 @@ G.FanArt = G.FanArt || {};
     const im = PD.images[key];
     cv = D.canvas(im.width, im.height);
     const g = cv.getContext('2d');
+    // 곱하기 합성으로 칠한 뒤 원본 투명도로 오린다 — getImageData를 안 써서 file://(캔버스 오염)에서도 된다
     g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, cv.width, cv.height), p = d.data;
-    for (let i = 0; i < p.length; i += 4) { p[i] *= rgb[0]; p[i + 1] *= rgb[1]; p[i + 2] *= rgb[2]; }
-    g.putImageData(d, 0, 0);
+    g.globalCompositeOperation = 'multiply';
+    g.fillStyle = 'rgb(' + rgb.map(v => Math.round(v * 255)).join(',') + ')';
+    g.fillRect(0, 0, cv.width, cv.height);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(im, 0, 0);
+    g.globalCompositeOperation = 'source-over';
     tintCache.set(ck, cv);
     return cv;
   }
@@ -277,7 +289,8 @@ G.FanArt = G.FanArt || {};
     return { arm: s * 0.06, dx: 0, r: 0, eyes: 'open', dy: s };
   };
 
-  const heroCache = D.cache(500);
+  // 영웅 60 × 자세 프레임(대기 12 · 공격 · 맞기 · 쓰러짐) × 크기 몇 가지 — 넉넉히. 초상은 따로
+  const heroCache = D.cache(2400), portraitCache = D.cache(400);
   // size: 캔버스 한 변. 부품 인형은 0.8단위 키라 한 변의 약 75%를 차지한다
   A.hero = (heroId, pose, t, size) => {
     if (!D.hasDOM) return null;
@@ -322,7 +335,7 @@ G.FanArt = G.FanArt || {};
     const L = A.HERO_LOOKS[heroId];
     if (!L) return null;
     const key = 'P|' + heroId + '|' + size + '|' + (PD.ready ? 1 : 0);
-    let cv = heroCache.get(key);
+    let cv = portraitCache.get(key);
     if (cv) return cv;
     cv = D.canvas(size, size);
     const g = cv.getContext('2d'), acc = L.accent || '#8a8478', r = size * 0.16;
@@ -342,6 +355,6 @@ G.FanArt = G.FanArt || {};
     }
     g.restore();
     g.beginPath(); rrect(1.5, 1.5, size - 3, size - 3, r)(); g.lineWidth = Math.max(2, size / 28); g.strokeStyle = D.OL; g.stroke();
-    return heroCache.set(key, cv);
+    return portraitCache.set(key, cv);
   };
 })();
