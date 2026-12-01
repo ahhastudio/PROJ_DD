@@ -19,10 +19,10 @@
   const save = () => G.Save.save(localStorage, world);
   G.WM.register(G.XiuView.app);
   G.WM.register(G.TRView.app);
-  // 처음엔 수선 창이 맨 위 (휴대폰에선 맨 위 창만 보인다)
-  if (first) { G.WM.open(world.wm, 'trainer', G.TRView.app.rect); G.WM.open(world.wm, 'xiuxian', G.XiuView.app.rect); }
+  // 처음엔 창을 열어 두지 않는다 — 플레이어가 바탕화면 아이콘으로 직접 연다 (2026-12-01 사용자 요청)
   G.Desktop.mount(document.getElementById('desktop'), world, save);
   G.Xiu.checkUnlocks(world.xiu, []);
+  if (first) setTimeout(() => G.Desktop.toast(G.t(G.WM.isMobile() ? 'app.hintTap' : 'app.hint')), 600);
 
   G.Clock.start(world, events => {
     for (const e of events) {

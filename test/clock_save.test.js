@@ -49,3 +49,15 @@ test('save then load restores state; missing new fields get defaults', () => {
   const raw = JSON.parse(st.getItem('tidle.save.v1')); delete raw.xiu.skill; st.setItem('tidle.save.v1', JSON.stringify(raw));
   assert.deepEqual(P(G.Save.load(st).xiu.skill), {});
 });
+test('the inner game only runs while its window is open (minimized counts as running)', () => {
+  const w = newWorld(); w.wm = { wins: {}, topZ: 0 };              // 브라우저 첫 시작: 아직 실행 안 함
+  G.Clock.step(w, 10000, 0); assert.equal(w.xiu.day, 0);
+  w.wm.wins.xiuxian = { open: true, min: true };                     // 실행했다가 최소화
+  G.Clock.step(w, 10000, 0); assert.ok(Math.abs(w.xiu.day - 10) < 1e-6);
+  w.wm.wins.xiuxian.open = false;                                    // 닫음
+  G.Clock.step(w, 10000, 0); assert.ok(Math.abs(w.xiu.day - 10) < 1e-6);
+});
+test('trainer risk does not rise while the game is closed', () => {
+  const w = newWorld(); w.wm = { wins: {}, topZ: 0 }; giveOn(G, w.tr, 'master', 'trib100');
+  G.Clock.step(w, 20000, 0); assert.equal(w.tr.risk, 0);
+});

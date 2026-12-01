@@ -8,14 +8,17 @@ G.Clock = G.Clock || {};
   C.MAX_CATCHUP_MS = 600000;
   C.TIME_MUL = 1;           // 개발용 시간 배속 (?dev=1)
 
+  // 수선 게임은 창이 열려 있을 때만 돈다(최소화도 실행 중). 창 상태가 없으면(시험 · 봇) 항상 돈다
+  C.running = w => { const wins = w.wm && w.wm.wins; return !wins || !!(wins.xiuxian && wins.xiuxian.open); };
   C.step = (w, realMs, nowMs) => {
     const events = [];
+    const run = C.running(w);
     let left = Math.min(Math.max(0, realMs || 0), C.MAX_CATCHUP_MS), now = nowMs;
     while (left > 1e-9) {
       const ms = Math.min(C.SLICE_MS, left), sec = ms / 1000;
       const mods = G.TR.mods(w.tr, now);
-      for (const e of G.Xiu.tick(w.xiu, sec * mods.mul('speed'), mods)) events.push(e);
-      for (const e of G.TR.tick(w.tr, sec, now)) G.Xiu.log(w.xiu, events, e.type, e.key, e.vars);
+      if (run) for (const e of G.Xiu.tick(w.xiu, sec * mods.mul('speed'), mods)) events.push(e);
+      for (const e of G.TR.tick(w.tr, sec, now, !run)) G.Xiu.log(w.xiu, events, e.type, e.key, e.vars);
       w.tr.mp += w.xiu.mpEarned; w.xiu.mpEarned = 0;
       left -= ms; now += ms;
     }

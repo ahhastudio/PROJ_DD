@@ -172,6 +172,8 @@
     "tr.needRealm": "opens at {realm}",
     "tr.buyCost": "Buy {n}MP",
     "tr.logo": "Windbell",
+    "app.hint": "Double-click a desktop icon to start.",
+    "app.hintTap": "Tap a desktop icon to start.",
     'log.detected': 'Anomaly detected. The trainer has been disconnected.',
   };
   const EP = { metal: 'Geng Metal', wood: 'Verdant Wood', water: 'Cold Water', fire: 'Li Fire', earth: 'Thick Earth', none: 'Primordial' };

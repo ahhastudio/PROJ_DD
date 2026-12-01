@@ -37,7 +37,7 @@ G.Desktop = G.Desktop || {};
 
   DK.renderIcons = () => {
     DK.el.icons.replaceChildren(...DK.ICONS.map(ic => h('button.desk-icon' + (ic.ready ? '' : '.soon'), {
-      ondblclick: () => DK.launch(ic), onclick: e => { if (e.detail === 0) DK.launch(ic); },   // 키보드 Enter도
+      ondblclick: () => DK.launch(ic), onclick: e => { if (e.detail === 0 || G.WM.isMobile()) DK.launch(ic); },   // 키보드 Enter · 휴대폰은 한 번 누르면
     }, G.Assets.iconEl(ic.img, ic.glyph), h('span', { text: G.t(ic.labelKey) + (ic.ready ? '' : ' (' + G.t('app.soon') + ')') }))));
   };
   DK.launch = ic => { if (ic.ready) G.WM.openApp(ic.id); else DK.toast(G.t('app.soonMsg')); };

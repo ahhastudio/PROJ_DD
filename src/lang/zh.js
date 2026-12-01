@@ -171,6 +171,8 @@
     "tr.needRealm": "{realm}解锁",
     "tr.buyCost": "购买 {n}MP",
     "tr.logo": "风铃夜影",
+    "app.hint": "双击桌面图标打开游戏。",
+    "app.hintTap": "点击桌面图标打开游戏。",
     'log.detected': '检测到异常，修改器已断开。',
   };
   // 공법 이름: 속성 접두 + 품계 형식

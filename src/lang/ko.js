@@ -171,6 +171,8 @@
     "tr.needRealm": "{realm}에 열림",
     "tr.buyCost": "구매 {n}MP",
     "tr.logo": "풍령야영",
+    "app.hint": "바탕화면 아이콘을 더블클릭해 실행하세요.",
+    "app.hintTap": "바탕화면 아이콘을 눌러 실행하세요.",
     'log.detected': '이상이 감지되어 수정기 연결이 끊겼습니다.',
   };
   const EP = { metal: '경금', wood: '청목', water: '한수', fire: '이화', earth: '후토', none: '혼원' };

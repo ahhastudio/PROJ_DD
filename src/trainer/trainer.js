@@ -66,9 +66,10 @@
     return r;
   };
 
-  T.tick = (tr, sec, now) => {
+  // idle = 게임이 꺼져 있음 → 위험이 오르지 않고 식기만 한다
+  T.tick = (tr, sec, now, idle) => {
     const events = [];
-    const r = T.isLocked(tr, now) ? 0 : T.riskRate(tr);
+    const r = T.isLocked(tr, now) || idle ? 0 : T.riskRate(tr);
     if (r > 0) tr.risk = Math.min(100, tr.risk + r * sec);
     else tr.risk = Math.max(0, tr.risk - T.RISK_DECAY * sec);
     if (tr.risk >= 100 && !T.isLocked(tr, now)) {
