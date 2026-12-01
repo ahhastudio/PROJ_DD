@@ -101,13 +101,14 @@ G.FD = G.FD || {};
     return s;
   };
 
-  // 전투 spec.mod: 자기 부적의 특수 효과. 없으면 null. (애장 효과 · ks는 Task 8이 여기 더한다)
+  // 전투 spec.mod: 자기 부적의 특수 효과. 없으면 null. (애장 무기 단계 효과는 ks로 합친다 — 둘 다 없으면 null)
   Fan.heroMod = (fan, heroId) => {
-    const e = selfEff(fan, heroId);
-    if (!e) return null;
+    const e = selfEff(fan, heroId), ks = Fan.keepsakeBattle ? Fan.keepsakeBattle(fan, heroId) : null;
     const sp = {};
-    for (const k of ['energy', 'shield', 'steal', 'healIn']) if (e[k]) sp[k] = e[k];
-    return Object.keys(sp).length ? Fan.sumEff([sp]) : null;
+    if (e) for (const k of ['energy', 'shield', 'steal', 'healIn']) if (e[k]) sp[k] = e[k];
+    const m = Object.keys(sp).length ? Fan.sumEff([sp]) : null;
+    if (!ks) return m;
+    return Object.assign({}, m, { ks });
   };
 
   // 진형의 팀 부적 합(allyMod). 같은 id는 가장 높은 레벨 하나만, 다른 id끼리는 더한다. 동반수 버프도 더한다(familiar.js)

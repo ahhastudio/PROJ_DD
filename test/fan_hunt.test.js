@@ -133,7 +133,7 @@ test('hunt_no_dia', () => {
   const r = Fan.huntFinish(f, fake(bt, Fan.huntInfo(f, MON).maxHp), MON);
   assert.equal(r.tier, 10);
   assert.equal(r.rewards.dia, undefined); assert.equal(f.cur.dia, 0);
-  assert.deepEqual(Object.keys(r.rewards).sort(), ['gold', 'stone', 'treat', 'trophy']);
+  assert.deepEqual(Object.keys(r.rewards).sort(), ['ess2', 'ess3', 'gold', 'stone', 'treat', 'trophy']);   // 10단계는 애장 정수 소량도 준다
   for (const t of Fan.HUNT.tiers.keys()) assert.equal(Fan.HUNT.reward.dia, undefined, String(t));
 });
 

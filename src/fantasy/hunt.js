@@ -18,6 +18,8 @@ G.Fan = G.Fan || {};
     reward: {
       trophy: [20, 35, 50, 70, 90, 115, 140, 170, 210, 260],
       gold: t => 2000 * t, treat: t => 2 * t, stone: t => 5 * t,
+      // 애장 정수(소량): 9단계 ess2 3 · 10단계 ess2 5 + ess3 3
+      ess2: t => (t >= 10 ? 5 : t === 9 ? 3 : 0), ess3: t => (t >= 10 ? 3 : 0),
     },
   };
 
@@ -110,6 +112,7 @@ G.Fan = G.Fan || {};
       const cm = mods && mods.mul ? mods.mul('modeCoin') : 1;
       rewards.trophy = Math.round(H.reward.trophy[tier - 1] * (cm > 0 ? cm : 1));
       rewards.gold = H.reward.gold(tier); rewards.treat = H.reward.treat(tier); rewards.stone = H.reward.stone(tier);
+      for (const k of ['ess2', 'ess3']) { const v = H.reward[k](tier); if (v > 0) rewards[k] = v; }
       for (const k in rewards) fan.cur[k] = (fan.cur[k] || 0) + rewards[k];
     }
     if (m.week === h.week && dmg > h.best.dmg) h.best = { dmg, tier };

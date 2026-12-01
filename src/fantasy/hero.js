@@ -42,6 +42,7 @@ G.Fan = G.Fan || {};
       duel: Fan.newDuel(),                        // 결투장(duel.js)
       charms: Fan.newCharms(),                    // 부적(charm.js)
       familiar: Fan.newFamiliar(),                // 동반수(familiar.js)
+      keepsake: {},                               // 애장 무기 { 영웅 id: lv }(keepsake.js)
     };
   };
 
@@ -126,6 +127,7 @@ G.Fan = G.Fan || {};
       for (const k of ['hp', 'atk', 'def', 'spd', 'crit']) s[k] += g[k] || 0;
     }
     if (Fan.charmStats) Fan.charmStats(fan, id, s);   // 자기 부적 능력치 비율(charm.js)
+    if (Fan.keepsakeStats) Fan.keepsakeStats(fan, id, s);   // 애장 무기 능력치 비율(keepsake.js)
     return s;
   };
   Fan.stats = (fan, id) => Fan.statsAt(fan, id, Fan.levelOf(fan, id));

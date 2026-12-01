@@ -28,7 +28,7 @@ G.Fan = G.Fan || {};
   const CACHE = new WeakMap();
   const sigOf = fan => {
     let s = String(Fan.gearRev ? Fan.gearRev(fan) : 0);
-    for (const id in fan.heroes) { const h = fan.heroes[id]; s += '|' + id + ':' + h.lv + ':' + h.tier; for (const k in h.gear) s += ',' + h.gear[k]; }
+    for (const id in fan.heroes) { const h = fan.heroes[id]; s += '|' + id + ':' + h.lv + ':' + h.tier; for (const k in h.gear) s += ',' + h.gear[k]; s += '~' + ((fan.keepsake && fan.keepsake[id]) || 0); }
     return s;
   };
   Fan.bondAnchors = fan => {
