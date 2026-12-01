@@ -164,3 +164,41 @@ test('xiuxian_unchanged_by_fan', () => {
   G.Clock.step(a, 60000, T0); G.Clock.step(b, 60000, T0);
   assert.deepEqual(P(a.xiu), P(b.xiu));
 });
+
+test('save_bad_gear_or_tier_resets_fan_only', () => {
+  const w = G.Save.newWorld(4, T0);
+  w.xiu.realm = 2; w.xiu.minor = 0;
+  const hid = w.fan.team[0];
+  const mkBad = edit => { const o = JSON.parse(G.Save.serialize(w)); o.fan.cur.dia = 5; edit(o.fan); return JSON.stringify(o); };
+  const worn = f => {
+    f.nextUid = 1;
+    f.gearInv = [{ uid: 1, slot: 'weapon', type: FD.HERO[hid].type, q: 'nope', star: 0, faction: null, set: null }];
+    f.heroes[hid].gear = { weapon: 1 };
+  };
+  const cases = [
+    worn,
+    f => { f.heroes[hid].tier = 99; },
+    f => { f.team[1] = f.team[0]; },
+    f => { f.heroes[hid].gear = { weapon: 'x' }; },
+    f => { f.nextUid = 1; f.gearInv = [{ uid: 1, slot: 'cape', type: 'str', q: 0, star: 0 }]; },
+    f => { f.nextUid = 1; f.gearInv = [{ uid: 1, slot: 'weapon', type: 'str', q: 0, star: 99 }]; },
+  ];
+  for (const c of cases) {
+    const r = G.Save.deserialize(mkBad(c), T0);
+    assert.ok(r, String(c)); assert.equal(r.xiu.realm, 2); assert.equal(r.fan.cur.dia, 0, String(c));
+    assert.ok(r.fan.team.some(Boolean));
+  }
+});
+
+test('save_fan_dry_run_failure_resets_fan_only', () => {
+  const w = G.Save.newWorld(4, T0);
+  w.xiu.realm = 2; w.xiu.minor = 0; w.fan.cur.dia = 5;
+  const s = G.Save.serialize(w);
+  const orig = G.FB.fromStage;
+  let calls = 0;
+  G.FB.fromStage = (...a) => { if (calls++ === 0) throw new Error('boom'); return orig(...a); };
+  try {
+    const r = G.Save.deserialize(s, T0);
+    assert.ok(r); assert.equal(r.xiu.realm, 2); assert.equal(r.fan.cur.dia, 0);
+  } finally { G.FB.fromStage = orig; }
+});

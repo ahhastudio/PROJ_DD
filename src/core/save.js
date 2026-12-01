@@ -44,17 +44,30 @@ G.Save = G.Save || {};
   // 판타지 칸 검증: 깨졌으면 그 칸만 새로 만든다(수선은 그대로)
   const fin = n => typeof n === 'number' && Number.isFinite(n);
   const validFan = f => {
-    const FD = G.FD;
+    const FD = G.FD, GR = FD.GEAR;
     if (!isObj(f) || !isObj(f.heroes) || !isObj(f.cur) || !isObj(f.auto) || !isObj(f.unlocked) || !isObj(f.daily) || !isObj(f.stats) || !isObj(f.focus) || !isObj(f.bag)) return false;
-    for (const id in f.heroes) { const h = f.heroes[id]; if (!FD.HERO[id] || !isObj(h) || !fin(h.lv) || !fin(h.tier) || !fin(h.copies) || !fin(h.star) || !isObj(h.gear)) return false; }
+    for (const id in f.heroes) {
+      const h = f.heroes[id];
+      if (!FD.HERO[id] || !isObj(h) || !fin(h.lv) || h.lv < 1 || !Number.isInteger(h.tier) || h.tier < 0 || h.tier >= FD.TIERS.length || !fin(h.copies) || !fin(h.star) || !isObj(h.gear)) return false;
+      for (const s in h.gear) if (!GR.SLOTS.includes(s) || !Number.isInteger(h.gear[s])) return false;
+    }
     if (!Array.isArray(f.team) || f.team.length !== 5) return false;
     if (!f.team.every(id => id == null || (typeof id === 'string' && f.heroes[id]))) return false;
+    const inTeam = f.team.filter(id => id != null);
+    if (new Set(inTeam).size !== inTeam.length) return false;
     for (const k in f.cur) if (!fin(f.cur[k])) return false;
     if (typeof f.stage !== 'string' || FD.stageIndex(f.stage) < 0) return false;
     if (typeof f.best !== 'string' || (f.best !== '0-0' && FD.stageIndex(f.best) < 0)) return false;
     if (!Number.isInteger(f.nextUid) || f.nextUid < 0 || !Array.isArray(f.gearInv)) return false;
     const uids = new Set();
-    for (const it of f.gearInv) { if (!isObj(it) || !Number.isInteger(it.uid) || it.uid < 1 || it.uid > f.nextUid || uids.has(it.uid)) return false; uids.add(it.uid); }
+    for (const it of f.gearInv) {
+      if (!isObj(it) || !Number.isInteger(it.uid) || it.uid < 1 || it.uid > f.nextUid || uids.has(it.uid)) return false;
+      if (!GR.SLOTS.includes(it.slot) || !FD.TYPES.includes(it.type) || !Number.isInteger(it.q) || !GR.QUALITY[it.q]) return false;
+      if (!Number.isInteger(it.star) || it.star < 0 || it.star > GR.MAX_STAR) return false;
+      if (it.faction != null && !FD.BASE_FACTIONS.includes(it.faction)) return false;
+      if (it.set != null && !GR.SETS.some(x => x.id === it.set)) return false;
+      uids.add(it.uid);
+    }
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -65,6 +78,10 @@ G.Save = G.Save || {};
       const s = fin(got.seed) ? got.seed : seed;
       f = withDefaults(G.Fan.newState(s), got);
       if (!validFan(f)) f = null;
+    }
+    // 시험 운전: 복사본으로 한 조각 돌려 보고 터지면 이 칸만 새로 만든다(앞으로 생길 다른 터짐도 수선 저장을 버리지 않게)
+    if (f) {
+      try { G.Fan.tick(JSON.parse(JSON.stringify(f)), G.FB.K.TICK, G.Fan.NO_MODS, now); } catch (e) { f = null; }
     }
     if (!f) f = G.Fan.newGame(seed, now);
     if (!(f.supplyAt > 0)) f.supplyAt = now;   // 처음부터 쌓이게
