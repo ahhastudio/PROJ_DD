@@ -39,3 +39,22 @@ const mkTR = G => ({
   owned: (...ids) => { const tr = G.TR.newState(); tr.mp = 1e9; for (const id of ids) G.TR.buy(tr, id); return tr; },
 });
 module.exports.mkTR = mkTR;
+
+// 저장 · 시계 도우미
+const fakeStorage = (init = {}) => {
+  const m = Object.assign({}, init);
+  return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; }, dump: () => m };
+};
+// 기능을 사고 켠다. 마지막 인자가 숫자면 value 기능의 값(상한도 그만큼 연다)
+const giveOn = (G, tr, ...args) => {
+  const value = typeof args[args.length - 1] === 'number' ? args.pop() : null;
+  tr.mp += 1e12;
+  for (const id of args) {
+    G.TR.buy(tr, id);
+    if (!tr.on[id]) G.TR.toggle(tr, id, 0);
+    const f = G.TR.FEATURES.find(x => x.id === id);
+    if (f.kind === 'value' && value != null) { while ((tr.caps[id] || 0) < value && G.TR.raiseCap(tr, id)); G.TR.setValue(tr, id, value); }
+  }
+};
+module.exports.fakeStorage = fakeStorage;
+module.exports.giveOn = giveOn;
