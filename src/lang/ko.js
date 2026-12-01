@@ -535,6 +535,7 @@
     'fan.mon.frost_hulk': '서리 거한', 'fan.mon.tinker_king': '고블린 발명왕', 'fan.mon.nighthowl': '밤울음',
     'fan.mon.spore_mother': '포자 어머니', 'fan.mon.bone_organist': '뼈 오르간 연주자', 'fan.mon.imp_banker': '악마 은행가',
     'fan.mon.stormwing': '폭풍 날개', 'fan.mon.idle_tyrant': '게으름의 폭군',
+    'fan.mon.moss_titan': '이끼 거인', 'fan.mon.dusk_moth': '황혼 나방', 'fan.mon.brood_matron': '알 낳는 어미', 'fan.mon.cinder_lord': '잿불 군주',
     'fan.pat.invuln': '무적', 'fan.pat.summon': '소환', 'fan.pat.enrage': '광폭', 'fan.pat.shield': '보호막',
     'fan.ch.1': '초록 언덕', 'fan.ch.2': '고블린 숲길', 'fan.ch.3': '늑대 고개', 'fan.ch.4': '박쥐 동굴', 'fan.ch.5': '거미줄 협곡',
     'fan.ch.6': '난파선 해안', 'fan.ch.7': '버섯 습지', 'fan.ch.8': '버려진 공방', 'fan.ch.9': '유황 굴', 'fan.ch.10': '썰물 갯벌',

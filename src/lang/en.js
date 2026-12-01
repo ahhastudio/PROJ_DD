@@ -536,6 +536,7 @@
     'fan.mon.frost_hulk': 'Frost Hulk', 'fan.mon.tinker_king': 'Goblin Tinker-King', 'fan.mon.nighthowl': 'Nighthowl',
     'fan.mon.spore_mother': 'Spore Mother', 'fan.mon.bone_organist': 'Bone Organist', 'fan.mon.imp_banker': 'Imp Banker',
     'fan.mon.stormwing': 'Stormwing', 'fan.mon.idle_tyrant': 'Tyrant of Idleness',
+    'fan.mon.moss_titan': 'Moss Titan', 'fan.mon.dusk_moth': 'Dusk Moth', 'fan.mon.brood_matron': 'Brood Matron', 'fan.mon.cinder_lord': 'Cinder Lord',
     'fan.pat.invuln': 'Invulnerable', 'fan.pat.summon': 'Summoner', 'fan.pat.enrage': 'Enrage', 'fan.pat.shield': 'Shielded',
     'fan.ch.1': 'Green Hills', 'fan.ch.2': 'Goblin Trail', 'fan.ch.3': 'Wolf Pass', 'fan.ch.4': 'Bat Cave', 'fan.ch.5': 'Webbed Gorge',
     'fan.ch.6': 'Shipwreck Coast', 'fan.ch.7': 'Mushroom Marsh', 'fan.ch.8': 'Abandoned Works', 'fan.ch.9': 'Brimstone Burrow', 'fan.ch.10': 'Low-Tide Flats',

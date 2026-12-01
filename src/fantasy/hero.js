@@ -38,6 +38,7 @@ G.Fan = G.Fan || {};
       vip: Fan.newVip(),                          // VIP · 가짜 결제 소품(vip.js)
       delve: Fan.newDelve(),                      // 심층 탐사(delve.js)
       puzzle: Fan.newPuzzle(),                    // 전술 시험(puzzle.js)
+      hunt: Fan.newHunt(),                        // 거대 마수 사냥(hunt.js)
     };
   };
 

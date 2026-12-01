@@ -49,6 +49,13 @@ G.FanArt = G.FanArt || {};
     stormwing:      { base: 'bat',      scale: 1.55, pal: { body: '#3e5a8a', dark: '#24365a', mem: '#6a9ad8', eye: '#ffffff' }, x: ['bigwings', 'lightning'] },
     idle_tyrant:    { base: 'imp',      scale: 1.7,  pal: { skin: '#8a3ab0', dark: '#5a2078', wing: '#2a1438', horn: '#ffd24a', eye: '#ff4a6a' }, x: ['bigcrown', 'cape', 'bighorns', 'scepter'] },
   };
+  // 거대 마수 사냥 4종(주간 돌림) — 장 보스와 다른 색 · 덧부품, 크기 1.6
+  Object.assign(MON_DEF, {
+    moss_titan:   { base: 'golem',  scale: 1.6, pal: { stone: '#7e8a6a', dark: '#4e5a42', moss: '#5ab04a', eye: '#d8ff6a', crack: '#3a4430' }, x: ['mossback', 'vines'] },
+    dusk_moth:    { base: 'bat',    scale: 1.6, pal: { body: '#b89a78', dark: '#6a4e3a', mem: '#e8c8a0', ear: '#f4e0c8', eye: '#ff7a3a' }, x: ['bigwings', 'moonmark'] },
+    brood_matron: { base: 'spider', scale: 1.6, pal: { body: '#6a7a3a', dark: '#3a4420', leg: '#4a5a2a', mark: '#f0d84a', eye: '#ffe84a' }, x: ['eggsac', 'crown'] },
+    cinder_lord:  { base: 'imp',    scale: 1.6, pal: { skin: '#3a3036', dark: '#1e181c', wing: '#6a1a10', horn: '#ff9a3a', eye: '#ffe04a' }, x: ['flames', 'bighorns'] },
+  });
   A.MON_DEF = MON_DEF;
   A.MONSTERS = Object.keys(MON_DEF);
 
@@ -232,6 +239,7 @@ G.FanArt = G.FanArt || {};
     part(poly([[cx - 4, cy + 4], [cx - 3, cy + 8], [cx - 2, cy + 4]]), '#ffffff'); part(poly([[cx + 1, cy + 4], [cx + 2, cy + 8], [cx + 3, cy + 4]]), '#ffffff');
     if (S.has('monocle')) monocle(cx + 4, cy - 3, 4.2);
     if (S.has('tophat')) tophat(cx - 1, cy - 30, 12);
+    if (S.has('moonmark')) { part(circ(cx - 1, cy + 5, 4.6), '#fff2c8'); fill(circ(cx + .6, cy + 4.4, 3.8), C.mem); }
     wingSide(-1, C.mem);
   };
 
@@ -253,6 +261,7 @@ G.FanArt = G.FanArt || {};
     part(ell(64, cy - 8, 22, 17, -0.15), C.body);
     if (S.has('hourglass')) { part(poly([[60, cy - 20], [68, cy - 20], [64, cy - 10], [68, cy + 0], [60, cy + 0], [64, cy - 10]]), C.mark); }
     else fill(ell(66, cy - 14, 9, 4, -0.2), C.mark);
+    if (S.has('eggsac')) { for (const [ex, ey, r] of [[78, cy - 4, 5], [84, cy + 2, 4], [74, cy + 3, 3.6]]) { part(ell(ex, ey, r, r * 1.1), '#f4ecc8'); fill(circ(ex - r * .3, ey - r * .3, r * .3), '#ffffff'); } }
     if (S.has('hornback')) for (let i = 0; i < 4; i++) part(poly([[54 + i * 7, cy - 22 + i * 1.5], [58 + i * 7, cy - 34 + i * 2], [61 + i * 7, cy - 21 + i * 1.5]]), '#efe3c4');
     // 머리가슴
     part(ell(38, cy - 2, 13, 11), C.body);
@@ -374,6 +383,8 @@ G.FanArt = G.FanArt || {};
     const hy = 30;
     if (S.has('gearhead')) { for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + (P.ph || 0) * .2; part(rrect(50 + Math.cos(a) * 9 - 2.5, hy - 6 + Math.sin(a) * 9 - 2.5, 5, 5, 1), C.dark); } }
     part(rrect(38, hy - 8, 24, 20, 6), C.stone);
+    if (S.has('mossback')) { for (const [mx, my, r] of [[36, 44, 6], [50, 41, 7], [64, 45, 6], [42, hy - 8, 5], [58, hy - 8, 5]]) part(ell(mx, my, r, r * .55), C.moss, { k: .8 }); }
+    if (S.has('vines')) for (const vx of [34, 46, 58, 66]) line([[vx, 50], [vx + 2, 60 + (vx % 3) * 4], [vx - 1, 70 + (vx % 4) * 3]], 1.1, C.moss);
     if (S.has('snowcap')) part(() => { X().moveTo(36, hy - 2); X().quadraticCurveTo(50, hy - 16, 64, hy - 2); X().quadraticCurveTo(50, hy - 6, 36, hy - 2); }, '#ffffff');
     if (P.eyes === 'x' || P.eyes === 'hurt') { eye(44, hy + 2, 2.6, P, C.eye); eye(54, hy + 2, 2.4, P, C.eye); }
     else { fill(rrect(40, hy - 1, 18, 6, 3), '#2a2430'); fill(circ(45, hy + 2, 2.2), C.eye); fill(circ(54, hy + 2, 2), C.eye); }
@@ -419,6 +430,7 @@ G.FanArt = G.FanArt || {};
     if (S.has('monocle')) monocle(hx + 4, hy - 1, 4.4);
     if (S.has('tophat')) tophat(hx, hy - 30, 13, '#3a8a4a');
     if (S.has('crownSmall')) crown(hx, hy - 23, 13);
+    if (S.has('flames')) for (let i = 0; i < 5; i++) { const fx = hx - 12 + i * 6, fh = 9 + (i % 2) * 5 + Math.sin((P.ph || 0) + i) * 1.5; part(poly([[fx - 2.6, hy - 11], [fx + .4, hy - 11 - fh], [fx + 2.6, hy - 11]]), i % 2 ? '#ffb030' : '#ff6a20', { k: .6 }); }
     if (S.has('bigcrown')) crown(hx, hy - 31, 24, '#ffd24a', '#4ad0ff');
     // 앞팔 + 쇠스랑 · 홀
     const arm = -0.3 + P.arm, sh = [42, 66], hand = add(sh, [Math.sin(arm) * -10, Math.cos(arm) * 10]), wa2 = arm + 0.95;

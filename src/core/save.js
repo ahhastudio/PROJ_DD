@@ -46,6 +46,10 @@ G.Save = G.Save || {};
   // 심층 탐사 칸(옛 저장엔 없다 → 기본값). 진행 중인 판이 깨졌으면 loadFan이 이 칸만 기본값으로 되돌린다
   // 전술 시험 칸(옛 저장엔 없다 → 기본값). done = { 있는 문제 id: true }. 깨졌으면 loadFan이 이 칸만 기본값으로
   const validPuzzle = p => isObj(p) && isObj(p.done) && Object.keys(p.done).every(k => G.FD.PUZZLE[k] && p.done[k] === true);
+  // 거대 마수 사냥 칸(옛 저장엔 없다 → 기본값). 깨졌으면 loadFan이 이 칸만 기본값으로
+  const validHunt = h => isObj(h) && typeof h.week === 'string' && (h.boss === '' || G.FD.HUNT_KEYS.includes(h.boss)) && Number.isInteger(h.lv) && h.lv >= 0 &&
+    typeof h.day === 'string' && Number.isInteger(h.used) && h.used >= 0 && isObj(h.best) && fin(h.best.dmg) && h.best.dmg >= 0 && Number.isInteger(h.best.tier) && h.best.tier >= 0 && h.best.tier <= G.Fan.HUNT.tiers.length &&
+    (h.pending === null || (isObj(h.pending) && fin(h.pending.seed) && typeof h.pending.week === 'string' && typeof h.pending.day === 'string'));
   const validDelve = (d, f) => {
     const FD = G.FD, D = G.Fan.DELVE, NF = D.rows.length, MID = Math.floor(D.lanes / 2);
     if (!isObj(d) || typeof d.key !== 'string' || !Number.isInteger(d.runs) || d.runs < 0 || !Number.isInteger(d.bestFloor) || d.bestFloor < 0 || d.bestFloor > NF) return false;
@@ -183,6 +187,7 @@ G.Save = G.Save || {};
     if (typeof vp.day !== 'string' || !Number.isInteger(vp.shown) || vp.shown < 0 || !Number.isInteger(vp.fakeN) || vp.fakeN < 0) return false;
     if (!validDelve(f.delve, f)) return false;
     if (!validPuzzle(f.puzzle)) return false;
+    if (!validHunt(f.hunt)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -195,6 +200,7 @@ G.Save = G.Save || {};
       f = withDefaults(G.Fan.newState(s), G.Fan.migrate(raw));
       if (!validDelve(f.delve, f)) f.delve = G.Fan.newDelve();   // 깨진 탐사 칸만 기본값(팬 · 수선은 그대로)
       if (!validPuzzle(f.puzzle)) f.puzzle = G.Fan.newPuzzle();   // 깨진 시험 칸만 기본값
+      if (!validHunt(f.hunt)) f.hunt = G.Fan.newHunt();           // 깨진 사냥 칸만 기본값
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다

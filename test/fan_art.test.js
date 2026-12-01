@@ -38,10 +38,14 @@ test('monster_keys_match_data', () => {
   const used = new Set();
   for (const s of FD.stageList()) for (const e of FD.stageEnemies(s.id)) used.add(e.mon);
   for (const k of used) assert.ok(A.MONSTERS.includes(k), '그림 없는 몬스터: ' + k);
-  for (const k of FD.MONSTER_KEYS.concat(FD.BOSS_KEYS)) assert.ok(A.MONSTERS.includes(k), k);
+  for (const k of FD.MONSTER_KEYS.concat(FD.BOSS_KEYS, FD.HUNT_KEYS)) assert.ok(A.MONSTERS.includes(k), k);
   // 보스는 모두 서로 다른 모습(기본형 · 색 · 부품 · 크기 조합)
   const sig = new Set(FD.BOSS_KEYS.map(k => JSON.stringify(A.MON_DEF[k])));
   assert.equal(sig.size, FD.BOSS_KEYS.length);
+  // 사냥 마수 4종도 장 보스 · 서로와 모두 다르고, 장 보스 목록에는 들어 있지 않다
+  const sig2 = new Set(FD.BOSS_KEYS.concat(FD.HUNT_KEYS).map(k => JSON.stringify(A.MON_DEF[k])));
+  assert.equal(sig2.size, FD.BOSS_KEYS.length + FD.HUNT_KEYS.length);
+  for (const k of FD.HUNT_KEYS) { assert.ok(!FD.BOSS_KEYS.includes(k)); assert.equal(A.MON_DEF[k].scale, 1.6); }
 });
 
 test('part_names_valid_when_rig_present', t => {

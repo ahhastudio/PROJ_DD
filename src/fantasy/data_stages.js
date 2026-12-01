@@ -52,9 +52,26 @@
     ['idle_tyrant',     'imp',      'invuln',  'true_dmg@foes*1.8 dispel@foes#2 | ~6 stun@back/2 dmg@back*1.5'],
   ];
   FD.BOSS_KEYS = BOSS.map(b => b[0]);
+  // 거대 마수 사냥 4종: FD.BOSSES에는 있지만 BOSS_KEYS(장 보스 20)에는 넣지 않는다 → 캠페인 구성 · 레벨 맞춤은 그대로
+  const HUNT = [
+    ['moss_titan',   'golem', 'enrage',  'stun@row_f/2 dmg@row_f*1.5 | heal@self*1.2'],
+    ['dusk_moth',    'bat',   'invuln',  'blind@foes*0.2/4 multi_hit@foes*0.5#3 | lifesteal@self*0.4/6'],
+    ['brood_matron', 'spider','summon',  'poison@foes*0.35/8 dmg@back*1.6 | spd_down@foes*0.25/5'],
+    ['cinder_lord',  'imp',   'shield',  'burn@foes*0.4/6 dmg@foes*1.3 | shield@self*3/8'],
+  ];
+  FD.HUNT_KEYS = HUNT.map(b => b[0]);
   FD.BOSS_MUL = { hp: 2.5, atk: 1.3, def: 1.2 };
   FD.BOSSES = {};
   for (const [key, body, pattern, kit] of BOSS) {
+    const m = FD.MONSTERS[body], b = m.base;
+    FD.BOSSES[key] = {
+      key, body, pattern, role: m.role, type: m.type,
+      base: { hp: Math.round(b.hp * FD.BOSS_MUL.hp), atk: Math.round(b.atk * FD.BOSS_MUL.atk), def: Math.round(b.def * FD.BOSS_MUL.def), spd: b.spd },
+      skills: FD.parseKit(kit),
+    };
+  }
+
+  for (const [key, body, pattern, kit] of HUNT) {
     const m = FD.MONSTERS[body], b = m.base;
     FD.BOSSES[key] = {
       key, body, pattern, role: m.role, type: m.type,
@@ -170,7 +187,7 @@
     return { hp: Math.round(m.base.hp * g), atk: Math.round(m.base.atk * g), def: Math.round(m.base.def * g), spd: m.base.spd, crit: 0.05 };
   };
 
-  FD.addTextKeys(FD.MONSTER_KEYS.concat(FD.BOSS_KEYS).map(k => 'fan.mon.' + k));
+  FD.addTextKeys(FD.MONSTER_KEYS.concat(FD.BOSS_KEYS, FD.HUNT_KEYS).map(k => 'fan.mon.' + k));
   FD.addTextKeys(Array.from({ length: FD.CHAPTERS }, (_, k) => 'fan.ch.' + (k + 1)));
   FD.addTextKeys(FD.BOSS_PATTERNS.map(p => 'fan.pat.' + p));
 })();
