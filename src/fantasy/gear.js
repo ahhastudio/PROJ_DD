@@ -115,6 +115,7 @@ G.Fan = G.Fan || {};
     if (!c || fan.cur.stone < c.stone || fan.cur.gold < c.gold) return false;
     fan.cur.stone -= c.stone; fan.cur.gold -= c.gold;
     it.star++;
+    if (Fan.count) Fan.count(fan, 'starUp');
     touch(fan);
     return true;
   };
@@ -154,6 +155,7 @@ G.Fan = G.Fan || {};
     }
     fan.gearInv = fan.gearInv.filter(x => !gone.has(x.uid));
     fan.cur.stone += stone;
+    if (Fan.count && gone.size) Fan.count(fan, 'dismantle', gone.size);
     touch(fan);
     return { stone };
   };

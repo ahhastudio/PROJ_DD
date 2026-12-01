@@ -122,6 +122,7 @@ G.Fan = G.Fan || {};
     const r = q.reward;
     fan.cur.gold += r.gold; fan.cur.dust += r.dust; fan.cur.dia += r.dia; fan.cur.flyer += r.flyer; fan.cur.badge += r.badge;
     if (q.tier >= Fan.QUESTS.xpTier) { qs.xp++; qs.level = Fan.questLevel(fan); }
+    if (Fan.count) Fan.count(fan, 'quest', 1, now);
     return { rewards: Object.assign({}, r) };
   };
 

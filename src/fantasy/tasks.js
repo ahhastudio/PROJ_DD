@@ -1,0 +1,118 @@
+'use strict';
+// 일일 · 주간 임무 · 활동 점수 상자 · 행동 집계(G.Fan.count). DOM 없음.
+// 불러오는 순서: 다른 파일은 Fan.count를 실행 중에만 부르고(`if (Fan.count)`로 막아 둠), 이 파일도
+// Fan.dayKey(campaign.js)를 실행 중에만 쓴다 → sim.js 뒤에 두어도 안전하다(index.html · test/helpers.js 같은 순서).
+G.Fan = G.Fan || {};
+(() => {
+  const Fan = G.Fan;
+
+  // 집계 키: win(전투 승리) · farm(반복 승리) · clear(첫 클리어) · claimSupply · rush · recruit(회수) · levelUp · awaken
+  //   · starUp · dismantle(점 수) · quest(의뢰 완료) · spire(첨탑 층) · shopBuy(상점, Task 5) · checkin
+  Fan.COUNT_KEYS = ['win', 'farm', 'clear', 'claimSupply', 'rush', 'recruit', 'levelUp', 'awaken', 'starUp', 'dismantle', 'quest', 'spire', 'shopBuy', 'checkin'];
+
+  // 임무 — 시작값(Task 9에서 맞춤). 일일 점수 합 120(첨탑 · 의뢰 · 긴급 보급이 안 열린 초반엔 80까지), 주간 120
+  Fan.TASKS = {
+    d: [
+      { id: 'd_supply', key: 'claimSupply', need: 2, pts: 15 },
+      { id: 'd_win', key: 'win', need: 10, pts: 20 },
+      { id: 'd_farm', key: 'farm', need: 20, pts: 15 },
+      { id: 'd_recruit', key: 'recruit', need: 1, pts: 15 },
+      { id: 'd_level', key: 'levelUp', need: 3, pts: 15 },
+      { id: 'd_quest', key: 'quest', need: 2, pts: 15 },
+      { id: 'd_spire', key: 'spire', need: 1, pts: 15 },
+      { id: 'd_rush', key: 'rush', need: 1, pts: 10 },
+    ],
+    w: [
+      { id: 'w_win', key: 'win', need: 150, pts: 20 },
+      { id: 'w_recruit', key: 'recruit', need: 20, pts: 20 },
+      { id: 'w_level', key: 'levelUp', need: 30, pts: 20 },
+      { id: 'w_quest', key: 'quest', need: 10, pts: 20 },
+      { id: 'w_spire', key: 'spire', need: 7, pts: 20 },
+      { id: 'w_awaken', key: 'awaken', need: 2, pts: 20 },
+    ],
+  };
+  const TASK = {};
+  for (const w of ['d', 'w']) for (const t of Fan.TASKS[w]) TASK[t.id] = Object.assign({ which: w }, t);
+
+  // 활동 점수 상자: 20 · 40 · 60 · 80 · 100점. 보상은 다이아 · 모집 전단 · 골드 · 가루(시작값)
+  Fan.TASK_CHEST = {
+    tiers: [20, 40, 60, 80, 100],
+    d: { 20: { gold: 3000 }, 40: { dust: 10 }, 60: { dia: 50 }, 80: { gold: 6000, dust: 10 }, 100: { dia: 100, flyer: 1 } },
+    w: { 20: { gold: 20000 }, 40: { dust: 60 }, 60: { dia: 200 }, 80: { flyer: 3 }, 100: { dia: 400, flyer: 5 } },
+  };
+
+  // 주 열쇠: 그 주 월요일(현지)의 YYYY-MM-DD → 월요일 0시에 바뀐다
+  Fan.weekKey = now => {
+    const d = new Date(now);
+    const back = (d.getDay() + 6) % 7;   // 월 0 · 화 1 … 일 6
+    return Fan.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back).getTime());
+  };
+
+  Fan.newTasks = () => ({ day: '', week: '', d: {}, w: {}, claimed: {}, chest: {} });
+  const ensure = fan => {
+    if (!fan.tasks || typeof fan.tasks !== 'object') fan.tasks = Fan.newTasks();
+    if (!fan.total || typeof fan.total !== 'object') fan.total = {};
+    return fan.tasks;
+  };
+  // 날 · 주가 바뀌었으면 그 칸(카운터 · 받은 임무 · 상자)을 비운다
+  const roll = (fan, now) => {
+    const t = ensure(fan), dk = Fan.dayKey(now), wk = Fan.weekKey(now);
+    const clear = w => {
+      t[w] = {};
+      for (const k in t.claimed) if (k.startsWith(w + '_')) delete t.claimed[k];
+      for (const k in t.chest) if (k.startsWith(w + '_')) delete t.chest[k];
+    };
+    if (t.day !== dk) { t.day = dk; clear('d'); }
+    if (t.week !== wk) { t.week = wk; clear('w'); }
+    return t;
+  };
+  Fan.taskRoll = (fan, now = Date.now()) => roll(fan, now);
+
+  // 행동 집계: 일일 · 주간 · 누적을 함께 올린다. now를 빼면 지금 시각
+  Fan.count = (fan, key, n = 1, now = Date.now()) => {
+    if (!fan || typeof key !== 'string' || !(Number.isFinite(n) && n > 0)) return;
+    const t = roll(fan, now);
+    t.d[key] = (t.d[key] || 0) + n;
+    t.w[key] = (t.w[key] || 0) + n;
+    fan.total[key] = (fan.total[key] || 0) + n;
+  };
+
+  Fan.taskList = (fan, now = Date.now()) => {
+    const t = roll(fan, now), out = [];
+    for (const w of ['d', 'w']) for (const d of Fan.TASKS[w]) {
+      const have = Math.min(d.need, t[w][d.key] || 0);
+      out.push({ id: d.id, which: w, key: d.key, need: d.need, have, done: have >= d.need, claimed: !!t.claimed[d.id], pts: d.pts });
+    }
+    return out;
+  };
+
+  // 받은 임무의 점수 합(오늘 · 이번 주)
+  Fan.taskPoints = (fan, which, now = Date.now()) => {
+    const t = roll(fan, now);
+    return (Fan.TASKS[which] || []).reduce((s, d) => s + (t.claimed[d.id] ? d.pts : 0), 0);
+  };
+
+  // 다 한 임무를 받는다 → 활동 점수. 못 했거나 이미 받았으면 null
+  Fan.taskClaim = (fan, id, now = Date.now()) => {
+    const d = TASK[id];
+    if (!d) return null;
+    const t = roll(fan, now);
+    if (t.claimed[id] || (t[d.which][d.key] || 0) < d.need) return null;
+    t.claimed[id] = true;
+    return { id, pts: d.pts, total: Fan.taskPoints(fan, d.which, now) };
+  };
+
+  Fan.payRewards = (fan, r) => { for (const k in r) fan.cur[k] = (fan.cur[k] || 0) + r[k]; };
+
+  // 활동 점수 상자(which 'd' | 'w', tier 20~100). 점수가 모자라거나 이미 열었으면 null
+  Fan.taskChest = (fan, which, tier, now = Date.now()) => {
+    const C = Fan.TASK_CHEST;
+    if (!C[which] || !C.tiers.includes(tier)) return null;
+    const t = roll(fan, now), k = which + '_' + tier;
+    if (t.chest[k] || Fan.taskPoints(fan, which, now) < tier) return null;
+    t.chest[k] = true;
+    const rewards = Object.assign({}, C[which][tier]);
+    Fan.payRewards(fan, rewards);
+    return { which, tier, rewards };
+  };
+})();

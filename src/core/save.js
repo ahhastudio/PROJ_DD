@@ -107,6 +107,14 @@ G.Save = G.Save || {};
     }
     const bk = Object.keys(qs.busy);
     if (bk.length !== Object.keys(held).length || !bk.every(id => held[id] === qs.busy[id])) return false;
+    // 임무 · 누적 행동 수 · 판타지 업적 · 출석(옛 저장엔 없다 → 기본값)
+    const cnt = x => isObj(x) && Object.keys(x).every(k => fin(x[k]) && x[k] >= 0);
+    const flags = x => isObj(x) && Object.keys(x).every(k => x[k] === true);
+    const tk = f.tasks;
+    if (!isObj(tk) || typeof tk.day !== 'string' || typeof tk.week !== 'string' || !cnt(tk.d) || !cnt(tk.w) || !flags(tk.claimed) || !flags(tk.chest)) return false;
+    if (!cnt(f.total) || !flags(f.achDone)) return false;
+    const ci = f.checkin;
+    if (!isObj(ci) || typeof ci.day !== 'string' || !Number.isInteger(ci.n) || ci.n < 0 || !Number.isInteger(ci.newbie) || ci.newbie < 0 || ci.newbie > G.Fan.CHECKIN.newbie.length) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };

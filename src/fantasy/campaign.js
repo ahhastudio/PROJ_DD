@@ -34,6 +34,7 @@ G.Fan = G.Fan || {};
     const rewards = Fan.clearReward(id);
     for (const k in rewards) fan.cur[k] += rewards[k];
     fan.best = id;
+    if (Fan.count) Fan.count(fan, 'clear');
     const unlocks = [];
     for (const k in Fan.UNLOCK) {
       if (!fan.unlocked[k] && FD.stageIndex(Fan.UNLOCK[k]) <= i) { fan.unlocked[k] = true; unlocks.push(k); }

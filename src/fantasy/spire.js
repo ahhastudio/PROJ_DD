@@ -110,6 +110,7 @@ G.Fan = G.Fan || {};
       d.used[kind] = (d.used[kind] || 0) + 1;
     }
     const rewards = Fan.spireReward(floor);
+    if (Fan.count) Fan.count(fan, 'spire', 1, now);
     fan.cur.gold += rewards.gold; fan.cur.dust += rewards.dust; fan.cur.dia += rewards.dia; fan.cur.flyer += rewards.flyer;
     if (rewards.gear) Fan.rollGear(fan, rewards.gear);
     return { kind, floor, rewards };

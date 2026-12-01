@@ -55,6 +55,7 @@ G.Fan = G.Fan || {};
     pay(fan, p);
     keepFrac(fan, p);
     fan.supplyAt = now;
+    if (Fan.count) Fan.count(fan, 'claimSupply', 1, now);
     return p;
   };
 
@@ -68,6 +69,7 @@ G.Fan = G.Fan || {};
     if (fan.cur.dia < cost) return { ok: false, cost };
     fan.cur.dia -= cost;
     fan.daily.rush = (fan.daily.rush || 0) + 1;
+    if (Fan.count) Fan.count(fan, 'rush', 1, now);
     const p = calc(fan, Fan.RUSH.hours * 3600, mods);
     p.dia = 0; p.rem.dia = (fan.stats.supplyFrac && fan.stats.supplyFrac.dia) || 0;   // 긴급 보급은 다이아를 주지 않는다(다이아로 사서 다이아가 나오면 끝없이 돌린다)
     pay(fan, p);

@@ -31,6 +31,9 @@ G.Fan = G.Fan || {};
       spire: Fan.newSpire(),                      // 첨탑 층 기록 + 진영 첨탑 하루 사용량(spire.js)
       bond: Fan.newBond(),                        // 유대 칸(bond.js)
       quests: Fan.newQuests(),                    // 의뢰 게시판(quests.js)
+      tasks: Fan.newTasks(), total: {},           // 일일 · 주간 임무 · 누적 행동 수(tasks.js)
+      achDone: {},                                // 받은 판타지 업적(fan_ach.js)
+      checkin: Fan.newCheckin(),                  // 출석(checkin.js)
     };
   };
 
@@ -64,6 +67,7 @@ G.Fan = G.Fan || {};
     const h = fan.heroes[id], c = Fan.levelCost(h.lv);
     fan.cur.gold -= c.gold; fan.cur.xp -= c.xp; fan.cur.dust -= c.dust;
     h.lv++;
+    if (Fan.count) Fan.count(fan, 'levelUp');
     return true;
   };
 
@@ -81,6 +85,7 @@ G.Fan = G.Fan || {};
     if (h.copies < need) return false;
     h.copies -= need; h.tier++; h.star = FD.TIERS[h.tier].star;
     if (Fan.bondSync) Fan.bondSync(fan);   // 각성으로 기준 5명에 들면 유대 칸이 빈다
+    if (Fan.count) Fan.count(fan, 'awaken');
     return true;
   };
 

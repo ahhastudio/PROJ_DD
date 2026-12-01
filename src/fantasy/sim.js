@@ -98,6 +98,7 @@ G.Fan = G.Fan || {};
     const stage = fan.stage, si = FD.stageIndex(stage), bi = FD.stageIndex(fan.best);
     if (r === 'win') {
       fan.stats.tries = 0;
+      if (Fan.count) Fan.count(fan, 'win', 1, now);
       const next = Fan.nextStage(stage);
       if (si > bi) {
         const c = Fan.clearStage(fan, stage);
@@ -109,6 +110,7 @@ G.Fan = G.Fan || {};
       }
       const rewards = Fan.payFarm(fan, stage, mods, bt.realSec);
       events.push({ type: 'fanFarm', stage, rewards, sec: bt.realSec });
+      if (Fan.count) Fan.count(fan, 'farm', 1, now);
       if (fan.auto.push) {
         if (next) fan.stage = next; else fan.stats.stopped = true;
       } else if (fan.stats.fallback && fan.auto.retryEvery) {

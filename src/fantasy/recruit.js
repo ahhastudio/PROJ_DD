@@ -44,6 +44,7 @@ G.Fan = G.Fan || {};
       fan.cur.badge += 1;
       got.push({ id: h.id, rarity: h.rarity, isNew });
     }
+    if (Fan.count) Fan.count(fan, 'recruit', n);
     return { ok: true, got };
   };
 
