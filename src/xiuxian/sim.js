@@ -52,7 +52,7 @@ G.Xiu = G.Xiu || {};
     const rng = G.rng(seed);
     const roots = rollRoots(rng);
     return {
-      seed, rs: rng.state(), day: 0, realm: 0, minor: 0, xiuwei: 0, roots, tech: 'basic',
+      seed, rs: rng.state(), day: 0, realm: 0, minor: 0, xiuwei: 0, roots, tech: 'basic', techs: ['basic'], recipe: 'r_juqi', craftProgress: 0, lifeBonus: 0, acc: {},
       stones: 30, herbs: {}, cores: {}, pills: {}, artifacts: [], equipped: [], natal: null, warm: 0,
       toxin: 0, tolerance: {}, injury: 0, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
       bottleneck: false, capped: false, ascended: false, craft: null, skill: {}, log: [], mpEarned: 0,
@@ -126,9 +126,12 @@ G.Xiu = G.Xiu || {};
     return events;
   };
 
-  // 공법을 바꾸면 상한 막힘이 풀릴 수 있다
-  X.setTech = (s, id) => { s.tech = id; s.capped = false; };
+  // 가진 공법으로만 바꾼다. 바꾸면 상한 막힘이 풀릴 수 있다
+  X.setTech = (s, id) => {
+    if (!(s.techs || []).includes(id) || !D.tech(id)) return false;
+    s.tech = id; s.capped = false; return true;
+  };
 
   X.age = s => X.START_AGE + s.day / 365;
-  X.lifeLeft = s => D.REALMS[s.realm].life - X.age(s);
+  X.lifeLeft = s => D.REALMS[s.realm].life + (s.lifeBonus || 0) - X.age(s);
 })();
