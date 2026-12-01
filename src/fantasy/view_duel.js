@@ -80,11 +80,11 @@ G.FanDuelView = G.FanDuelView || {};
     const inFight = S.mode === 'fight' && !!S.bt;
     S.side.sceneEl.hidden = !inFight; S.side.pt.hidden = !inFight;
     V.rebuild(S.head, JSON.stringify([G.lang, inFight]), () => A.head(V, G.t('fan.adv.duel'),
-      h('span.fan-cost', { title: G.t('fan.cur.medal') }, V.icon('medal'), V.fmt(fan.cur.medal || 0))));
+      h('span.fan-cost', { title: G.t('fan.cur.medal') }, V.icon('medal'), V.fmt(fan.cur.medal || 0)), inFight ? null : A.shopBtn(V, 'duel')));
     if (inFight) {
       const r = S.result, opp = S.bt.duel.opp;
       V.rebuild(S.side.over, JSON.stringify([G.lang, opp.name, G.Fan.speedMul(fan)]), () => [
-        h('div.sn', null, h('b', null, 'VS'), opp.name), Side.speedBtn(V, fan)]);
+        h('div.sn', null, h('b', null, G.t('fan.du.vs')), opp.name), Side.speedBtn(V, fan)]);
       if (r && r.res) S.side.showEnd(r.win, h('div.rw', null, h('span.fan-cost', null, (r.res.dRating >= 0 ? '+' : '') + r.res.dRating),
         h('span.fan-cost', null, V.icon('medal'), '+' + r.res.medal)), JSON.stringify(r.res));
       V.rebuild(S.body, JSON.stringify([G.lang, !!r, r && r.res]), () => fightBody(V, fan), 'fight');

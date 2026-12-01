@@ -1,5 +1,5 @@
 'use strict';
-// 모험 탭: 입구 카드(첨탑 · 진영 첨탑 · 심층 탐사 · 결투장 · 전술 시험 · 거대 마수 사냥 · 의뢰 게시판 · 유대 · 임무 · 출석 · 상점 · 우편 · VIP)와 그 화면들.
+// 모험 탭: 입구 카드(첨탑 · 진영 첨탑 · 심층 탐사 · 결투장 · 전술 시험 · 거대 마수 사냥 · 원정 수첩 · 동반수 · 모드 상점 · 의뢰 게시판 · 유대 · 임무 · 출석 · 상점 · 우편 · VIP)와 그 화면들.
 // 화면은 A.register(id, mod)로 등록한다 — mod = { mount(V, host) 한 번, render(V, w, host) 매번, enter?(V, arg), leave?(V), beforeLeave?(V, proceed), dot?(fan, now), info?(fan, now) }.
 // 화면이 아직 등록되지 않은 카드는 「곧 열려요」 알림만 띄운다(Task 8이 상점 · 임무 · 우편 · 출석 · VIP 화면을 등록한다).
 G.FanAdv = G.FanAdv || {};
@@ -29,6 +29,10 @@ G.FanAdv = G.FanAdv || {};
     { id: 'duel', icon: 'duel', color: '#d2483c', unlock: 'duel' },
     { id: 'puzzle', icon: 'puzzle', color: '#3fa6b8', unlock: 'puzzle' },
     { id: 'hunt', icon: 'hunt', color: '#6b8a2e', unlock: 'hunt' },
+    // 원정 수첩 · 동반수 · 모드 상점(view_journal · view_familiar · view_modeshop). 모드 상점은 가장 먼저 열리는 탐사와 함께 연다
+    { id: 'journal', icon: 'book', color: '#b0582e', unlock: 'journal' },
+    { id: 'familiar', icon: 'paw', color: '#e0709a', unlock: 'familiar' },
+    { id: 'modeShop', icon: 'stall', color: '#8a6ad8', unlock: 'delve' },
     { id: 'quests', icon: 'board', color: '#e07a2e', unlock: 'quests',
       dot: (fan, now) => G.Fan.questClaimable(fan, now) > 0,
       info: (fan, now) => {
@@ -72,11 +76,11 @@ G.FanAdv = G.FanAdv || {};
   A.anyDot = fan => Object.values(A.dots(fan)).some(Boolean);
   A.forget = () => { dc = { at: -1e9, v: null }; };
 
-  // 화면 열기: from = 돌아갈 탭(영웅 탭에서 유대를 열면 'heroes')
-  A.open = (V, id, arg, from) => {
+  // 화면 열기: from = 돌아갈 탭(영웅 탭에서 유대를 열면 'heroes') · back = 돌아갈 모험 화면 { page, arg }(모드 화면 → 모드 상점)
+  A.open = (V, id, arg, from, back) => {
     const m = A.screens[id];
     if (!m) { V.toast(G.t('fan.adv.soon')); return; }
-    A.page = id; A.arg = arg == null ? null : arg; A.from = from || null;
+    A.page = id; A.arg = arg == null ? null : arg; A.from = from || null; A.backTo = back || null;
     if (m.enter) m.enter(V, A.arg);
     V.goto('adv');
   };
@@ -85,10 +89,13 @@ G.FanAdv = G.FanAdv || {};
     const m = A.screens[A.page];
     if (!force && m && m.beforeLeave && m.beforeLeave(V, () => A.back(V, true)) === false) return;
     if (m && m.leave) m.leave(V);
-    const from = A.from;
-    A.page = null; A.arg = null; A.from = null;
+    const from = A.from, bk = A.backTo;
+    A.page = null; A.arg = null; A.from = null; A.backTo = null;
+    if (bk && A.screens[bk.page]) { A.open(V, bk.page, bk.arg, from); return; }
     if (from) V.goto(from); else { A.forget(); V.dirty(); }
   };
+  // 모드 화면 머리의 상점 버튼(뒤로 가면 그 모드 화면)
+  A.shopBtn = (V, mode) => h('button.fan-btn.y.sm.fan-msbtn', { title: G.t('fan.ms.' + mode), onclick: () => A.open(V, 'modeShop', mode, A.from, { page: A.page, arg: A.arg }) }, V.icon('stall'));
   // 화면 머리: 뒤로 · 제목 · (오른쪽 덧붙임)
   A.head = (V, title, ...extra) => h('div.fan-advhead', null,
     h('button.fan-btn.b.sm', { onclick: () => A.back(V) }, V.icon('back')), h('b', null, title), h('span.grow'), ...extra);

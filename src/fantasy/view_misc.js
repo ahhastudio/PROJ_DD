@@ -1,5 +1,5 @@
 'use strict';
-// 보급함 받기 창 · 긴급 보급 · 가방(재화 · 장비 분해) · 장비 정보 창 · 「강해지는 법」 카드.
+// 보급함 받기 창 · 긴급 보급 · 가방(재화 · 부적 · 장비 분해) · 장비 정보 창 · 부적 정보 · 고르기 창 · 「강해지는 법」 카드.
 G.FanMisc = G.FanMisc || {};
 (() => {
   const M = G.FanMisc, h = G.h;
@@ -62,7 +62,8 @@ G.FanMisc = G.FanMisc || {};
   };
 
   // 받은 것 보여 주기(아이콘이 하나씩 튀어 오른다)
-  const GAIN_ROWS = [['gold', 'gold'], ['xp', 'xp'], ['dust', 'dust'], ['dia', 'dia'], ['flyer', 'flyer'], ['stone', 'stone'], ['badge', 'badge'], ['gear', 'weapon']];
+  const GAIN_ROWS = [['gold', 'gold'], ['xp', 'xp'], ['dust', 'dust'], ['dia', 'dia'], ['flyer', 'flyer'], ['stone', 'stone'], ['badge', 'badge'], ['gear', 'weapon'],
+    ['coin', 'coin'], ['trophy', 'trophy'], ['medal', 'medal'], ['treat', 'treat'], ['ess1', 'ess1'], ['ess2', 'ess2'], ['ess3', 'ess3']];
   const showGain = M.gain = (V, p, title) => {
     const items = GAIN_ROWS.filter(([k]) => p[k] > 0);
     const close = V.modal(h('div.fan-gain', null, h('div.fan-mh', null, h('b', null, title)),
@@ -138,13 +139,69 @@ G.FanMisc = G.FanMisc || {};
         !worn ? h('button.fan-btn.r', { onclick: () => { const r = G.Fan.dismantle(fan, [it.uid]); V.toast(G.t('fan.ui.dismantled', { n: r.stone })); close(); V.dirty(); } }, G.t('fan.ui.dismantle')) : null)));
   };
 
+  // ── 부적 ──
+  // 부적 하나의 지금 효과 { 효과 키: 값 } (lv를 주면 그 레벨)
+  M.charmEff = (c, lv) => {
+    const d = FD.CHARM[c.id], out = {};
+    for (const k in d.eff) out[k] = d.eff[k][0] + d.eff[k][1] * ((lv || c.lv) - 1);
+    return out;
+  };
+  M.charmWorn = fan => { const m = {}, w = (fan.charms && fan.charms.worn) || {}; for (const id in w) m[w[id]] = id; return m; };
+  const scopeTag = d => h('span.fan-cmscope.' + d.scope, null, G.t('fan.cm.' + d.scope));
+  const teamHint = d => (d.scope === 'team' ? h('div.fan-sub.fan-cmhint', null, G.t('fan.cm.teamHint')) : null);
+  M.charmCost = (V, fan, lv) => { const c = G.Fan.charmUpCost(lv); return [V.cost(fan, 'gold', c.gold), V.cost(fan, 'coin', c.coin)]; };
+  // 부적 정보: 효과(지금 → 다음) · 낀 영웅 · 강화
+  M.charmInfo = (V, uid) => {
+    const fan = V.world.fan, c = G.Fan.charmFind(fan, uid);
+    if (!c) return;
+    const d = FD.CHARM[c.id], worn = M.charmWorn(fan)[uid], max = c.lv >= G.Fan.CHARM.maxLv, cost = G.Fan.charmUpCost(c.lv);
+    const close = V.modal(h('div.fan-cminfo', null,
+      h('div.fan-mh', null, V.itemCv(c.id, 56), h('div', null, h('b', null, G.t('fan.cm.' + c.id)), h('div.fan-sub', null, 'Lv ' + c.lv + ' / ' + G.Fan.CHARM.maxLv, ' ', scopeTag(d)))),
+      h('div.fan-stline', null, V.effText(M.charmEff(c))),
+      !max ? h('div.fan-sub', null, G.t('fan.cm.next', { fx: V.effText(M.charmEff(c, c.lv + 1)) })) : h('div.fan-sub', null, G.t('fan.cm.max')),
+      teamHint(d),
+      worn ? h('div.fan-sub', null, G.t('fan.ui.wornBy', { name: V.heroName(worn) })) : null,
+      h('div.fan-btns', null,
+        !max ? h('button.fan-btn.b', { disabled: fan.cur.gold < cost.gold || (fan.cur.coin || 0) < cost.coin, onclick: () => {
+          if (!G.Fan.charmUp(fan, uid)) { V.toast(G.t('fan.cm.short')); return; }
+          G.Sfx && G.Sfx.play('minor'); close(); V.dirty(); M.charmInfo(V, uid);
+        } }, G.t('fan.cm.up'), ...M.charmCost(V, fan, c.lv)) : null,
+        h('button.fan-btn.y', { onclick: () => close() }, G.t('fan.ui.ok')))));
+  };
+  // 영웅에게 낄 부적 고르기(레벨 높은 순)
+  M.charmPicker = (V, heroId) => {
+    const fan = V.world.fan, worn = M.charmWorn(fan), cur = G.Fan.charmOf(fan, heroId);
+    const inv = ((fan.charms && fan.charms.inv) || []).slice().sort((a, b) => b.lv - a.lv || FD.CHARMS.indexOf(FD.CHARM[a.id]) - FD.CHARMS.indexOf(FD.CHARM[b.id]));
+    const close = V.modal(h('div.fan-picker', null,
+      h('div.fan-mh', null, V.itemCv('charm_bag', 40), h('b', null, G.t('fan.cm.pick', { name: V.heroName(heroId) }))),
+      inv.length ? h('div.fan-plist', null, ...inv.map(c => {
+        const d = FD.CHARM[c.id], mine = cur && cur.uid === c.uid;
+        return h('div.fan-prow' + (mine ? '.cur' : ''), null,
+          h('button.fan-cmslot', { onclick: () => { close(); M.charmInfo(V, c.uid); } }, V.itemCv(c.id, 40), h('span.lv', null, 'Lv' + c.lv)),
+          h('div.t', null, h('b', null, G.t('fan.cm.' + c.id), ' ', scopeTag(d)), h('div.fan-sub', null, V.effText(M.charmEff(c))),
+            worn[c.uid] && worn[c.uid] !== heroId ? h('div.fan-sub', null, G.t('fan.ui.wornBy', { name: V.heroName(worn[c.uid]) })) : null),
+          mine ? h('button.fan-btn.r.sm', { onclick: () => { G.Fan.charmUnequip(fan, heroId); close(); V.dirty(); } }, G.t('fan.ui.unequip'))
+            : h('button.fan-btn.g.sm', { onclick: () => { G.Fan.charmEquip(fan, heroId, c.uid); close(); V.dirty(); } }, G.t('fan.ui.equip')));
+      })) : h('div.fan-empty', null, G.t('fan.cm.none'))));
+  };
+  // 가방 속 부적 목록
+  const charmBag = (V, fan) => {
+    if (!fan.unlocked.charm) return null;
+    const worn = M.charmWorn(fan), inv = ((fan.charms && fan.charms.inv) || []).slice().sort((a, b) => b.lv - a.lv || a.uid - b.uid);
+    return h('div.fan-card', null,
+      h('div.fan-h', null, V.itemCv('charm_bag', 22), ' ', G.t('fan.cm.title') + ' (' + inv.length + '/' + G.Fan.CHARM.bag + ')'),
+      inv.length ? h('div.fan-cmgrid', null, ...inv.map(c => h('button.fan-cmslot' + (worn[c.uid] ? '.worn' : ''), { title: G.t('fan.cm.' + c.id), onclick: () => M.charmInfo(V, c.uid) },
+        V.itemCv(c.id, 40), h('span.lv', null, 'Lv' + c.lv), worn[c.uid] ? h('span.gw', null, G.t('fan.ui.worn')) : null)))
+        : h('div.fan-empty', null, G.t('fan.cm.none')));
+  };
+
   // ── 가방 탭 ──
   const BG = { sel: new Set(), mode: false };
   M.bag = {
     mount: (V, pane) => { BG.el = h('div.fan-scroll'); pane.append(BG.el); },
     render: (V, w) => {
       const fan = w.fan;
-      const sig = JSON.stringify([G.lang, fan.cur, fan.gearInv.length, fan.gearInv.map(x => x.star).join(''), BG.mode, [...BG.sel], Object.values(fan.heroes).map(x => x.gear)]);
+      const sig = JSON.stringify([G.lang, fan.cur, fan.gearInv.length, fan.gearInv.map(x => x.star).join(''), BG.mode, [...BG.sel], Object.values(fan.heroes).map(x => x.gear), fan.charms, fan.unlocked.charm]);
       V.rebuild(BG.el, sig, () => build(V, fan));
     },
   };
@@ -155,7 +212,8 @@ G.FanMisc = G.FanMisc || {};
     const gain = G.Fan.dismantle(JSON.parse(JSON.stringify(fan)), [...BG.sel]).stone;
     return [
       h('div.fan-card', null, h('div.fan-h', null, V.icon('bag'), G.t('fan.ui.currencies')),
-        h('div.fan-curgrid', null, ...FD.CURRENCIES.map(c => h('div.fan-curcell', { title: G.t('fan.ui.cur.' + c) }, V.icon(V.CUR_ICON[c], 'big'), h('div', null, h('b', null, V.fmt(fan.cur[c])), h('span', null, G.t('fan.cur.' + c))))))),
+        h('div.fan-curgrid', null, ...FD.CURRENCIES.map(c => h('div.fan-curcell', { title: G.t('fan.ui.cur.' + c) }, V.icon(V.CUR_ICON[c], 'big'), h('div', null, h('b', null, V.fmt(fan.cur[c] || 0)), h('span', null, G.t('fan.cur.' + c))))))),
+      charmBag(V, fan),
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('weapon'), G.t('fan.ui.gearInv') + ' (' + inv.length + ')', h('span.grow'),
           h('button.fan-btn.sm.' + (BG.mode ? 'y' : 'b'), { onclick: () => { BG.mode = !BG.mode; BG.sel.clear(); V.dirty(); } }, G.t(BG.mode ? 'fan.ui.cancel' : 'fan.ui.dismantleMode'))),

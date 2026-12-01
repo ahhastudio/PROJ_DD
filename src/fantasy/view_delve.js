@@ -92,7 +92,7 @@ G.FanDelveView = G.FanDelveView || {};
     const R = runOf(fan), inFight = S.mode === 'fight' && !!S.bt;
     S.side.sceneEl.hidden = !inFight; S.side.pt.hidden = !inFight;
     V.rebuild(S.head, JSON.stringify([G.lang, inFight]), () => A.head(V, G.t('fan.adv.delve'),
-      R && !R.done ? h('span.fan-cost', { title: G.t('fan.cur.coin') }, V.icon('coin'), V.fmt(fan.cur.coin || 0)) : null));
+      h('span.fan-cost', { title: G.t('fan.cur.coin') }, V.icon('coin'), V.fmt(fan.cur.coin || 0)), inFight ? null : A.shopBtn(V, 'delve')));
     if (inFight) {
       const b = S.bt.delve, r = S.result;
       V.rebuild(S.side.over, JSON.stringify([G.lang, b.floor, b.kind, G.Fan.speedMul(fan)]), () => [

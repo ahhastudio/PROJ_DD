@@ -26,6 +26,7 @@ G.FD = G.FD || {};
   FD.CHARM = {};
   for (const c of FD.CHARMS) FD.CHARM[c.id] = c;
   FD.addTextKeys(FD.CHARMS.map(c => 'fan.cm.' + c.id));
+  FD.addTextKeys(['fan.cm.self', 'fan.cm.team', 'fan.cm.teamHint'].concat(['atk', 'hp', 'def', 'spd', 'crit', 'energy', 'shield', 'steal', 'healIn'].map(k => 'fan.cm.eff.' + k)));
 
   Fan.CHARM = { bag: 60, maxLv: 10, bagFullCoin: 30, upGold: 2000, upCoin: 10 };
 

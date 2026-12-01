@@ -13,7 +13,8 @@ G.FanHeroView = G.FanHeroView || {};
   HV.mount = (V, pane) => { HV.el = h('div.fan-scroll'); pane.append(HV.el); };
   HV.render = (V, w) => {
     const fan = w.fan;
-    const sig = JSON.stringify([G.lang, HV.st, fan.heroes, fan.team, fan.unlocked, ['gold', 'xp', 'dust', 'stone'].map(c => Math.floor(fan.cur[c])), fan.gearInv.length, V.partsTick, !!G.FanAdv.dots(fan).bond]);
+    const sig = JSON.stringify([G.lang, HV.st, fan.heroes, fan.team, fan.unlocked, ['gold', 'xp', 'dust', 'stone', 'coin', 'ess1', 'ess2', 'ess3'].map(c => Math.floor(fan.cur[c] || 0)), fan.gearInv.length, V.partsTick, !!G.FanAdv.dots(fan).bond,
+      fan.charms, fan.keepsake, fan.familiar]);
     V.rebuild(HV.el, sig, () => {
       if (HV.st.sel && fan.heroes[HV.st.sel]) return G.FanHeroDetail.build(V, fan, HV.st.sel);
       return [modeBar(V, fan), HV.st.mode === 'formation' ? formation(V, fan) : list(V, fan)];
@@ -87,6 +88,28 @@ G.FanHeroView = G.FanHeroView || {};
     if (G.Fan.isBonded(fan, id)) V.toast(G.t('fan.ui.bondWarn'), 'bad');   // 유대 중인 영웅: 직접 레벨업 불가를 알린다
   };
 
+  // 팀 효과 합계(진영 + 팀 부적 + 동반수). 부적 · 동반수가 열리기 전에는 진영 줄만으로 충분해 숨긴다
+  const teamFx = (V, fan, bonus) => {
+    if (!fan.unlocked.charm && !fan.unlocked.familiar) return null;
+    const all = G.Fan.teamMods(fan, fan.team), fam = G.Fan.familiarBuff(fan) || {};
+    const fac = {}, cm = {};
+    for (const k of G.Fan.EFF_KEYS) { fac[k] = typeof bonus[k] === 'number' ? bonus[k] : 0; cm[k] = all[k] - (fam[k] || 0); }
+    const sum = G.Fan.sumEff([fac, all]);
+    const src = (lb, e) => (V.effText(e) ? h('span', null, h('em', null, lb), V.effText(e)) : null);
+    return h('div.fan-teamfx', null,
+      h('div', null, h('b', null, G.t('fan.ui.teamFx')), V.effText(sum) || '—'),
+      h('div.src', null, src(G.t('fan.ui.fxFac'), fac), src(G.t('fan.cm.title'), cm), src(G.t('fan.fm.title'), fam)));
+  };
+  // 동반수 칩: 그림 · 이름 · 레벨 → 동반수 화면
+  const famChip = (V, fan) => {
+    if (!fan.unlocked.familiar) return null;
+    const s = fan.familiar || {}, id = s.active, lv = id ? G.Fan.familiarLv(fan, id) : 0;
+    return h('button.fan-famchip' + (!s.picked ? '.dot' : ''), { onclick: () => G.FanAdv.open(V, 'familiar', null, 'heroes') },
+      id && lv ? V.famCv(id, 40) : h('span.ph', null, V.icon('paw')),
+      h('span.t', null, h('b', null, id && lv ? G.t('fan.fm.' + id) : G.t('fan.fm.title')), h('span', null, id && lv ? 'Lv' + lv : G.t(s.picked ? 'fan.fm.resting' : 'fan.fm.pickNow'))),
+      V.icon('next'));
+  };
+
   const formation = (V, fan) => {
     const slotEl = i => {
       const id = fan.team[i], on = HV.st.slot === i;
@@ -112,6 +135,8 @@ G.FanHeroView = G.FanHeroView || {};
           h('span', null, '⚡' + V.fmt(G.Fan.teamPower(fan))),
           ...Object.keys(cnt).map(f => h('span.fb', { style: { '--fc': FD.FACTION_META[f].color } }, V.facName(f) + ' ×' + cnt[f])),
           h('span.bn' + (bonus.atk ? '.on' : ''), null, G.t('fan.ui.bonus', { atk: Math.round(bonus.atk * 100), hp: Math.round(bonus.hp * 100) }))),
+        teamFx(V, fan, bonus),
+        famChip(V, fan),
         h('div.fan-sub', null, G.t(HV.st.slot != null ? 'fan.ui.formHintSel' : 'fan.ui.formHint')),
         h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); } }, G.t('fan.ui.strongest')))),
       h('div.fan-hgrid', null, ...ids.map(id => HV.card(V, fan, id, { up: false, onclick: () => place(V, fan, id), on: fan.team.includes(id) }))));

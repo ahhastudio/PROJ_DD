@@ -16,6 +16,7 @@ G.Fan = G.Fan || {};
   };
 
   const K = Fan.KEEPSAKE;
+  FD.addTextKeys(['fan.ks.title', 'fan.ks.needTier', 'fan.ks.at.10', 'fan.ks.at.20', 'fan.ks.at.30', 'fan.ks.now', 'fan.ks.up', 'fan.ks.max']);
   Fan.keepsakeLv = (fan, id) => {
     const l = fan && fan.keepsake ? fan.keepsake[id] : 0;
     return Number.isInteger(l) && l > 0 ? Math.min(K.max, l) : 0;

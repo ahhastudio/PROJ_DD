@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- 개발용 그림 확인 페이지 (게임에서 연결하지 않는다): 몬스터 29종 × 4자세, 영웅 60명 초상 · 전신.
-     ?sec=mon | hero | pose  ·  ?parts=0 이면 LAYERLAB 부품 없이(코드 인형) 본다.
+     ?sec=mon | hero | pose | comp(동반수 · 부적 · 정수, 비교용 몬스터 몇 마리)  ·  ?parts=0 이면 LAYERLAB 부품 없이(코드 인형) 본다.
      부품 인형은 rig.json을 fetch로 읽으므로 http로 열어야 한다 (tools/shot.cjs가 저장소 루트를 http로 띄운다: url tools/art_check.html). -->
 <html lang="ko"><head><meta charset="utf-8"><title>Art Check</title>
 <style>
@@ -23,6 +23,8 @@
 <script src="../src/fantasy/data_stages.js"></script>
 <script src="../src/fantasy/art_draw.js"></script>
 <script src="../src/fantasy/art_monsters.js"></script>
+<script src="../src/fantasy/charm.js"></script>
+<script src="../src/fantasy/art_companions.js"></script>
 <script src="../src/fantasy/hero_looks.js"></script>
 <script src="../src/fantasy/paperdoll.js"></script>
 <script>
@@ -39,6 +41,22 @@
       const c = g.appendChild(el('div', 'cell'));
       for (const p of ['idle', 'attack', 'hit', 'dead']) c.appendChild(A.monster(k, p, 0.35, 84));
       c.appendChild(el('div', 'lbl', k + ' · ' + name('fan.mon.' + k)));
+    }
+  } else if (sec === 'comp') {
+    out.appendChild(el('h2', null, '동반수 × 대기 4장 (비교: 몬스터)'));
+    const g = out.appendChild(el('div', 'grid'));
+    for (const k of A.FAMILIAR_ART) {
+      const c = g.appendChild(el('div', 'cell'));
+      for (const t of [0, 0.35, 0.7, 1.05]) c.appendChild(A.familiar(k, 84, t));
+      c.appendChild(el('div', 'lbl', k + ' · ' + name('fan.fm.' + k)));
+    }
+    for (const k of ['slime', 'wolf', 'bat']) { const c = g.appendChild(el('div', 'cell')); c.appendChild(A.monster(k, 'idle', 0, 84)); c.appendChild(el('div', 'lbl', k)); }
+    out.appendChild(el('h2', null, '부적 12 · 정수 3 · 알 · 주머니 (64 · 32px)'));
+    const g2 = out.appendChild(el('div', 'grid'));
+    for (const k of Object.keys(A.ICON_DEF)) {
+      const c = g2.appendChild(el('div', 'cell'));
+      c.appendChild(A.itemIcon(k, 64)); c.appendChild(A.itemIcon(k, 32));
+      c.appendChild(el('div', 'lbl', k));
     }
   } else if (sec === 'hero') {
     out.appendChild(el('h2', null, '영웅 60 — 초상 + 전신'));

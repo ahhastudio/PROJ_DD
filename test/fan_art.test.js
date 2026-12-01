@@ -48,6 +48,18 @@ test('monster_keys_match_data', () => {
   for (const k of FD.HUNT_KEYS) { assert.ok(!FD.BOSS_KEYS.includes(k)); assert.equal(A.MON_DEF[k].scale, 1.6); }
 });
 
+// 3단계: 동반수 · 부적 · 정수 그림 키가 자료와 맞는다
+test('companion_art_keys_match_data', () => {
+  assert.deepEqual([...A.FAMILIAR_ART].sort(), FD.FAMILIARS.map(d => d.id).sort());
+  assert.deepEqual([...A.CHARM_ART].sort(), FD.CHARMS.map(c => c.id).sort());
+  for (const c of FD.CHARMS) assert.equal(A.ICON_DEF[c.id].scope, c.scope, c.id + ' 뒤판 범위');
+  for (const k of ['ess1', 'ess2', 'ess3']) { assert.ok(A.ICON_DEF[k], k); assert.ok(FD.CURRENCIES.includes(k)); }
+  for (const k of ['egg', 'charm_bag']) assert.ok(A.ICON_DEF[k], k);
+  for (const k of Object.keys(A.ICON_DEF)) assert.equal(typeof A.ICON_DEF[k].draw, 'function');
+  assert.equal(A.familiar('ember_kit', 64), null);   // 노드에서는 캔버스를 만들지 않는다
+  assert.equal(A.itemIcon('war_drum', 32), null);
+});
+
 test('part_names_valid_when_rig_present', t => {
   const rigPath = path.join(ROOT_DIR, 'assets/ll/chars/rig.json');
   if (!fs.existsSync(rigPath)) { t.skip('assets/ll/chars/rig.json 없음 (LAYERLAB 부품은 저장소 밖)'); return; }

@@ -120,10 +120,11 @@ G.FanPuzzleView = G.FanPuzzleView || {};
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('heroes'), G.t('fan.pz.team'), h('span.grow'), h('span.fan-sub', null, '⚡' + V.fmt(tp))),
         h('div.fan-sub', null, G.t('fan.pz.teamHint')),
+        h('div.fan-sub.fan-pztip', null, G.t('fan.pz.formTip')),
         ed.el),
       h('div.fan-card.fan-pzgo', null,
         h('div.fan-pzauto', null,
-          h('button.fan-tog' + (S.auto ? '.on' : ''), { onclick: () => { S.auto = !S.auto; V.dirty(); } }, G.t('fan.pz.autoUlt'), ' ', S.auto ? 'ON' : 'OFF'),
+          h('button.fan-tog' + (S.auto ? '.on' : ''), { onclick: () => { S.auto = !S.auto; V.dirty(); } }, G.t('fan.pz.autoUlt'), ' ', G.t(S.auto ? 'fan.ui.on' : 'fan.ui.off')),
           h('span.fan-sub', null, G.t(pz.auto ? 'fan.pz.autoOk' : 'fan.pz.autoNo'))),
         h('button.fan-btn.y.wide', { disabled: !team.some(Boolean), onclick: () => go(V, pz) }, V.icon('battle'), G.t('fan.pz.go')))];
   };

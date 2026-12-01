@@ -1,5 +1,5 @@
 'use strict';
-// 영웅 상세: 큰 그림 · 능력치 · 레벨업(비용) · 각성(필요 장수) · 스킬 4개(해금 상태) · 장비 4칸 + 자동 장착.
+// 영웅 상세: 큰 그림 · 능력치 · 레벨업(비용) · 각성(필요 장수) · 스킬 4개(해금 상태) · 장비 4칸 + 자동 장착 · 부적 칸 · 애장 무기(+0~30).
 G.FanHeroDetail = G.FanHeroDetail || {};
 (() => {
   const HD = G.FanHeroDetail, h = G.h;
@@ -67,7 +67,56 @@ G.FanHeroDetail = G.FanHeroDetail || {};
             h('div', null, h('b', null, G.t(sk.key)), lv ? h('span.slv', null, 'Lv' + lv) : h('span.slv', null, V.icon('lock'), G.t('fan.ui.skillAt', { lv: FD.SKILL_UNLOCK[n] })),
               h('div.fan-sub', null, HD.skillDesc(sk))));
         })),
-      gearCard(V, fan, id));
+      gearCard(V, fan, id),
+      charmCard(V, fan, id),
+      keepsakeCard(V, fan, id));
+  };
+
+  // ── 부적 칸: 끼기 · 빼기 · 강화(정보 창) ──
+  const charmCard = (V, fan, id) => {
+    const M = G.FanMisc;
+    if (!fan.unlocked.charm) return h('div.fan-card.locked', null, h('div.fan-h', null, V.icon('lock'), G.t('fan.cm.slot'), h('span.grow'), h('span.fan-sub', null, V.lockMsg('charm'))));
+    const c = G.Fan.charmOf(fan, id), d = c && FD.CHARM[c.id];
+    const pick = () => M.charmPicker(V, id);
+    return h('div.fan-card', null,
+      h('div.fan-h', null, G.t('fan.cm.slot'), h('span.grow'),
+        h('button.fan-btn.b.sm', { onclick: pick }, G.t(c ? 'fan.cm.change' : 'fan.ui.equip'))),
+      h('div.fan-row.fan-cmrow', null,
+        c ? h('button.fan-cmslot', { onclick: () => M.charmInfo(V, c.uid) }, V.itemCv(c.id, 44), h('span.lv', null, 'Lv' + c.lv))
+          : h('button.fan-cmslot.empty', { onclick: pick }, h('span.plus', null, '+')),
+        h('div.grow', null,
+          c ? h('b', null, G.t('fan.cm.' + c.id), ' ', h('span.fan-cmscope.' + d.scope, null, G.t('fan.cm.' + d.scope))) : h('span.fan-sub', null, G.t('fan.cm.empty')),
+          c ? h('div.fan-sub', null, V.effText(M.charmEff(c))) : null),
+        c && c.lv < G.Fan.CHARM.maxLv ? h('button.fan-btn.g.sm', { onclick: () => M.charmInfo(V, c.uid) }, G.t('fan.cm.up')) : null),
+      d && d.scope === 'team' ? h('div.fan-sub.fan-cmhint', null, G.t('fan.cm.teamHint')) : null);
+  };
+
+  // ── 애장 무기: 잠김 사유(해금 · 단계) · +10/+20/+30 눈금 · 강화(정수) ──
+  const keepsakeCard = (V, fan, id) => {
+    const K = G.Fan.KEEPSAKE;
+    const lockCard = msg => h('div.fan-card.locked', null, h('div.fan-h', null, V.icon('lock'), G.t('fan.ks.title'), h('span.grow'), h('span.fan-sub', null, msg)));
+    if (!fan.unlocked.keepsake) return lockCard(V.lockMsg('keepsake'));
+    if (!G.Fan.keepsakeOpen(fan, id)) return lockCard(G.t('fan.ks.needTier', { step: G.t('fan.step.' + FD.TIERS[K.minTier].id) }));
+    const lv = G.Fan.keepsakeLv(fan, id), e = G.Fan.keepsakeEff(fan, id), next = G.Fan.keepsakeCost(lv + 1);
+    const mods = G.Clock.fanMods(V.world, Date.now()), m = mods && mods.mul ? mods.mul('ksCost') : 1;
+    const n = next ? Math.max(1, Math.round(next.n * (m > 0 ? m : 1))) : 0;
+    const up = () => {
+      if (!G.Fan.keepsakeUp(fan, id, G.Clock.fanMods(V.world, Date.now()))) { V.toast(G.t('fan.ks.short', { cur: G.t('fan.cur.' + next.cur) })); return; }
+      G.Sfx && G.Sfx.play(lv + 1 === 10 || lv + 1 === 20 || lv + 1 === 30 ? 'unlock' : 'minor');
+      V.toast(G.t('fan.ks.upped', { n: lv + 1 })); V.dirty();
+    };
+    const marks = [10, 20, 30];
+    return h('div.fan-card.fan-kscard', null,
+      h('div.fan-h', null, V.icon('weapon'), G.t('fan.ks.title'), h('span.grow'), h('b.fan-kslv', null, '+' + lv + ' / ' + K.max)),
+      h('div.fan-ksbar', null, h('i', { style: { width: (100 * lv / K.max) + '%' } }),
+        ...marks.map(k => h('span.tk' + (lv >= k ? '.on' : ''), { style: { left: (100 * k / K.max) + '%' } }, '+' + k))),
+      h('div.fan-ksmiles', null, ...marks.map(k => h('div' + (lv >= k ? '.on' : ''), null, h('b', null, '+' + k), h('span', null, G.t('fan.ks.at.' + k))))),
+      h('div.fan-sub', null, G.t('fan.ks.now', { atk: Math.round(e.atk * 100), hp: Math.round(e.hp * 100) })),
+      next ? h('div.fan-row', null,
+        h('div.fan-costs', null, h('span.fan-cost' + ((fan.cur[next.cur] || 0) < n ? '.short' : ''), { title: G.t('fan.cur.' + next.cur) }, V.itemCv(next.cur, 18), V.fmt(n)),
+          h('span.fan-sub', null, G.t('fan.ks.have', { n: V.fmt(fan.cur[next.cur] || 0) }))),
+        h('button.fan-btn.g', { disabled: (fan.cur[next.cur] || 0) < n, onclick: up }, G.t('fan.ks.up')))
+        : h('div.fan-sub', null, G.t('fan.ks.max')));
   };
 
   const awakenCard = (V, fan, id) => {

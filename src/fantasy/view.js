@@ -62,6 +62,10 @@ G.FanView = G.FanView || {};
     drop: '<path d="M12 3c3.5 4.5 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8.5 7.5 12 3z" fill="currentColor"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 3" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>',
     revive: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/><path d="M12 9v7M8.5 12.5h7" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
     potion: '<path d="M9 3h6M10 3v5l-5 8a3.5 3.5 0 0 0 3 5h8a3.5 3.5 0 0 0 3-5l-5-8V3" fill="#ff7a9a" stroke="#7a1f3a" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 15h10" stroke="#7a1f3a" stroke-width="1.2"/><circle cx="10.5" cy="17.5" r="1.2" fill="#fff"/>',
+    // 3단계 카드: 원정 수첩 · 동반수 · 모드 상점
+    book: '<path d="M4 4h7a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4z" fill="currentColor" opacity=".35" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 4h-7a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h7z" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15 8h3M15 11h3" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>',
+    paw: '<ellipse cx="12" cy="16" rx="5.5" ry="4.5" fill="currentColor"/><circle cx="5.5" cy="10.5" r="2.4" fill="currentColor"/><circle cx="9.5" cy="6.5" r="2.4" fill="currentColor"/><circle cx="14.5" cy="6.5" r="2.4" fill="currentColor"/><circle cx="18.5" cy="10.5" r="2.4" fill="currentColor"/>',
+    stall: '<path d="M3 10l1.5-6h15L21 10z" fill="currentColor"/><path d="M3 10c0 1.4 1.1 2.5 2.5 2.5S8 11.4 8 10c0 1.4 1.1 2.5 2.5 2.5S13 11.4 13 10c0 1.4 1.1 2.5 2.5 2.5S18 11.4 18 10c0 1.4 1.3 2.5 3 2.5" fill="currentColor" opacity=".6"/><rect x="5" y="13" width="14" height="8" rx="1" fill="currentColor" opacity=".35"/><circle cx="12" cy="17" r="2.5" fill="currentColor"/>',
   };
   V.icon = (name, cls) => {
     const s = h('span.fan-ico' + (cls ? '.' + cls : ''));
@@ -100,6 +104,17 @@ G.FanView = G.FanView || {};
     if (src) c.getContext('2d').drawImage(src, n * 0.07, n * 0.1, n * 0.84, n * 0.84, 0, 0, size * 2, size * 2);
     return c;
   };
+  // 동반수 · 부적 · 정수 그림(art_companions.js) — 캐시 캔버스를 2배로 그려 줄인다
+  const artCv = (src, size, cls) => {
+    const c = h('canvas.' + (cls || 'fan-art'), { width: size * 2, height: size * 2, style: { width: size + 'px', height: size + 'px' } });
+    if (src) c.getContext('2d').drawImage(src, 0, 0);
+    return c;
+  };
+  V.famCv = (id, size, cls) => artCv(G.FanArt.familiar(id, size * 2, 0), size, cls);
+  V.itemCv = (key, size, cls) => artCv(G.FanArt.itemIcon(key, size * 2), size, cls);
+  // 효과 한 줄: energy는 그대로, 나머지는 %
+  V.effVal = (k, v) => (k === 'energy' ? '+' + Math.round(v) : '+' + (Math.round(v * 1000) / 10) + '%');
+  V.effText = e => Object.keys(e).filter(k => e[k]).map(k => G.t('fan.cm.eff.' + k) + ' ' + V.effVal(k, e[k])).join(' · ');
   // 진영 표시(색 동그라미 + 첫 글자)
   V.facDot = f => h('span.fan-fac', { style: { background: G.FD.FACTION_META[f].color }, title: V.facName(f) }, V.facName(f).slice(0, 1));
   V.stars = n => h('span.fan-stars', null, ...Array.from({ length: n }, () => V.icon('star')));
