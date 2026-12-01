@@ -13,7 +13,29 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-01-fantasy-idle-design.md`. 4-22절이 수치 기준이고, 앞 절과 다르면 4-22를 따른다. 수치 근거는 `docs/research/05_afk_arena_structure.md` 5절이다.
 
+## 범위 변경 (2026-12-01 사용자 결정)
+
+- **트레이너는 빼고 베이스 게임부터** 만든다.
+  - Task 1(공통 엔진) · 9(ModPal 규칙) · 12(ModPal 화면)는 미룬다.
+  - Task 8의 `mp2` 칸, Task 13의 ModPal 아이콘, Task 14의 트레이너 봇도 미룬다.
+  - Task 4 · 5 · 6의 mods 매개변수는 그대로 둔다. 시험에서는 `G.Fan.NO_MODS`나 손으로 만든 mods를 쓴다. 나중에 트레이너가 이 자리에 붙는다.
+- **AFK가 떠오르지 않게** 만든다. 구조(진형 · 상성 · 승급 사다리 · 방치 상자 · 소환 수치)는 AFK를 기반으로 하되, 다른 파티 방치형도 섞어 참고한다(`docs/research/04_party_idle.md`: Soda Dungeon 2, Idle Champions, Legends of Dragaea, Firestone, Idle Heroes, 세븐나이츠 키우기).
+  - 아래 Global Constraints의 "고유성" 항목을 따른다.
+
 ## Global Constraints
+
+- **고유성 (사용자 요구)**: 게임 코드 · 영웅 목록 · 스킬 · 용어를 봤을 때 AFK 아레나가 생각나지 않고 전혀 관련 없어 보여야 한다.
+  - 코드 · 데이터 · 언어 키에 AFK 고유 용어를 쓰지 않는다. 쓰지 말 것: afk, lilith, tavern, resonat(e/ing), crystal(레벨 공유), pentagram, stargazer, celestial, hypogean, dimensional, lightbearer, mauler, wilder, graveborn, signature, furniture, engraving, labyrinth, king's tower, bounty board, fast reward, 오망성 · 공명 수정 · 주점 · 도서관 · 별 관측소.
+  - 우리 용어:
+    - 방치 상자 = 「원정 보급함」(`supply`)
+    - 빠른 보상 = 「긴급 보급」(`rush`)
+    - 소환 = 「모집소」(`recruit`), 도서관 토큰 = 「모집 증표」(`badge`), 위시리스트 = 「관심 명단」(`focus`)
+    - 승급 = 「각성」(`awaken`), 단계 이름도 우리 것으로 짓는다
+  - **진영은 우리 세계관으로 새로 짓는다.**
+    - 기본 4진영이 순환한다. 이름 · 색 · 상징은 AFK의 빛/야만/숲/무덤과 겹치지 않게 한다(예: 직업 길드 · 지역 · 원소 등으로).
+    - 특수 12명은 **상성이 없는 「떠돌이」 한 무리**로 둔다. 어느 진영 보너스에나 들어가고 모집 확률이 낮다. AFK의 천상 ↔ 지옥 짝 구조는 쓰지 않는다.
+  - **영웅 이름 · 외형 · 스킬**은 일반적인 판타지 원형과 다른 방치형들(Idle Champions식 개성 강한 모험가, Soda Dungeon식 직업 파티, 세븐나이츠식 영웅 수집)에서 폭넓게 섞어 짓는다. 특정 AFK 영웅을 떠올리게 하는 이름 · 무기 · 스킬 조합은 피한다.
+
 
 - 외부 라이브러리 · 빌드 단계를 쓰지 않는다. `index.html`을 file://로 열어도 돌아야 한다. 스크립트는 `index.html`에 순서대로 넣는다.
 - 기존 수선 시험 153개가 매 작업 끝에 그대로 통과해야 한다.
