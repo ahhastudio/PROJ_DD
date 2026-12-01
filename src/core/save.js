@@ -6,13 +6,14 @@ G.Save = G.Save || {};
   S.KEY = 'tidle.save.v1';
   S.V = 1;
 
-  S.newWorld = seed => {
+  // now: 판타지 보급함이 이 시각부터 쌓인다(시험은 넘겨 준다)
+  S.newWorld = (seed, now = Date.now()) => {
     if (seed == null) seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings() };
+    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings() };
   };
 
   S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true });
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0 });
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0 });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -40,7 +41,37 @@ G.Save = G.Save || {};
     return true;
   };
 
-  S.deserialize = str => {
+  // 판타지 칸 검증: 깨졌으면 그 칸만 새로 만든다(수선은 그대로)
+  const fin = n => typeof n === 'number' && Number.isFinite(n);
+  const validFan = f => {
+    const FD = G.FD;
+    if (!isObj(f) || !isObj(f.heroes) || !isObj(f.cur) || !isObj(f.auto) || !isObj(f.unlocked) || !isObj(f.daily) || !isObj(f.stats) || !isObj(f.focus) || !isObj(f.bag)) return false;
+    for (const id in f.heroes) { const h = f.heroes[id]; if (!FD.HERO[id] || !isObj(h) || !fin(h.lv) || !fin(h.tier) || !fin(h.copies) || !fin(h.star) || !isObj(h.gear)) return false; }
+    if (!Array.isArray(f.team) || f.team.length !== 5) return false;
+    if (!f.team.every(id => id == null || (typeof id === 'string' && f.heroes[id]))) return false;
+    for (const k in f.cur) if (!fin(f.cur[k])) return false;
+    if (typeof f.stage !== 'string' || FD.stageIndex(f.stage) < 0) return false;
+    if (typeof f.best !== 'string' || (f.best !== '0-0' && FD.stageIndex(f.best) < 0)) return false;
+    if (!Number.isInteger(f.nextUid) || f.nextUid < 0 || !Array.isArray(f.gearInv)) return false;
+    const uids = new Set();
+    for (const it of f.gearInv) { if (!isObj(it) || !Number.isInteger(it.uid) || it.uid < 1 || it.uid > f.nextUid || uids.has(it.uid)) return false; uids.add(it.uid); }
+    if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
+    return true;
+  };
+  S.validFan = validFan;
+  const loadFan = (got, seed, now) => {
+    let f = null;
+    if (isObj(got)) {
+      const s = fin(got.seed) ? got.seed : seed;
+      f = withDefaults(G.Fan.newState(s), got);
+      if (!validFan(f)) f = null;
+    }
+    if (!f) f = G.Fan.newGame(seed, now);
+    if (!(f.supplyAt > 0)) f.supplyAt = now;   // 처음부터 쌓이게
+    return f;
+  };
+
+  S.deserialize = (str, now = Date.now()) => {
     let o;
     try { o = JSON.parse(str); } catch (e) { return null; }
     if (!o || o.v !== S.V || !o.xiu || !o.tr) return null;
@@ -49,6 +80,7 @@ G.Save = G.Save || {};
       v: S.V,
       xiu: withDefaults(G.Xiu.newState(o.xiu.seed), o.xiu),
       tr: withDefaults(G.TR.newState(), o.tr),
+      fan: loadFan(o.fan, o.xiu.seed, now),
       wm: isObj(o.wm) ? o.wm : {},
       lang: typeof o.lang === 'string' ? o.lang : 'ko',
       ach: isObj(o.ach) ? o.ach : {}, seen: isObj(o.seen) ? o.seen : {}, tut: Number.isInteger(o.tut) ? o.tut : 0,
