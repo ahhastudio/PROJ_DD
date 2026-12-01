@@ -68,8 +68,11 @@ G.Save = G.Save || {};
       if (it.set != null && !GR.SETS.some(x => x.id === it.set)) return false;
       uids.add(it.uid);
     }
-    const sf = f.stats.supplyFrac;
-    if (sf !== undefined && (!isObj(sf) || !Object.keys(sf).every(k => fin(sf[k]) && sf[k] >= 0))) return false;
+    const fracOk = x => x === undefined || (isObj(x) && Object.keys(x).every(k => fin(x[k]) && x[k] >= 0));
+    if (!fracOk(f.stats.supplyFrac) || !fracOk(f.stats.farmFrac)) return false;
+    // 자동 진행 · 자동 재도전(옛 저장엔 없다 → 있으면 참거짓)
+    for (const k of ['push', 'retryEvery']) if (f.auto[k] !== undefined && typeof f.auto[k] !== 'boolean') return false;
+    for (const k of ['farmN', 'fights', 'tries']) if (f.stats[k] !== undefined && !(fin(f.stats[k]) && f.stats[k] >= 0)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -78,9 +81,12 @@ G.Save = G.Save || {};
     let f = null;
     if (isObj(got)) {
       const s = fin(got.seed) ? got.seed : seed;
-      f = withDefaults(G.Fan.newState(s), got);
+      const raw = Object.assign({}, got, isObj(got.auto) ? { auto: Object.assign({}, got.auto) } : {});
+      f = withDefaults(G.Fan.newState(s), G.Fan.migrate(raw));
       if (!validFan(f)) f = null;
     }
+    // 옛 규칙(지고 멈춤)으로 멈춘 저장: 새 규칙엔 패배 멈춤이 없다 → 푼다. 엔딩 멈춤은 그대로
+    if (f && f.stats.stopped && !G.Fan.allCleared(f)) f.stats.stopped = false;
     // 팀이 전부 비면 틱이 영영 멈추므로 채운다(최강 편성, 영웅이 없으면 시작 영웅)
     if (f && !f.team.some(Boolean)) {
       f.team = G.Fan.bestTeam(f);

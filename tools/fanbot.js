@@ -3,6 +3,8 @@
 //   node tools/fanbot.js [--days=30] [--seeds=1-8] [--spd=3]
 // 하루 spd번(2~4) 접속하는 사람을 흉내 낸다. 접속 사이에는 창이 닫혀 있어 보급함만 쌓이고(12시간 상한),
 // 접속 중(20~40분)에만 전투가 돈다. 시간은 모두 가짜 now(밀리초)로 흐른다 — 실제 대기 · Date.now() 없음.
+// 앞에서 지면 게임 규칙대로 마지막으로 깬 곳으로 물러나 모은다(자동 재도전 10번마다). 봇은 정리(레벨 · 모집 · 각성)를
+// 할 때마다 보스 도전을 누른다.
 const path = require('path');
 const { loadAll } = require(path.join(__dirname, '..', 'test', 'helpers'));
 
@@ -14,7 +16,7 @@ const APEX = 8;            // 각성 사다리의 정점(초월) 단계
 
 function makePlayer(G) {
   const Fan = G.Fan, FD = G.FD, GR = FD.GEAR;
-  const tally = { pulls: 0 };   // 봇 쪽 기록(게임 상태 fan.stats에는 넣지 않는다)
+  const tally = { pulls: 0, gold: { supply: 0, clear: 0, farm: 0 }, xp: { supply: 0, clear: 0, farm: 0 } };   // 봇 쪽 기록(게임 상태 fan.stats에는 넣지 않는다)
   const isSsr = id => ['ssr', 'wanderer'].includes(FD.HERO[id].rarity);
 
   // 지금 장수로 갈 수 있는 가장 높은 단계(각성은 공짜라 장수만 본다)
@@ -108,8 +110,9 @@ function makePlayer(G) {
   // 접속 한 번의 정리(전투 전)
   const manage = (fan, now, rng) => {
     Fan.rollDay(fan, now);
-    Fan.claimSupply(fan, now);
-    if (fan.unlocked.rush && Fan.rushCost(fan, now) === 0) Fan.rush(fan, now);
+    const add = (src, p) => { tally.gold[src] += p.gold || 0; tally.xp[src] += p.xp || 0; };
+    add('supply', Fan.claimSupply(fan, now));
+    if (fan.unlocked.rush && Fan.rushCost(fan, now) === 0) add('supply', Fan.rush(fan, now).gain);
     recruit(fan, rng);
     for (const id in fan.heroes) while (Fan.canAwaken(fan, id)) Fan.awaken(fan, id);
     fan.team = pickTeam(fan);
@@ -118,6 +121,7 @@ function makePlayer(G) {
     levels(fan);
     fan.team = pickTeam(fan);
     Fan.restart(fan);
+    if (!fan.auto.push) Fan.challenge(fan);   // 키웠으니 앞에 다시 도전(물러나 모으던 중이면)
   };
   return { manage, pickTeam, reachTier, tally };
 }
@@ -137,7 +141,7 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
   let battles = 0, lastCh = 0, streak = 0, wall = { n: 0, stage: null, day: 0 };
   const note = d => {
     const st = FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))];
-    const ch = fan.stats.stopped && Fan.nextStage(fan.best) == null ? FD.CHAPTERS + 1 : st.ch;   // 21 = 엔딩
+    const ch = Fan.frontier(fan) == null ? FD.CHAPTERS + 1 : st.ch;   // 21 = 엔딩(다 깸 — 그 뒤 마지막 보스에서 져 물러나도)
     for (let c = lastCh + 1; c <= ch; c++) if (reach[c] == null) reach[c] = d;
     lastCh = Math.max(lastCh, ch);
   };
@@ -145,26 +149,30 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
     for (const h of hours) {
       const t0 = day0 + (d - 1) * 24 * HOUR + h * HOUR;
       const len = (20 + Math.floor(rng.next() * 21)) * 60;   // 창을 연 시간(초)
-      const before = fan.stage;
+      const before = fan.best;
       P.manage(fan, t0, rng);
       // 접속 중: 1초씩 전투. 중간(10분마다)에 다시 정리한다 — 깬 보상으로 레벨 · 각성
       for (let s = 0; s < len; s++) {
         const ev = Fan.tick(fan, 1, Fan.NO_MODS, t0 + s * 1000);
-        for (const e of ev) if (e.type === 'fanClear' || e.type === 'fanLose') battles++;
+        for (const e of ev) {
+          if (e.type === 'fanClear' || e.type === 'fanLose' || e.type === 'fanFarm') battles++;
+          const src = e.type === 'fanFarm' ? 'farm' : e.type === 'fanClear' ? 'clear' : null;
+          if (src && e.rewards) { P.tally.gold[src] += e.rewards.gold || 0; P.tally.xp[src] += e.rewards.xp || 0; }
+        }
         if (fan.stats.stopped) break;
         if (s % 600 === 599) P.manage(fan, t0 + s * 1000, rng);
       }
       note(d);
-      // 벽: 한 접속 내내 같은 스테이지에 멈춰 있던 횟수(연속)
-      if (fan.stage === before && !fan.stats.stopped) { streak++; if (streak > wall.n) wall = { n: streak, stage: fan.stage, day: d }; } else streak = 0;
+      // 벽: 한 접속 내내 가장 멀리 깬 곳이 그대로였던 횟수(연속). 벽 = 그 다음 스테이지
+      if (fan.best === before && !fan.stats.stopped && Fan.frontier(fan)) { streak++; if (streak > wall.n) wall = { n: streak, stage: Fan.frontier(fan), day: d }; } else streak = 0;
     }
     const team = fan.team.filter(Boolean);
     byDay.push({
-      day: d, chapter: FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))].ch, stage: fan.stage,
+      day: d, chapter: FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))].ch, stage: fan.stage, best: fan.best,
       power: Fan.teamPower(fan), rec: FD.stagePower(fan.stage),
       heroesAwakened: Object.values(fan.heroes).filter(h => h.tier >= 6).length,
       maxLv: Math.max(...team.map(id => fan.heroes[id].lv)), tiers: team.map(id => fan.heroes[id].tier).join(''),
-      dia: fan.cur.dia, flyers: fan.cur.flyer, pulls: P.tally.pulls, heroes: Object.keys(fan.heroes).length, done: !!(fan.stats.stopped && !Fan.nextStage(fan.best)),
+      dia: fan.cur.dia, flyers: fan.cur.flyer, pulls: P.tally.pulls, gold: Object.assign({}, P.tally.gold), xp: Object.assign({}, P.tally.xp), heroes: Object.keys(fan.heroes).length, done: Fan.frontier(fan) == null,
     });
     if (byDay[byDay.length - 1].done) break;
   }
@@ -208,4 +216,9 @@ if (require.main === module) {
     console.log(String(r.ch).padStart(3) + '  ' + f(r.med) + '  ' + f(r.min) + '  ' + f(r.max) + `  (${r.n}/${r.of})`);
   }
   console.log('가장 긴 벽(접속 내내 멈춘 연속 횟수@스테이지):', runs.map(r => r.wall.n + '@' + (r.wall.stage || '-')).join(' '));
+  // 골드 출처(중앙 시드): 보급함(긴급 포함) · 첫 클리어 · 반복 클리어 — 1 · 3 · 7일째 누계
+  for (const dd of [1, 3, 7]) {
+    const g = runs.map(r => (r.byDay[dd - 1] || r.byDay[r.byDay.length - 1]).gold).sort((x, y) => x.supply - y.supply)[Math.floor((runs.length - 1) / 2)];
+    console.log(`골드 ${dd}일째 누계: 보급 ${Math.round(g.supply)} · 첫 클리어 ${Math.round(g.clear)} · 반복 ${Math.round(g.farm)} (반복/보급 ${(g.farm / Math.max(1, g.supply)).toFixed(2)})`);
+  }
 }

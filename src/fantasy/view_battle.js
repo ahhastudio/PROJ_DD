@@ -1,6 +1,7 @@
 'use strict';
 // 전투 탭: 스테이지 띠 · 전투 장면 캔버스(5 대 5, 피해 숫자, 궁극기 컷인) · 초상 막대(에너지 · 수동 궁극기)
-// · 속도 · 자동 버튼 · 승리/패배 창 · 보급함 · 전투 통계. 전투는 시계가 돌리고 여기서는 그리기만 한다.
+// · 속도 · 자동 버튼 · 승리/패배 창 · 보급함 · 전투 통계 · 행동 줄(스테이지 선택 · 자동 진행 · 보스 도전) · 스테이지 선택 화면.
+// 전투는 시계가 돌리고 여기서는 그리기만 한다. 규칙(고르기 · 도전)은 G.Fan.selectStage · challenge가 맡는다.
 G.FanBattleView = G.FanBattleView || {};
 (() => {
   const B = G.FanBattleView, h = G.h;
@@ -75,9 +76,10 @@ G.FanBattleView = G.FanBattleView || {};
 
   // 시계에서 온 결과(클리어 보상)
   B.onResult = (V, e) => {
-    if (e.type === 'fanClear' && S.end && S.end.result === 'win') S.end.rewards = e.rewards;
+    if ((e.type === 'fanClear' || e.type === 'fanFarm') && S.end && S.end.result === 'win') S.end.rewards = e.rewards;
     if (e.type === 'fanClear' && e.rewards) V.dirty();
-    if (e.type === 'fanLose' && !e.retry) V.dirty();
+    if (e.type === 'fanFallback') { if (B.seen(V)) V.toast(G.t('fan.ui.fallback', { stage: e.from, to: e.to })); V.dirty(); }
+    if (e.type === 'fanChallenge') { if (B.seen(V)) V.toast(G.t('fan.ui.challengeGo', { stage: e.stage })); V.dirty(); }
   };
 
   // ── 배경(장마다 색만 바꿔 캐시) ──
@@ -214,9 +216,11 @@ G.FanBattleView = G.FanBattleView || {};
     S.end = null;
     S.endEl = h('div.fan-end', { hidden: true });
     const scene = h('div.fan-scene', null, S.canvas, S.banner, S.ctrl, S.chest, S.endEl);
+    S.act = h('div.fan-actbar');
     S.pt = h('div.fan-ptbar');
     S.info = h('div.fan-binfo');
-    pane.append(scene, S.pt, S.info);
+    S.sel = h('div.fan-stsel', { hidden: true });
+    pane.append(scene, S.act, S.pt, S.info, S.sel);
     G.Clock.fanBattleHook = onBattle;
     const step = now => {
       const w = V.world, win = w.wm.wins.fantasy;
@@ -250,7 +254,7 @@ G.FanBattleView = G.FanBattleView || {};
       S.endEl.hidden = !key;
       S.endEl.className = 'fan-end' + (showing ? ' ' + e.result : stopped ? ' lose stop' : '');
       if (showing) S.endEl.replaceChildren(...[h('div.big', null, G.t(e.result === 'win' ? 'fan.ui.win' : 'fan.ui.lose')),
-        e.rewards ? h('div.rw', null, ...Object.keys(e.rewards).filter(k => e.rewards[k] > 0).map(k => h('span.fan-cost', null, V.icon(V.CUR_ICON[k]), '+' + V.fmt(e.rewards[k])))) : null].filter(Boolean));
+        e.rewards ? h('div.rw', null, ...Object.keys(e.rewards).filter(k => e.rewards[k] > 0).map(k => h('span.fan-cost', null, V.icon(V.CUR_ICON[k] || 'weapon'), '+' + V.fmt(e.rewards[k])))) : null].filter(Boolean));
       else if (stopped) S.endEl.replaceChildren(h('div.big', null, G.t(G.Fan.allCleared(fan) ? 'fan.ui.allClear' : 'fan.ui.lose')),
         h('button.fan-btn.y', { onclick: () => { G.Fan.restart(fan); S.end = null; V.dirty(); } }, G.t('fan.ui.retryNow')));
     }
@@ -292,20 +296,32 @@ G.FanBattleView = G.FanBattleView || {};
     const fan = w.fan, a = fan.auto, U = fan.unlocked;
     const st = FD.stageList()[Math.max(0, FD.stageIndex(fan.stage))];
     const tp = G.Fan.teamPower(fan), rp = FD.stagePower(fan.stage);
-    V.rebuild(S.banner, JSON.stringify([G.lang, fan.stage, tp, rp]), () => [
+    const farming = FD.stageIndex(fan.stage) <= FD.stageIndex(fan.best) && !a.push;
+    const retryLeft = farming && fan.stats.fallback && a.retryEvery && G.Fan.frontier(fan) ? Math.max(1, G.Fan.FARM.retryEvery - (fan.stats.farmN || 0)) : null;
+    V.rebuild(S.banner, JSON.stringify([G.lang, fan.stage, tp, rp, farming, retryLeft]), () => [
       h('div.sn', null, h('b', null, fan.stage), G.t('fan.ch.' + st.ch), st.boss ? h('span.tag.boss', null, G.t('fan.ui.boss')) : st.elite ? h('span.tag', null, G.t('fan.ui.elite')) : null),
       h('div.sp' + (tp >= rp ? '.ok' : '.low'), null, '⚡' + V.fmt(tp) + ' / ' + V.fmt(rp)),
+      farming ? h('div.farm', null, G.t('fan.ui.farming'), retryLeft != null ? ' · ' + G.t('fan.ui.retryIn', { n: retryLeft }) : null) : null,
     ]);
     const tog = (on, label, fn, locked, title) => h('button.fan-tog' + (on ? '.on' : '') + (locked ? '.locked' : ''), { onclick: fn, title }, locked ? V.icon('lock') : null, label);
-    V.rebuild(S.ctrl, JSON.stringify([G.lang, a.speed, a.ult, a.retry, U.autoUlt]), () => [
+    V.rebuild(S.ctrl, JSON.stringify([G.lang, a.speed, a.ult, a.retryEvery, U.autoUlt]), () => [
       tog(a.speed === 2, a.speed === 2 ? '×2' : '×1', () => { a.speed = a.speed === 2 ? 1 : 2; V.dirty(); }, false, G.t('fan.ui.speed')),
       tog(a.ult && U.autoUlt, G.t('fan.ui.autoUlt'), () => {
         if (!U.autoUlt) { V.toast(V.lockMsg('autoUlt')); return; }
         a.ult = !a.ult; const b = G.Fan.battle(fan); if (b) b.opts.autoUlt = a.ult; V.dirty();
       }, !U.autoUlt, G.t('fan.ui.autoUltT')),
-      tog(a.retry, G.t('fan.ui.retry'), () => { a.retry = !a.retry; V.dirty(); }, false, G.t('fan.ui.retryT')),
+      tog(a.retryEvery, G.t('fan.ui.retryEvery'), () => { a.retryEvery = !a.retryEvery; V.dirty(); }, false, G.t('fan.ui.retryEveryT', { n: G.Fan.FARM.retryEvery })),
     ]);
-    const lostLast = !!fan.stats.stopped || (fan.stats.tries || 0) > 0;
+    // 행동 줄: 스테이지 선택 · 자동 진행 스위치 · (자동 진행이 꺼져 있고 앞이 남았으면) 보스 도전
+    const fr = G.Fan.frontier(fan);
+    V.rebuild(S.act, JSON.stringify([G.lang, a.push, fr]), () => [
+      h('button.fan-btn.b.sm.stbtn', { onclick: () => { B.page = 'ch'; V.dirty(); } }, V.icon('map'), G.t('fan.ui.stages')),
+      h('button.fan-sw' + (a.push ? '.on' : ''), { role: 'switch', 'aria-checked': String(!!a.push), title: G.t('fan.ui.pushT'),
+        onclick: () => { a.push = !a.push; fan.stats.fallback = false; V.dirty(); } }, h('span.kn'), h('span.lb', null, G.t('fan.ui.push'))),
+      !a.push && fr ? h('button.fan-btn.y.chal', { onclick: () => { if (G.Fan.challenge(fan)) { B.page = null; V.dirty(); } } }, V.icon('battle'), G.t('fan.ui.challenge'), h('span.to', null, fr)) : null,
+    ]);
+    renderSel(V, fan);
+    const lostLast = !!fan.stats.stopped || (fan.stats.tries || 0) > 0 || !!fan.stats.fallback;
     V.rebuild(S.info, JSON.stringify([G.lang, lostLast, fan.stats.stopped, U.rush, lostLast && G.FanMisc.tipSig(fan), V.partsTick]), () => {
       S.statsEl = h('div.fan-stats');
       return [
@@ -313,5 +329,48 @@ G.FanBattleView = G.FanBattleView || {};
         h('div.fan-card', null, h('div.fan-h', null, V.icon('stats'), G.t('fan.ui.bstats')), S.statsEl),
       ];
     });
+  };
+
+  // ── 스테이지 선택: 장 목록(B.page = 'ch') → 스테이지 칸(B.page = 장 번호). 깬 곳은 눌러 거기서 반복, 앞은 도전 ──
+  B.page = null;
+  const head = (V, title, back, backLabel) => h('div.fan-sthead', null,
+    h('button.fan-btn.b.sm', { onclick: back }, V.icon('back'), backLabel || null), h('b', null, title));
+  const chapterList = (V, fan, L, bi, fi) => {
+    const curCh = L[Math.max(0, FD.stageIndex(fan.stage))].ch, rows = [];
+    for (let ch = 1, i0 = 0; ch <= FD.CHAPTERS; ch++) {
+      const n = FD.chapterSize(ch), first = i0; i0 += n;
+      const done = Math.max(0, Math.min(n, bi - first + 1)), locked = first > fi;
+      rows.push(h('button.fan-chrow' + (locked ? '.lock' : '') + (done === n ? '.done' : '') + (ch === curCh ? '.here' : ''), {
+        onclick: () => { if (locked) { V.toast(G.t('fan.ui.stLocked')); return; } B.page = ch; V.dirty(); },
+      }, h('span.no', null, String(ch)),
+      h('span.nm', null, h('b', null, G.t('fan.ch.' + ch)), h('span.bar', null, h('i', { style: { width: (100 * done / n) + '%' } }))),
+      h('span.ct', null, locked ? V.icon('lock') : done === n ? V.icon('star') : done + '/' + n)));
+    }
+    return [head(V, G.t('fan.ui.stageSel'), () => { B.page = null; V.dirty(); }), h('div.fan-sub.hint', null, G.t('fan.ui.farmHint')), h('div.fan-chlist', null, ...rows)];
+  };
+  const stageGrid = (V, fan, ch, L, bi, fi) => {
+    const tiles = L.filter(s => s.ch === ch).map(s => {
+      const i = FD.stageIndex(s.id), done = i <= bi, front = i === fi, cur = s.id === fan.stage, best = s.id === fan.best;
+      const cls = (done ? '.done' : front ? '.front' : '.lock') + (cur ? '.cur' : '') + (s.boss ? '.boss' : s.elite ? '.elite' : '');
+      return h('button.fan-st' + cls, {
+        title: s.id + (s.boss ? ' · ' + G.t('fan.ui.boss') : s.elite ? ' · ' + G.t('fan.ui.elite') : ''),
+        onclick: () => {
+          if (done) { if (G.Fan.selectStage(fan, s.id)) { B.page = null; V.toast(G.t('fan.ui.farmTo', { stage: s.id })); V.dirty(); } }
+          else if (front) { if (G.Fan.challenge(fan)) { B.page = null; V.dirty(); } }
+          else V.toast(G.t('fan.ui.stLocked'));
+        },
+      }, s.boss ? V.icon('crown', 'ic') : s.elite ? V.icon('star', 'ic') : null,
+      h('b', null, String(s.st)),
+      !done && !front ? V.icon('lock', 'lk') : null,
+      best ? V.icon('flag', 'bf') : null,
+      cur ? h('span.mk.cur', null, G.t('fan.ui.stCur')) : front ? h('span.mk.front', null, G.t('fan.ui.stFront')) : best ? h('span.mk.best', null, G.t('fan.ui.stBest')) : null);
+    });
+    return [head(V, G.t('fan.ui.chN', { n: ch }) + ' · ' + G.t('fan.ch.' + ch), () => { B.page = 'ch'; V.dirty(); }, G.t('fan.ui.chapters')), h('div.fan-stgrid', null, ...tiles)];
+  };
+  const renderSel = (V, fan) => {
+    S.sel.hidden = !B.page;
+    if (!B.page) return;
+    const L = FD.stageList(), bi = FD.stageIndex(fan.best), fr = G.Fan.frontier(fan), fi = fr ? FD.stageIndex(fr) : L.length;
+    V.rebuild(S.sel, JSON.stringify([G.lang, B.page, fan.best, fan.stage]), () => (B.page === 'ch' ? chapterList(V, fan, L, bi, fi) : stageGrid(V, fan, B.page, L, bi, fi)), String(B.page));
   };
 })();

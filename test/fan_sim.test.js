@@ -38,26 +38,27 @@ test('auto_advance: 강한 진형으로 120초 틱하면 스테이지가 오른�
   assert.equal(f.day, Fan.dayKey(T0));
 });
 
-test('auto_retry_on_restarts_same_stage', () => {
+// 물러나 모으기(2026-12-02)로 바뀜: 옛 auto.retry(진 곳 반복 / 끄면 멈춤)는 없다. 깬 곳이 없으면 그 자리에서 계속 다시 한다
+test('lose_without_clear_keeps_retrying', () => {
   const f = Fan.starter(Fan.newState(3)); f.stage = FD.stageList()[FD.stageList().length - 1].id;   // 시작 영웅으로 마지막 스테이지는 바로 진다
-  f.auto.retry = true;
   const ev = runTicks(f, 5);
   assert.ok(ev.filter(e => e.type === 'fanLose').length >= 2);
   assert.equal(f.stage, FD.stageList()[FD.stageList().length - 1].id);
   assert.ok(!f.stats.stopped);
 });
 
-test('auto_retry_off_stops: 재도전을 끄고 지면 멈춘다', () => {
-  const f = Fan.starter(Fan.newState(3)); f.stage = FD.stageList()[FD.stageList().length - 1].id;
-  f.auto.retry = false;
+test('lose_never_stops_and_restart_resumes: 져도 멈추지 않는다(retryEvery를 꺼도) · 멈춤은 restart로 푼다', () => {
+  const f = Fan.starter(Fan.newState(3)); f.best = '1-3'; f.stage = FD.stageList()[FD.stageList().length - 1].id;
+  f.auto.retryEvery = false;
   const ev = runTicks(f, 5);
-  assert.equal(ev.filter(e => e.type === 'fanLose').length, 1);
-  assert.ok(f.stats.stopped);
-  assert.equal(f.stage, FD.stageList()[FD.stageList().length - 1].id);
+  assert.equal(ev.filter(e => e.type === 'fanLose').length >= 1, true);
+  assert.ok(!f.stats.stopped);
+  assert.equal(f.stage, '1-3');
+  f.stats.stopped = true;
   assert.equal(runTicks(f, 5).length, 0);
   Fan.restart(f);
   assert.ok(!f.stats.stopped);
-  assert.equal(runTicks(f, 1).filter(e => e.type === 'fanLose').length, 1);
+  assert.ok(runTicks(f, 60).length > 0);
 });
 
 test('battle_speed_mod_scales_dt', () => {

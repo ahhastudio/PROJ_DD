@@ -26,7 +26,7 @@ G.Fan = G.Fan || {};
       best: '0-0', stage: '1-1',
       supplyAt: 0, day: 0, daily: {},
       focus: {},                                  // 관심 명단: 진영별 영웅 5명
-      auto: { ult: false, retry: true },
+      auto: { ult: false, push: true, retryEvery: true },   // push: 이기면 다음으로 · retryEvery: 물러난 뒤 자동 재도전
       unlocked: {}, stats: {},
     };
   };

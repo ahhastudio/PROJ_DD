@@ -33,6 +33,9 @@ G.FanView = G.FanView || {};
     heart: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="currentColor"/>',
     shield: '<path d="M12 2l8 3v6c0 5.5-3.5 9.5-8 11-4.5-1.5-8-5.5-8-11V5z" fill="currentColor"/>',
     boots: '<path d="M7 3h6v10l7 3v4H5v-4l2-1z" fill="currentColor"/>',
+    map: '<path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z" fill="currentColor" opacity=".35"/><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    crown: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor" stroke="rgba(0,0,0,.25)" stroke-width="1" stroke-linejoin="round"/><circle cx="12" cy="15" r="1.6" fill="#fff" opacity=".85"/>',
+    flag: '<path d="M5 2v20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3h12l-3 4 3 4H6z" fill="currentColor"/>',
   };
   V.icon = (name, cls) => {
     const s = h('span.fan-ico' + (cls ? '.' + cls : ''));
@@ -200,7 +203,7 @@ G.FanView = G.FanView || {};
         else G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
       }
-      if (e.type === 'fanClear' || e.type === 'fanLose') G.FanBattleView && G.FanBattleView.onResult(V, e);
+      if (['fanClear', 'fanLose', 'fanFarm', 'fanFallback', 'fanChallenge'].includes(e.type)) G.FanBattleView && G.FanBattleView.onResult(V, e);
     }
   };
 

@@ -9,13 +9,16 @@ G.Fan = G.Fan || {};
   Fan.SUPPLY = { cap: CAP, gold: 0.5, goldPer: 0.12, xp: 0.25, xpPer: 0.06, dust: 0.0004, dustPer: 0.00012, gear: 0.00002, gearPer: 0.000006, dia: 0.04, diaPer: 0.00006 };
   Fan.RUSH = { hours: 2, costs: [0, 50, 80, 100] };
 
-  Fan.supplyRate = fan => {
-    const i = Math.max(0, FD.stageIndex(fan.best)), S = Fan.SUPPLY;
+  // 스테이지 순번 i의 초당 단가
+  Fan.supplyRateAt = i => {
+    const S = Fan.SUPPLY;
+    i = Math.max(0, i);
     return {
       gold: S.gold + S.goldPer * i, xp: S.xp + S.xpPer * i,
       dust: S.dust + S.dustPer * i, gearChance: S.gear + S.gearPer * i, dia: S.dia + S.diaPer * i,
     };
   };
+  Fan.supplyRate = fan => Fan.supplyRateAt(FD.stageIndex(fan.best));
 
   // 소수점 이월: 키마다 floor로 버리던 나머지를 fan.stats.supplyFrac에 쌓아 다음 수령에 더한다(자주 받아도 손해가 없게)
   const KEYS = ['gold', 'xp', 'dust', 'dia', 'gear'];
@@ -70,5 +73,35 @@ G.Fan = G.Fan || {};
     pay(fan, p);
     keepFrac(fan, p);
     return { ok: true, cost, gain: p };
+  };
+
+  // ── 반복 클리어(이미 깬 스테이지를 다시 이김) 보상 ──
+  // 그 스테이지 보급 단가 × sec초치 골드 · 경험치 · 가루 + 낮은 장비 확률. 다이아 · 전단 · 증표는 없다(첫 클리어 · 보급함 몫).
+  //   sec — 봇으로 맞춤(2026-12-01): 막혀서 모으는 동안 초반 수입이 보급함만일 때의 약 2배가 되게, 벽은 그대로 하룻밤.
+  //   retryEvery — 물러난 뒤 이만큼 모으면 앞(안 깬 곳)에 자동으로 다시 도전(fan.auto.retryEvery)
+  Fan.FARM = { sec: 120, gear: 0.02, retryEvery: 10 };
+  Fan.farmReward = (fan, id) => {
+    const i = FD.stageIndex(id);
+    if (i < 0 || i > FD.stageIndex(fan.best)) return null;
+    const r = Fan.supplyRateAt(i), n = Fan.FARM.sec;
+    return { gold: r.gold * n, xp: r.xp * n, dust: r.dust * n, gear: Fan.FARM.gear };
+  };
+  // 반복 보상을 준다. 소수점은 fan.stats.farmFrac에 이월(보급함과 같은 방식). 장비는 fan.rs로 굴린다
+  const FARM_KEYS = ['gold', 'xp', 'dust'];
+  Fan.payFarm = (fan, id, mods = Fan.NO_MODS) => {
+    const r = Fan.farmReward(fan, id), p = { gold: 0, xp: 0, dust: 0, gear: 0 };
+    if (!r) return p;
+    const raw = { gold: r.gold * mods.mul('gold'), xp: r.xp * mods.mul('xp'), dust: r.dust };
+    const fr = Object.assign({}, fan.stats.farmFrac || {});
+    for (const k of FARM_KEYS) {
+      const t = raw[k] + (Number.isFinite(fr[k]) && fr[k] > 0 ? fr[k] : 0), n = Math.floor(t + 1e-9);
+      p[k] = n; fr[k] = Math.max(0, t - n);
+      fan.cur[k] += n;
+    }
+    fan.stats.farmFrac = fr;
+    const rng = G.rng(fan.rs);
+    if (rng.next() < r.gear && Fan.makeGear) { fan.gearInv.push(Fan.makeGear(fan, id, rng)); p.gear = 1; }
+    fan.rs = rng.state();
+    return p;
   };
 })();
