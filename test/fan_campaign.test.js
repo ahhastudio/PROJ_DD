@@ -108,3 +108,27 @@ test('daily_reset_midnight', () => {
   assert.equal(Fan.rollDay(f, early), false);
   assert.equal(f.day, '2026-06-02');
 });
+
+test('rush_applies_mods', () => {
+  const t = new Date(2026, 5, 1, 12).getTime();
+  const mk = () => { const f = Fan.newState(1); f.best = '3-36'; f.unlocked.rush = true; return f; };
+  const a = mk(), b = mk();
+  const base = Fan.rush(a, t).gain, m = Fan.rush(b, t, MODS({ idle: 2, gold: 1.5, xp: 2 })).gain;
+  assert.ok(Math.abs(m.gold - base.gold * 3) <= 2);
+  assert.ok(Math.abs(m.xp - base.xp * 4) <= 2);
+  assert.equal(m.sec, 2 * H);
+});
+
+test('rush_cost_rolls_day', () => {
+  const f = Fan.newState(1); f.best = '3-36'; f.unlocked.rush = true; f.cur.dia = 1000;
+  const late = new Date(2026, 5, 1, 23, 59).getTime(), early = new Date(2026, 5, 2, 0, 1).getTime();
+  Fan.rush(f, late);
+  assert.equal(Fan.rushCost(f, late), 50);
+  assert.equal(Fan.rushCost(f, early), 0);
+});
+
+test('supply_new_state_zero', () => {
+  const f = Fan.newState(1);
+  assert.equal(f.supplyAt, 0);
+  assert.equal(Fan.supplyPending(f, Date.now(), Fan.NO_MODS).sec, 0);
+});
