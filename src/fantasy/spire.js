@@ -16,6 +16,7 @@ G.Fan = G.Fan || {};
     main: { ref0: 12, refPer: 1.85 },                  // 기준 레벨 = ref0 + refPer × 층 (1층 ≈ 2-1, 300층 ≈ 567)
     faction: { ref0: 140, refPer: 1.4 },               // 진영 첨탑은 진영 영웅만 쓰니 시작은 10-1보다 낮게, 300층은 본 첨탑 300층과 같게
     floorReward: { gold: 120, goldPer: 8, dust: 1, dustPer: 0.05 },
+    charmEvery: 25,                                    // 25층마다 처음 깰 때 부적 1
     milestone: { dia: 20, diaPer: 2, flyer: 5, gear: 1 },   // 10층마다: dia = 20 + 2 × (층/10 − 1), 장비 1점
   };
 
@@ -128,6 +129,12 @@ G.Fan = G.Fan || {};
     if (Fan.count) Fan.count(fan, 'spire', 1, now);
     fan.cur.gold += rewards.gold; fan.cur.dust += rewards.dust; fan.cur.dia += rewards.dia; fan.cur.flyer += rewards.flyer;
     if (rewards.gear) Fan.rollGear(fan, rewards.gear);
-    return { kind, floor, rewards };
+    // 25층마다 처음 깰 때 부적 1(층 · 종류 · fan.seed로 시드, 가방이 차면 탐사 주화로 대신 — 얻기는 해금 전에도 된다)
+    let charm = null;
+    if (floor % Fan.SPIRE.charmEvery === 0 && Fan.charmGain) {
+      const uid = Fan.charmGain(fan, undefined, Fan.charmRng(Fan.charmSeed(fan, 'spire', kind, floor)));
+      charm = uid ? { uid, id: Fan.charmFind(fan, uid).id } : { uid: null, coin: Fan.CHARM.bagFullCoin };
+    }
+    return { kind, floor, rewards, charm };
   };
 })();

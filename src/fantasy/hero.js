@@ -40,6 +40,7 @@ G.Fan = G.Fan || {};
       puzzle: Fan.newPuzzle(),                    // 전술 시험(puzzle.js)
       hunt: Fan.newHunt(),                        // 거대 마수 사냥(hunt.js)
       duel: Fan.newDuel(),                        // 결투장(duel.js)
+      charms: Fan.newCharms(),                    // 부적(charm.js)
     };
   };
 
@@ -123,6 +124,7 @@ G.Fan = G.Fan || {};
       const g = Fan.gearStats(fan, id) || {};
       for (const k of ['hp', 'atk', 'def', 'spd', 'crit']) s[k] += g[k] || 0;
     }
+    if (Fan.charmStats) Fan.charmStats(fan, id, s);   // 자기 부적 능력치 비율(charm.js)
     return s;
   };
   Fan.stats = (fan, id) => Fan.statsAt(fan, id, Fan.levelOf(fan, id));

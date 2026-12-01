@@ -313,6 +313,13 @@ G.Fan = G.Fan || {};
     if (m.kind === 'boss') Object.assign(rewards, D.ess[m.floor]);
     for (const k in rewards) fan.cur[k] = (fan.cur[k] || 0) + rewards[k];
     R.r = m.r; R.c = m.c;
+    // 정예는 확률(charmElite), 3층 보스는 꼭 부적 1 — 굴림은 fan.seed + 창 열쇠 + 층 + 칸(fan.rs 안 씀)
+    let charm = null;
+    const rr = Fan.charmRng(seedOf(fan, 'charm', m.key, m.floor, m.r, m.c));
+    if (m.kind === 'elite' ? rr() < D.charmElite : (m.kind === 'boss' && m.floor >= D.rows.length - 1)) {
+      const uid = Fan.charmGain(fan, undefined, rr);
+      charm = uid ? { uid, id: Fan.charmFind(fan, uid).id } : { uid: null, coin: Fan.CHARM.bagFullCoin };
+    }
     if (Fan.count) Fan.count(fan, 'delve', 1, now);
     if (m.kind === 'boss') {
       const d = dv(fan);
@@ -323,6 +330,6 @@ G.Fan = G.Fan || {};
         R.offer = null; R.helperOffer = null; R.revivePick = false;
       }
     }
-    return { win: true, rewards, floor: m.floor, done: R.done };
+    return { win: true, rewards, floor: m.floor, done: R.done, charm };
   };
 })();

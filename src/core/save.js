@@ -55,6 +55,22 @@ G.Save = G.Save || {};
     Number.isInteger(u.rating) && u.rating >= 0 && Number.isInteger(u.wins) && u.wins >= 0 &&
     Array.isArray(u.def) && u.def.length === 5 && u.def.every(x => x === null || (typeof x === 'string' && G.FD.HERO[x])) &&
     Array.isArray(u.log) && u.log.length <= 20 && u.log.every(e => isObj(e) && fin(e.at) && (e.kind === 'atk' || e.kind === 'def') && typeof e.win === 'boolean' && Number.isInteger(e.d));
+  // 부적 칸(옛 저장엔 없다 → 기본값). 깨졌으면 loadFan이 이 칸만 기본값으로
+  const validCharms = (c, f) => {
+    if (!isObj(c) || !Array.isArray(c.inv) || c.inv.length > G.Fan.CHARM.bag || !Number.isInteger(c.next) || c.next < 1 || !isObj(c.worn)) return false;
+    const uids = new Set();
+    for (const it of c.inv) {
+      if (!isObj(it) || !Number.isInteger(it.uid) || it.uid < 1 || it.uid >= c.next || uids.has(it.uid) || !G.FD.CHARM[it.id] || !Number.isInteger(it.lv) || it.lv < 1 || it.lv > G.Fan.CHARM.maxLv) return false;
+      uids.add(it.uid);
+    }
+    const seen = new Set();
+    for (const h in c.worn) {
+      const u = c.worn[h];
+      if (!f.heroes[h] || !uids.has(u) || seen.has(u)) return false;
+      seen.add(u);
+    }
+    return true;
+  };
   const validDelve = (d, f) => {
     const FD = G.FD, D = G.Fan.DELVE, NF = D.rows.length, MID = Math.floor(D.lanes / 2);
     if (!isObj(d) || typeof d.key !== 'string' || !Number.isInteger(d.runs) || d.runs < 0 || !Number.isInteger(d.bestFloor) || d.bestFloor < 0 || d.bestFloor > NF) return false;
@@ -194,6 +210,7 @@ G.Save = G.Save || {};
     if (!validPuzzle(f.puzzle)) return false;
     if (!validHunt(f.hunt)) return false;
     if (!validDuel(f.duel)) return false;
+    if (!validCharms(f.charms, f)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -208,6 +225,7 @@ G.Save = G.Save || {};
       if (!validPuzzle(f.puzzle)) f.puzzle = G.Fan.newPuzzle();   // 깨진 시험 칸만 기본값
       if (!validHunt(f.hunt)) f.hunt = G.Fan.newHunt();           // 깨진 사냥 칸만 기본값
       if (!validDuel(f.duel)) f.duel = G.Fan.newDuel();           // 깨진 결투장 칸만 기본값
+      if (!validCharms(f.charms, f)) f.charms = G.Fan.newCharms();   // 깨진 부적 칸만 기본값
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
