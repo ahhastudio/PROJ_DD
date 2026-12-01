@@ -6,12 +6,11 @@ G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
 
-  // 0~15등급. exp = 가짜 충전 포인트 문턱. perks: supplyH(보급함 상한 +시간) · rushExtra(유료 긴급 보급 +회) · speed3(×3 배속) · shopSlots(상점 칸 +, 표시만)
+  // 0~15등급. exp = 가짜 충전 포인트 문턱. perks: supplyH(보급함 상한 +시간) · rushExtra(유료 긴급 보급 +회) · speed3(×3 배속)
   const EXP = [0, 6, 30, 98, 198, 328, 648, 1000, 1600, 2500, 4000, 6000, 10000, 16000, 30000, 60000];
   const SUPPLY_H = [0, 2, 2, 4, 4, 6, 6, 8, 8, 10, 10, 12, 12, 12, 12, 12];
   const RUSH_X = [0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3];
-  const SHOP_X = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2];
-  Fan.VIP = EXP.map((exp, i) => ({ exp, title: 'fan.vip.title.' + i, perks: { supplyH: SUPPLY_H[i], rushExtra: RUSH_X[i], speed3: i >= 4, shopSlots: SHOP_X[i] } }));
+  Fan.VIP = EXP.map((exp, i) => ({ exp, title: 'fan.vip.title.' + i, perks: { supplyH: SUPPLY_H[i], rushExtra: RUSH_X[i], speed3: i >= 4 } }));
   FD.addTextKeys(Fan.VIP.map(v => v.title));
 
   Fan.newVip = () => ({ exp: 0, mute: false, offerMute: {}, day: '', shown: 0, fakeN: 0 });
@@ -26,12 +25,11 @@ G.Fan = G.Fan || {};
   };
   Fan.vipPerks = (fan, mods) => Fan.VIP[Fan.vipLevel(fan, mods)].perks;
 
-  // 배속: 1 · 2, 3은 VIP 혜택이 있을 때만(없으면 1)
+  // 배속: 1 · 2, 3은 VIP 혜택이 있을 때만(없으면 2)
   Fan.speedMul = fan => {
     const s = fan.auto && fan.auto.speed;
-    if (s === 2) return 2;
-    if (s === 3 && Fan.vipPerks(fan).speed3) return 3;
-    return 1;
+    if (s === 3) return Fan.vipPerks(fan).speed3 ? 3 : 2;   // 혜택 없이 3이면 2로
+    return s === 2 ? 2 : 1;
   };
 
   // ── 가짜 상품 ── 가격은 가짜 원화 · 달러

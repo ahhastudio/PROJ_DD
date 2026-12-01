@@ -12,7 +12,7 @@ test('vip_zero_legit', () => {
   const f = Fan.newGame(1, NOW);
   assert.equal(Fan.vipLevel(f), 0);
   const p = Fan.vipPerks(f);
-  assert.deepEqual(P({ s: p.supplyH, r: p.rushExtra, x: p.speed3, o: p.shopSlots }), { s: 0, r: 0, x: false, o: 0 });
+  assert.deepEqual(P({ s: p.supplyH, r: p.rushExtra, x: p.speed3 }), { s: 0, r: 0, x: false });
   assert.equal(Fan.VIP.length, 16);
   for (let i = 1; i < 16; i++) assert.ok(Fan.VIP[i].exp > Fan.VIP[i - 1].exp);
   // 1단계 값 그대로: 상한 12시간 · 긴급 보급 무료 1 + 유료 3
@@ -24,7 +24,7 @@ test('vip_zero_legit', () => {
   assert.deepEqual(costs, [0, 50, 80, 100]);
   assert.equal(Fan.rushCost(f, NOW), null);
   // 속도 3은 혜택 없이는 안 된다
-  f.auto.speed = 3; assert.equal(Fan.speedMul(f), 1);
+  f.auto.speed = 3; assert.equal(Fan.speedMul(f), 2);
   f.auto.speed = 2; assert.equal(Fan.speedMul(f), 2);
   // mods 매개변수는 자리만 있다
   assert.equal(Fan.vipLevel(f, Fan.NO_MODS), 0);
