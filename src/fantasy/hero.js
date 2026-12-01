@@ -1,0 +1,111 @@
+'use strict';
+// 판타지 영웅 성장 — 보유 · 레벨 · 각성 · 능력치 · 전투력. DOM 없음.
+// 장비는 G.Fan.gearStats(fan,id) 훅으로 붙는다(Task 7).
+G.Fan = G.Fan || {};
+(() => {
+  const FD = G.FD, Fan = G.Fan;
+  Fan.NO_MODS = { mul: () => 1, flag: () => false };
+
+  // 곡선 상수(봇으로 조정)
+  const K = {
+    costGold: 40, costXp: 25, costGrow: 1.045,   // 레벨 비용: 기본 × grow^(lv-1)
+    dustFrom: 60, dustStep: 20,                  // 레벨 60부터 각성 가루가 든다(20레벨마다 +1)
+    lvGrow: 0.10,                                // 레벨당 능력치 +10%(1레벨 기준)
+    tierGrow: 0.12,                              // 각성 단계당 능력치 +12%
+    crit: 0.05,                                  // 기본 치명
+  };
+  Fan.CURVE = K;
+
+  Fan.newState = (seed = 1) => {
+    const cur = {};
+    for (const c of FD.CURRENCIES) cur[c] = 0;
+    return {
+      seed, rs: seed,
+      heroes: {}, bag: {}, cur, gearInv: [],
+      team: [null, null, null, null, null],
+      best: '0-0', stage: '1-1',
+      supplyAt: 0, day: 0, daily: {},
+      focus: {},                                  // 관심 명단: 진영별 영웅 5명
+      auto: { ult: false, retry: true },
+      unlocked: {}, stats: {},
+    };
+  };
+
+  Fan.addCopy = (fan, id, n = 1) => {
+    if (!FD.HERO[id] || n <= 0) return;
+    let h = fan.heroes[id];
+    if (!h) { h = fan.heroes[id] = { copies: 0, tier: 0, lv: 1, star: 0, gear: {} }; n--; }   // 처음 1장은 영웅 자체
+    h.copies += n;
+  };
+
+  Fan.levelCost = lv => {
+    const g = Math.pow(K.costGrow, lv - 1);
+    return {
+      gold: Math.round(K.costGold * lv * g),
+      xp: Math.round(K.costXp * lv * g),
+      dust: lv >= K.dustFrom ? Math.floor(lv / K.dustStep) - 1 : 0,
+    };
+  };
+
+  const capOf = h => FD.TIERS[h.tier].cap;
+  Fan.canLevel = (fan, id) => {
+    const h = fan.heroes[id];
+    if (!h || h.lv >= capOf(h)) return false;
+    const c = Fan.levelCost(h.lv);
+    return fan.cur.gold >= c.gold && fan.cur.xp >= c.xp && fan.cur.dust >= c.dust;
+  };
+  // 비용 배율은 획득 쪽(Task 5)에서 다룬다 → mods는 받기만 한다
+  Fan.levelUp = (fan, id, mods) => {
+    if (!Fan.canLevel(fan, id)) return false;
+    const h = fan.heroes[id], c = Fan.levelCost(h.lv);
+    fan.cur.gold -= c.gold; fan.cur.xp -= c.xp; fan.cur.dust -= c.dust;
+    h.lv++;
+    return true;
+  };
+
+  // 다음 각성 단계에 필요한 장수. 더 오를 수 없으면 null
+  Fan.awakenNeed = (fan, id) => {
+    const h = fan.heroes[id];
+    if (!h) return null;
+    if (h.tier >= FD.RARITY[FD.HERO[id].rarity].maxTier || h.tier >= FD.TIERS.length - 1) return null;
+    return FD.TIERS[h.tier + 1].copies;
+  };
+  Fan.awaken = (fan, id) => {
+    const need = Fan.awakenNeed(fan, id);
+    if (need == null) return false;
+    const h = fan.heroes[id];
+    if (h.copies < need) return false;
+    h.copies -= need; h.tier++; h.star = FD.TIERS[h.tier].star;
+    return true;
+  };
+
+  // 능력치: 기본 × 레벨 × 단계 (+ 장비 훅)
+  Fan.stats = (fan, id) => {
+    const h = fan.heroes[id], d = FD.HERO[id];
+    if (!h || !d) return { hp: 0, atk: 0, def: 0, spd: 0, crit: 0 };
+    const m = (1 + K.lvGrow * (h.lv - 1)) * (1 + K.tierGrow * h.tier);
+    const s = {
+      hp: Math.round(d.base.hp * m), atk: Math.round(d.base.atk * m),
+      def: Math.round(d.base.def * m), spd: d.base.spd, crit: K.crit,
+    };
+    if (Fan.gearStats) {
+      const g = Fan.gearStats(fan, id) || {};
+      for (const k of ['hp', 'atk', 'def', 'spd', 'crit']) s[k] += g[k] || 0;
+    }
+    return s;
+  };
+
+  Fan.power = (fan, id) => {
+    if (!fan.heroes[id]) return 0;
+    const s = Fan.stats(fan, id);
+    return Math.round(s.hp / 10 + s.atk * 2 + s.def * 3 + s.spd);
+  };
+  Fan.teamPower = fan => fan.team.reduce((p, id) => p + (id ? Fan.power(fan, id) : 0), 0);
+
+  // 스킬 n(0~3): 해금 레벨에 1, 이후 20레벨마다 +1. 못 열었으면 0
+  Fan.skillLevel = (fan, id, n) => {
+    const h = fan.heroes[id], u = FD.SKILL_UNLOCK[n];
+    if (!h || u == null || h.lv < u) return 0;
+    return 1 + Math.floor((h.lv - u) / FD.SKILL_LV_STEP);
+  };
+})();
