@@ -42,6 +42,7 @@ G.Fan = G.Fan || {};
       duel: Fan.newDuel(),                        // 결투장(duel.js)
       charms: Fan.newCharms(),                    // 부적(charm.js)
       familiar: Fan.newFamiliar(),                // 동반수(familiar.js)
+      journal: Fan.newJournal(), modeShop: Fan.newModeShop(),   // 원정 수첩(journal.js) · 모드 상점(modeshop.js)
       keepsake: {},                               // 애장 무기 { 영웅 id: lv }(keepsake.js)
     };
   };

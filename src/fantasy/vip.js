@@ -45,6 +45,7 @@ G.Fan = G.Fan || {};
     { id: 'chapterPack', krw: 14900, usd: 11.99, off: 70, on: ['chapter'] },
     { id: 'limitedHero', krw: 29900, usd: 24.99, off: 85, on: ['lose', 'awakenShort'] },
     { id: 'dustBag', krw: 3300, usd: 2.99, off: 60, on: ['awakenShort'] },
+    { id: 'journal', krw: 9900, usd: 7.99, off: 50, on: [] },   // 수첩 프리미엄 줄: 수첩 화면에서만 보인다(사건으로는 안 뜬다)
   ];
   // 가짜 「원래 가격」(off % 할인 전): 원화는 ×900원 꼴, 달러는 .99 꼴로 올려 그럴듯하게
   Fan.offerWas = id => {

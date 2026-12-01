@@ -101,6 +101,7 @@ G.Fan = G.Fan || {};
     const t = roll(fan, now);
     if (t.claimed[id] || (t[d.which][d.key] || 0) < d.need) return null;
     t.claimed[id] = true;
+    if (Fan.journalXp) Fan.journalXp(fan, d.pts, now);   // 원정 수첩 점수(journal.js)
     return { id, pts: d.pts, total: Fan.taskPoints(fan, d.which, now) };
   };
 

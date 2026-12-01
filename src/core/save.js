@@ -79,6 +79,13 @@ G.Save = G.Save || {};
   };
   // 애장 무기 칸(옛 저장엔 없다 → 기본값): { 영웅 id: 1~30 }
   const validKeepsake = m => isObj(m) && Object.keys(m).every(id => G.FD.HERO[id] && Number.isInteger(m[id]) && m[id] >= 1 && m[id] <= G.Fan.KEEPSAKE.max);
+  // 원정 수첩 · 모드 상점 칸(옛 저장엔 없다 → 기본값)
+  const validJournal = j => {
+    const J = G.Fan.JOURNAL, lvs = x => isObj(x) && Object.keys(x).every(k => /^\d+$/.test(k) && +k >= 1 && +k <= J.levels && x[k] === true);
+    return isObj(j) && typeof j.season === 'string' && Number.isInteger(j.xp) && j.xp >= 0 && j.xp <= J.levels * J.xpPer && lvs(j.free) && lvs(j.prem) && typeof j.premium === 'boolean';
+  };
+  const validModeShop = m => isObj(m) && typeof m.week === 'string' && isObj(m.bought) &&
+    Object.keys(m.bought).every(k => G.Fan.modeShopKeys().includes(k) && Number.isInteger(m.bought[k]) && m.bought[k] >= 0 && m.bought[k] <= G.Fan.modeShopLimit(k));
   const validDelve = (d, f) => {
     const FD = G.FD, D = G.Fan.DELVE, NF = D.rows.length, MID = Math.floor(D.lanes / 2);
     if (!isObj(d) || typeof d.key !== 'string' || !Number.isInteger(d.runs) || d.runs < 0 || !Number.isInteger(d.bestFloor) || d.bestFloor < 0 || d.bestFloor > NF) return false;
@@ -221,6 +228,7 @@ G.Save = G.Save || {};
     if (!validCharms(f.charms, f)) return false;
     if (!validFamiliar(f.familiar)) return false;
     if (!validKeepsake(f.keepsake)) return false;
+    if (!validJournal(f.journal) || !validModeShop(f.modeShop)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -237,6 +245,8 @@ G.Save = G.Save || {};
       if (!validDuel(f.duel)) f.duel = G.Fan.newDuel();           // 깨진 결투장 칸만 기본값
       if (!validCharms(f.charms, f)) f.charms = G.Fan.newCharms();   // 깨진 부적 칸만 기본값
       if (!validFamiliar(f.familiar)) f.familiar = G.Fan.newFamiliar();   // 깨진 동반수 칸만 기본값
+      if (!validJournal(f.journal)) f.journal = G.Fan.newJournal();   // 깨진 수첩 칸만 기본값
+      if (!validModeShop(f.modeShop)) f.modeShop = G.Fan.newModeShop();   // 깨진 모드 상점 칸만 기본값
       if (!validKeepsake(f.keepsake)) f.keepsake = {};   // 깨진 애장 무기 칸만 기본값
       if (!validFan(f)) f = null;
     }
