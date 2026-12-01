@@ -18,30 +18,30 @@ test('buy needs MP and is permanent; master is free and owned from start', () =>
   assert.equal(G.TR.buy(tr, 'xiuwei'), false);
 });
 test('features do nothing without master init', () => {
-  const tr = owned('xiuwei'); G.TR.toggle(tr, 'xiuwei', 0); G.TR.setValue(tr, 'xiuwei', 2);
+  const tr = owned('xiuwei'); G.TR.toggle(tr, 'xiuwei', 0); G.TR.setValue(tr, 'xiuwei', 1.2);
   assert.equal(G.TR.mods(tr, 0).mul('xiuwei'), 1);
-  G.TR.toggle(tr, 'master', 0); assert.equal(G.TR.mods(tr, 0).mul('xiuwei'), 2);
+  G.TR.toggle(tr, 'master', 0); assert.equal(G.TR.mods(tr, 0).mul('xiuwei'), 1.2);
 });
 test('value feature is 1 while toggled off', () => {
-  const tr = owned('stones'); G.TR.toggle(tr, 'master', 0); G.TR.setValue(tr, 'stones', 2);
+  const tr = owned('stones'); G.TR.toggle(tr, 'master', 0); G.TR.setValue(tr, 'stones', 1.2);
   assert.equal(G.TR.mods(tr, 0).mul('stones'), 1);
-  G.TR.toggle(tr, 'stones', 0); assert.equal(G.TR.mods(tr, 0).mul('stones'), 2);
+  G.TR.toggle(tr, 'stones', 0); assert.equal(G.TR.mods(tr, 0).mul('stones'), 1.2);
 });
 test('setValue clamp', () => {
   const tr = owned('xiuwei');
-  for (const [raw, want] of [['abc', 1], ['', 1], [-5, 1], [1e9, 2], [1.5, 1.5], [null, 1], [NaN, 1]])
+  for (const [raw, want] of [['abc', 1], ['', 1], [-5, 1], [1e9, 1.2], [1.1, 1.1], [null, 1], [NaN, 1]])
     assert.equal(G.TR.setValue(tr, 'xiuwei', raw), want, String(raw));
 });
 test('raiseCap costs MP and steps 2→3→5→10…, stops at capMax', () => {
   const tr = owned('stones'); const mp0 = tr.mp;
-  assert.equal(G.TR.raiseCap(tr, 'stones'), true); assert.equal(tr.caps.stones, 3); assert.ok(tr.mp < mp0);
-  G.TR.raiseCap(tr, 'stones'); G.TR.raiseCap(tr, 'stones'); assert.equal(tr.caps.stones, 10);
+  assert.equal(G.TR.raiseCap(tr, 'stones', 9), true); assert.equal(tr.caps.stones, 1.5); assert.ok(tr.mp < mp0);
+  G.TR.raiseCap(tr, 'stones', 9); G.TR.raiseCap(tr, 'stones', 9); assert.equal(tr.caps.stones, 3);
   for (const id of ['xiuwei', 'speed', 'stones']) {
-    const t = owned(id); while (G.TR.raiseCap(t, id));
+    const t = owned(id); while (G.TR.raiseCap(t, id, 9));
     assert.equal(t.caps[id], G.TR.FEATURES.find(f => f.id === id).capMax);
-    assert.equal(G.TR.raiseCap(t, id), false);
+    assert.equal(G.TR.raiseCap(t, id, 9), false);
   }
-  const poor = owned('xiuwei'); poor.mp = 0; assert.equal(G.TR.raiseCap(poor, 'xiuwei'), false);
+  const poor = owned('xiuwei'); poor.mp = 0; assert.equal(G.TR.raiseCap(poor, 'xiuwei', 9), false);
 });
 test('risk fills, detection locks for 60s, then decays', () => {
   const tr = owned('trib100'); G.TR.toggle(tr, 'master', 0); G.TR.toggle(tr, 'trib100', 0);
@@ -72,6 +72,26 @@ test('every feature label exists in zh, ko, en; trainer name is the parody', () 
   assert.ok(!JSON.stringify(G.LANG).includes('风灵月影'));
 });
 test('cap raise cost grows by CAP_GROWTH per step', () => {
-  const tr = owned('xiuwei'); const c0 = G.TR.capCost(tr, 'xiuwei'); G.TR.raiseCap(tr, 'xiuwei');
+  const tr = owned('xiuwei'); const c0 = G.TR.capCost(tr, 'xiuwei'); G.TR.raiseCap(tr, 'xiuwei', 9);
   assert.equal(G.TR.capCost(tr, 'xiuwei'), Math.round(c0 * G.TR.CAP_GROWTH));
+});
+
+test('early multipliers are small: value features start at ×1.2, then ×1.5, ×2 …', () => {
+  assert.deepEqual(P(G.TR.CAP_STEPS.slice(0, 3)), [1.2, 1.5, 2]);
+  const tr = owned('xiuwei'); assert.equal(tr.caps.xiuwei, 1.2); assert.equal(tr.values.xiuwei, 1.2);
+  assert.equal(G.TR.FEATURES.find(f => f.id === 'xiuwei').capMax, 100);
+});
+test('cap steps are gated by realm', () => {
+  const tr = owned('xiuwei');
+  assert.equal(G.TR.raiseCap(tr, 'xiuwei', 0), true);  assert.equal(tr.caps.xiuwei, 1.5);   // 炼气: ×1.5까지
+  assert.equal(G.TR.raiseCap(tr, 'xiuwei', 0), false);                                     // ×2는 筑基부터
+  assert.equal(G.TR.raiseCap(tr, 'xiuwei', 1), true);  assert.equal(tr.caps.xiuwei, 2);
+  assert.equal(G.TR.nextCapRealm(tr, 'xiuwei'), G.TR.CAP_REALM[3]);
+});
+test('strong features need a realm before they can be bought', () => {
+  const tr = G.TR.newState(); tr.mp = 1e9;
+  assert.equal(G.TR.buy(tr, 'xiuwei', 0), true);
+  assert.equal(G.TR.buy(tr, 'break100', 0), false); assert.equal(G.TR.buy(tr, 'break100', 1), true);
+  assert.equal(G.TR.buy(tr, 'trib100', 1), false);  assert.equal(G.TR.buy(tr, 'trib100', 2), true);
+  assert.equal(G.TR.buy(tr, 'roots', 0), false);
 });

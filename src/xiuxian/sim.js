@@ -7,7 +7,7 @@ G.Xiu = G.Xiu || {};
   X.NO_MODS = { mul: () => 1, flag: () => false };
   X.hooks = X.hooks || [];          // (state, days, mods, events) => void — 시간이 흐를 때마다 불림
   X.XIU_BASE = 50;                  // 하루 기본 수위 (Task 11 조정)
-  X.REALM_RATE_K = 13.5;               // 경지가 하나 오를 때마다 수련 속도 × (높은 경지일수록 영기를 빨리 흡수)
+  X.REALM_RATE_K = 8;               // 경지가 하나 오를 때마다 수련 속도 × (높은 경지일수록 영기를 빨리 흡수)
   X.START_AGE = 16;
   X.MP_K = 20; X.MP_P = 2;         // 소경지가 오를 때 MP = MP_K × (전역 단계 번호 + 1)^MP_P (Task 11 조정)
   X.LOG_MAX = 200;

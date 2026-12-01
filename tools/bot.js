@@ -49,9 +49,10 @@ function makeBot(G, trainerMode) {
     const tr = w.tr;
     if (trainerMode !== 'smart') return;
     // 정해진 순서로 하나씩 산다(앞의 것을 살 때까지 기다린다). 다 사면 배율 상한을 올린다
-    const next = BUY_ORDER.find(id => !tr.owned[id]);
-    if (next) { if (tr.mp >= T.FEATURES.find(f => f.id === next).cost) T.buy(tr, next); }
-    else for (const id of ['xiuwei', 'speed', 'stones']) while (T.raiseCap(tr, id));
+    const realm = w.xiu.realm;
+    const next = BUY_ORDER.find(id => !tr.owned[id] && realm >= (T.FEATURES.find(f => f.id === id).minRealm || 0));
+    if (next) T.buy(tr, next, realm);
+    if (!next || tr.mp > 5000) for (const id of ['xiuwei', 'speed', 'stones']) while (T.raiseCap(tr, id, realm));
     if (T.isLocked(tr, now)) return;
     if (!tr.on.master) T.toggle(tr, 'master', now);
     // 위험 관리: 70을 넘으면 다 끄고 10 아래로 식을 때까지 기다린다

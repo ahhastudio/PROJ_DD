@@ -8,9 +8,10 @@
   T.newState = () => ({ owned: { master: true }, on: {}, values: {}, caps: {}, risk: 0, lockedUntil: 0, mp: 0 });
   T.isLocked = (tr, now) => now < tr.lockedUntil;
 
-  T.buy = (tr, id) => {
+  // realm = 지금 수선 경지. 강한 기능은 경지가 올라야 살 수 있다
+  T.buy = (tr, id, realm) => {
     const f = F(id);
-    if (!f || f.locked || tr.owned[id] || tr.mp < f.cost) return false;
+    if (!f || f.locked || tr.owned[id] || tr.mp < f.cost || (realm || 0) < (f.minRealm || 0)) return false;
     tr.mp -= f.cost; tr.owned[id] = true;
     if (f.kind === 'value') { tr.caps[id] = f.cap0; tr.values[id] = f.cap0; }
     return true;
@@ -36,11 +37,15 @@
     const f = F(id), step = T.CAP_STEPS.indexOf(tr.caps[id] || f.cap0);
     return Math.round(f.capCost * Math.pow(T.CAP_GROWTH, step));
   };
-  T.raiseCap = (tr, id) => {
+  T.nextCapRealm = (tr, id) => {
+    const f = F(id), i = T.CAP_STEPS.findIndex(x => x > (tr.caps[id] || f.cap0));
+    return i < 0 ? null : T.CAP_REALM[i];
+  };
+  T.raiseCap = (tr, id, realm) => {
     const f = F(id);
     if (!f || f.kind !== 'value' || !tr.owned[id]) return false;
-    const cur = tr.caps[id] || f.cap0, next = T.CAP_STEPS.find(x => x > cur);
-    if (!next || next > f.capMax) return false;
+    const cur = tr.caps[id] || f.cap0, i = T.CAP_STEPS.findIndex(x => x > cur), next = T.CAP_STEPS[i];
+    if (!next || next > f.capMax || (realm || 0) < T.CAP_REALM[i]) return false;
     const cost = T.capCost(tr, id);
     if (tr.mp < cost) return false;
     tr.mp -= cost; tr.caps[id] = next;

@@ -36,7 +36,7 @@ module.exports.mk = mk;
 
 // 트레이너 도우미: 기능을 산 상태 (MP 넉넉히)
 const mkTR = G => ({
-  owned: (...ids) => { const tr = G.TR.newState(); tr.mp = 1e9; for (const id of ids) G.TR.buy(tr, id); return tr; },
+  owned: (...ids) => { const tr = G.TR.newState(); tr.mp = 1e9; for (const id of ids) G.TR.buy(tr, id, 9); return tr; },
 });
 module.exports.mkTR = mkTR;
 
@@ -50,10 +50,10 @@ const giveOn = (G, tr, ...args) => {
   const value = typeof args[args.length - 1] === 'number' ? args.pop() : null;
   tr.mp += 1e12;
   for (const id of args) {
-    G.TR.buy(tr, id);
+    G.TR.buy(tr, id, 9);
     if (!tr.on[id]) G.TR.toggle(tr, id, 0);
     const f = G.TR.FEATURES.find(x => x.id === id);
-    if (f.kind === 'value' && value != null) { while ((tr.caps[id] || 0) < value && G.TR.raiseCap(tr, id)); G.TR.setValue(tr, id, value); }
+    if (f.kind === 'value' && value != null) { while ((tr.caps[id] || 0) < value && G.TR.raiseCap(tr, id, 9)); G.TR.setValue(tr, id, value); }
   }
 };
 module.exports.fakeStorage = fakeStorage;
