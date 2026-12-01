@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "name": "trainer-idle",
+  "scripts": { "test": "node --test test/*.test.js" }
+}
