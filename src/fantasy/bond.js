@@ -17,12 +17,26 @@ G.Fan = G.Fan || {};
 
   // 실제 레벨 기준 전투력(같은 레벨 순위용 — levelOf를 거치지 않아 순환이 없다)
   const realPower = (fan, id) => FD.powerOf(Fan.statsAt(fan, id, fan.heroes[id].lv));
-  Fan.bondAnchors = fan => {
+  Fan.bondAnchorsFresh = fan => {
     const ids = Object.keys(fan.heroes).filter(id => FD.HERO[id]);
     const pw = {};
     for (const id of ids) pw[id] = realPower(fan, id);
     ids.sort((a, b) => fan.heroes[b].lv - fan.heroes[a].lv || pw[b] - pw[a] || (a < b ? -1 : 1));
     return ids.slice(0, Fan.BOND.anchors);
+  };
+  // 캐시: 정렬 비교 · 매 그리기에서 불리므로 값싼 서명(영웅 레벨 · 단계 · 낀 장비 + 장비 변경 번호)이 같으면 재사용
+  const CACHE = new WeakMap();
+  const sigOf = fan => {
+    let s = String(Fan.gearRev ? Fan.gearRev(fan) : 0);
+    for (const id in fan.heroes) { const h = fan.heroes[id]; s += '|' + id + ':' + h.lv + ':' + h.tier; for (const k in h.gear) s += ',' + h.gear[k]; }
+    return s;
+  };
+  Fan.bondAnchors = fan => {
+    const sig = sigOf(fan), c = CACHE.get(fan);
+    if (c && c.sig === sig) return c.anchors.slice();
+    const anchors = Fan.bondAnchorsFresh(fan);
+    CACHE.set(fan, { sig, anchors });
+    return anchors.slice();
   };
   const levelFrom = (fan, anchors) => (anchors.length < Fan.BOND.anchors ? 0 : Math.min(...anchors.map(id => fan.heroes[id].lv)));
   Fan.bondLevel = fan => levelFrom(fan, Fan.bondAnchors(fan));

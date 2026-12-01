@@ -44,7 +44,19 @@ G.Fan = G.Fan || {};
     return out;
   };
 
-  const find = (fan, uid) => fan.gearInv.find(x => x.uid === uid);
+  // uid → 장비 찾기: 배열마다 Map을 만들어 두고 길이가 바뀌면 다시 만든다(못 찾으면 직접 훑는다)
+  const IDX = new WeakMap();
+  const find = (fan, uid) => {
+    const arr = fan.gearInv;
+    let c = IDX.get(arr);
+    if (!c || c.n !== arr.length) { c = { n: arr.length, m: new Map(arr.map(x => [x.uid, x])) }; IDX.set(arr, c); }
+    const it = c.m.get(uid);
+    return it && it.uid === uid ? it : arr.find(x => x.uid === uid);
+  };
+  // 장비 변경 표시: 유대 기준 캐시(bond.js)가 이 번호를 서명에 쓴다. 바뀌면 유대 칸도 맞춘다
+  const REV = new WeakMap();
+  Fan.gearRev = fan => REV.get(fan) || 0;
+  const touch = fan => { REV.set(fan, Fan.gearRev(fan) + 1); if (Fan.bondSync) Fan.bondSync(fan); };
   const wornBy = (fan, uid) => {
     for (const id in fan.heroes) for (const s in fan.heroes[id].gear) if (fan.heroes[id].gear[s] === uid) return { id, slot: s };
     return null;
@@ -85,12 +97,14 @@ G.Fan = G.Fan || {};
     const w = wornBy(fan, uid);
     if (w) delete fan.heroes[w.id].gear[w.slot];
     h.gear[it.slot] = uid;
+    touch(fan);
     return true;
   };
   Fan.unequip = (fan, id, slot) => {
     const h = fan.heroes[id];
     if (!h || h.gear[slot] == null) return false;
     delete h.gear[slot];
+    touch(fan);
     return true;
   };
 
@@ -101,6 +115,7 @@ G.Fan = G.Fan || {};
     if (!c || fan.cur.stone < c.stone || fan.cur.gold < c.gold) return false;
     fan.cur.stone -= c.stone; fan.cur.gold -= c.gold;
     it.star++;
+    touch(fan);
     return true;
   };
 
@@ -123,6 +138,7 @@ G.Fan = G.Fan || {};
       }
       if (best) h.gear[slot] = best.uid;
     }
+    touch(fan);
   };
 
   // 낀 장비는 건너뛴다. 돌려주는 강화석 = (품질+1)×5 + 투자한 별 강화석의 절반
@@ -138,6 +154,7 @@ G.Fan = G.Fan || {};
     }
     fan.gearInv = fan.gearInv.filter(x => !gone.has(x.uid));
     fan.cur.stone += stone;
+    touch(fan);
     return { stone };
   };
 })();

@@ -91,7 +91,7 @@ G.FanMisc = G.FanMisc || {};
   // 조언 계산(복사 + 자동 장착 흉내)은 무겁다 → 값싼 서명이 바뀔 때만 다시 계산
   let tipCache = { key: null, out: null };
   const adviceCached = fan => {
-    const key = JSON.stringify([fan.stage, fan.stats.tries, fan.stats.stopped, fan.team, fan.gearInv.length, fan.unlocked,
+    const key = JSON.stringify([fan.stage, fan.stats.tries, fan.stats.stopped, fan.team, fan.gearInv.length, fan.unlocked, fan.bond,
       Object.keys(fan.heroes).map(id => { const x = fan.heroes[id]; return x.lv + '.' + x.tier + '.' + x.copies + '.' + Object.values(x.gear).join(','); }),
       ['gold', 'xp', 'dust', 'dia', 'flyer'].map(c => Math.floor(Math.log2(fan.cur[c] + 1))),
       Math.floor(G.Fan.supplyPending(fan, Date.now()).sec / 600)]);

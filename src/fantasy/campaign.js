@@ -41,6 +41,13 @@ G.Fan = G.Fan || {};
     return { rewards, unlocks };
   };
 
+  // 깬 곳까지의 해금을 모두 연다(사건 없음) — 해금이 새로 생기기 전의 저장을 불러올 때
+  Fan.syncUnlocks = fan => {
+    const i = FD.stageIndex(fan.best);
+    for (const k in Fan.UNLOCK) if (i >= 0 && FD.stageIndex(Fan.UNLOCK[k]) <= i) fan.unlocked[k] = true;
+    return fan;
+  };
+
   // 트레이너 gate용: 가장 멀리 깬 장(없으면 0)
   Fan.chapterOf = fan => {
     const i = FD.stageIndex(fan.best);

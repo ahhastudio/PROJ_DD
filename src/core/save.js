@@ -100,6 +100,7 @@ G.Save = G.Save || {};
       f = withDefaults(G.Fan.newState(s), G.Fan.migrate(raw));
       if (!validFan(f)) f = null;
     }
+    if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
     // 옛 규칙(지고 멈춤)으로 멈춘 저장: 새 규칙엔 패배 멈춤이 없다 → 푼다. 엔딩 멈춤은 그대로
     if (f && f.stats.stopped && !G.Fan.allCleared(f)) f.stats.stopped = false;
     // 팀이 전부 비면 틱이 영영 멈추므로 채운다(최강 편성, 영웅이 없으면 시작 영웅)

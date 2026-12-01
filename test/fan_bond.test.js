@@ -156,3 +156,54 @@ test('save_compat_bond', () => {
   const s3 = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: good }), NOW);
   assert.deepEqual(P(s3.fan.bond.slots), P(good.bond.slots));
 });
+
+test('bond_anchor_cache_matches_fresh', () => {
+  const f = setup([100, 100, 100, 100, 100], 3);
+  const same = () => assert.deepEqual(P(Fan.bondAnchors(f)), P(Fan.bondAnchorsFresh(f)));
+  same(); same();
+  f.heroes[X(0)].lv = 100; f.heroes[X(0)].tier = 12; same();     // 레벨 · 단계 바뀜
+  f.heroes[IDS[0]].lv = 200; same();
+  Fan.addCopy(f, IDS[12]); same();                                  // 새 영웅
+  Fan.addCopy(f, IDS[13]); f.heroes[IDS[13]].lv = 300; same();
+  // 장비: 같은 레벨에서 장비가 순위를 바꾼다
+  const g = setup([100, 100, 100, 100, 100], 1);
+  g.heroes[X(0)].lv = 100;
+  const it = Fan.makeGear(g, '20-40', G.rng(5)); g.gearInv.push(it);
+  for (let k = 0; k < 4; k++) {
+    const x = Fan.makeGear(g, '20-40', G.rng(10 + k)); g.gearInv.push(x);
+  }
+  for (const x of g.gearInv) if (FD.HERO[X(0)].type === x.type) Fan.equip(g, X(0), x.uid);
+  assert.deepEqual(P(Fan.bondAnchors(g)), P(Fan.bondAnchorsFresh(g)));
+});
+
+test('bond_gear_promotion_frees_slot', () => {
+  const f = setup([100, 100, 100, 100, 100], 0);
+  // 기본 능력이 가장 약한 ssr(기준 밖)
+  const id = IDS.slice(5).sort((a, b) => FD.powerOf(FD.HERO[a].base) - FD.powerOf(FD.HERO[b].base))[0];
+  Fan.addCopy(f, id); f.heroes[id].lv = 100; f.heroes[id].tier = 8;
+  assert.ok(!Fan.bondAnchors(f).includes(id), 'starts outside');
+  assert.ok(Fan.bondPut(f, 0, id, NOW));
+  // 강한 장비를 잔뜩 껴서 같은 레벨 순위에서 기준에 든다
+  let seed = 1;
+  while (!Fan.bondAnchorsFresh(f).includes(id) && seed < 400) {
+    const it = Fan.makeGear(f, '20-40', G.rng(seed++));
+    f.gearInv.push(it);
+    if (it.type === FD.HERO[id].type) { it.star = G.FD.GEAR.MAX_STAR; Fan.equip(f, id, it.uid); }
+  }
+  assert.ok(Fan.bondAnchors(f).includes(id), 'promoted by gear');
+  assert.equal(f.bond.slots[0].id, null);
+  assert.equal(f.bond.slots[0].cdUntil, 0);
+});
+
+test('sync_unlocks_old_save', () => {
+  const f = Fan.newGame(1, NOW);
+  f.best = '5-1'; f.stage = '5-1';
+  f.unlocked = { recruit: true, awaken: true };
+  delete f.bond; delete f.spire;
+  const s = G.Save.deserialize(G.Save.serialize({ xiu: G.Xiu.newState(1), tr: G.TR.newState(), fan: f }), NOW);
+  for (const k of ['bond', 'spire', 'rush', 'focus', 'autoUlt', 'recruit']) assert.ok(s.fan.unlocked[k], k);
+  assert.ok(!s.fan.unlocked.spireFaction);
+  assert.equal(Fan.bondSlots(s.fan), 5);
+  const g = Fan.newState(1); Fan.syncUnlocks(g);
+  assert.deepEqual(P(g.unlocked), {});
+});
