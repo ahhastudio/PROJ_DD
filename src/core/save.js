@@ -88,6 +88,24 @@ G.Save = G.Save || {};
       if (s.id != null && (typeof s.id !== 'string' || !f.heroes[s.id] || bids.has(s.id))) return false;
       if (s.id != null) bids.add(s.id);
     }
+    // 의뢰 게시판: 목록 · 파견 영웅 일치(옛 저장엔 없다 → 빈 게시판)
+    const qs = f.quests, QR = G.Fan.QUESTS;
+    if (!isObj(qs) || typeof qs.day !== 'string' || !Array.isArray(qs.list) || !isObj(qs.busy)) return false;
+    if (!Number.isInteger(qs.xp) || qs.xp < 0 || !Number.isInteger(qs.level) || qs.level < 1 || qs.level > QR.levels.length || !Number.isInteger(qs.nextId) || qs.nextId < 1) return false;
+    const qids = new Set(), held = {};
+    for (const q of qs.list) {
+      if (!isObj(q) || typeof q.id !== 'string' || qids.has(q.id) || !Number.isInteger(q.tier) || q.tier < 1 || q.tier > 5) return false;
+      qids.add(q.id);
+      if (!fin(q.hours) || q.hours <= 0 || !Number.isInteger(q.need) || q.need < 1 || q.need > 3 || !(q.minRar in { r: 1, sr: 1, ssr: 1 })) return false;
+      if (q.faction != null && !FD.BASE_FACTIONS.includes(q.faction)) return false;
+      if (typeof q.team !== 'boolean' || !isObj(q.reward) || !['gold', 'dust', 'dia', 'flyer', 'badge'].every(k => fin(q.reward[k]) && q.reward[k] >= 0)) return false;
+      if (!Array.isArray(q.heroes)) return false;
+      if (q.startedAt == null) { if (q.heroes.length) return false; continue; }
+      if (!fin(q.startedAt) || q.heroes.length !== q.need) return false;
+      for (const id of q.heroes) { if (typeof id !== 'string' || !f.heroes[id] || held[id]) return false; held[id] = q.id; }
+    }
+    const bk = Object.keys(qs.busy);
+    if (bk.length !== Object.keys(held).length || !bk.every(id => held[id] === qs.busy[id])) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };

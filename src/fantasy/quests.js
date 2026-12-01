@@ -1,0 +1,133 @@
+'use strict';
+// 의뢰 게시판 — 영웅을 시간제로 보내 보상을 받는다(파견 중에도 전투에는 나갈 수 있다). DOM 없음.
+//   하루 목록: 개인 의뢰 N개(게시판 레벨 표) + 팀 의뢰 1개. 날짜가 바뀌면 안 시작한 의뢰만 새로 굴린다(진행 중은 남는다).
+//   조건: 인원(1~3), 최소 등급, 진영(방랑자는 어느 진영으로든 셈). 게시판 레벨은 3성 이상 의뢰를 끝낸 횟수(xp)로 오른다.
+// 상태: fan.quests = { day, list:[의뢰], busy:{영웅: 의뢰id}, level, xp, nextId }
+//   의뢰 = { id, tier, hours, need, minRar, faction|null, team, reward, startedAt|null, heroes:[] }
+G.Fan = G.Fan || {};
+(() => {
+  const FD = G.FD, Fan = G.Fan;
+
+  // 수치는 시작값 — Task 9 봇이 맞춘다
+  //   levels: xp가 xp 이상이면 그 레벨(개인 의뢰 solo개). xpTier: 이 등급 이상 의뢰를 끝내야 xp +1
+  //   hours: 등급별 소요 시간(1~5성). 팀 의뢰는 teamHours · 보상 teamMul배
+  Fan.QUESTS = {
+    levels: [{ xp: 0, solo: 4 }, { xp: 5, solo: 5 }, { xp: 15, solo: 6 }, { xp: 30, solo: 7 }, { xp: 50, solo: 7 }, { xp: 80, solo: 8 }],
+    xpTier: 3, hours: [1, 2, 4, 8, 8], teamHours: 8, teamMul: 2, team: 1, refreshDia: 50,
+    tierWeights: [30, 28, 20, 14, 8], teamTiers: [3, 4, 5],
+    // 등급별 최소 등급 후보 · 인원 후보
+    minRar: [['r'], ['r', 'sr'], ['sr'], ['sr', 'ssr'], ['ssr']],
+    need: [[1], [1, 2], [1, 2], [2, 3], [3]],
+    factionChance: 0.5,
+    // 보상: 금 · 가루는 늘 / 다이아 2성~ / 전단 4성~ / 증표 5성만. 장이 오를수록 금 · 가루가 커진다(장당 +chGrow)
+    reward: { gold: 400, dust: 20, dia: 8, flyer: 1, badge: 1, chGrow: 0.12 },
+  };
+  const RANK = { r: 0, sr: 1, ssr: 2, wanderer: 3 };
+
+  Fan.newQuests = () => ({ day: '', list: [], busy: {}, level: 1, xp: 0, nextId: 1 });
+  const ensure = fan => { if (!fan.quests || !Array.isArray(fan.quests.list)) fan.quests = Fan.newQuests(); return fan.quests; };
+
+  Fan.questLevel = fan => {
+    const xp = ensure(fan).xp, L = Fan.QUESTS.levels;
+    let lv = 1;
+    for (let i = 0; i < L.length; i++) if (xp >= L[i].xp) lv = i + 1;
+    return lv;
+  };
+  Fan.questReward = (tier, chapter = 0) => {
+    const R = Fan.QUESTS.reward, m = tier * (1 + R.chGrow * Math.max(0, chapter - 1));
+    const r = { gold: Math.round(R.gold * m), dust: Math.max(1, Math.round(R.dust * m)), dia: 0, flyer: 0, badge: 0 };
+    if (tier >= 2) r.dia = R.dia * (tier - 1);
+    if (tier >= 4) r.flyer = R.flyer * (tier - 3);
+    if (tier === 5) r.badge = R.badge;
+    return r;
+  };
+
+  const make = (fan, rng, team) => {
+    const Q = Fan.QUESTS, qs = fan.quests;
+    let tier;
+    if (team) tier = rng.pick(Q.teamTiers);
+    else { const w = Q.tierWeights, tot = w.reduce((a, b) => a + b, 0); let k = rng.next() * tot; tier = 1; for (let i = 0; i < w.length; i++) { if (k < w[i]) { tier = i + 1; break; } k -= w[i]; } }
+    const minRar = rng.pick(Q.minRar[tier - 1]);
+    const need = team ? 3 : rng.pick(Q.need[tier - 1]);
+    const fac = tier >= 2 && rng.next() < Q.factionChance ? rng.pick(FD.BASE_FACTIONS) : null;
+    const rw = Fan.questReward(tier, Fan.chapterOf(fan));
+    if (team) for (const k in rw) rw[k] *= Q.teamMul;
+    return { id: 'q' + (qs.nextId++), tier, hours: team ? Q.teamHours : Q.hours[tier - 1], need, minRar, faction: fac, team: !!team, reward: rw, startedAt: null, heroes: [] };
+  };
+  // 안 시작한 의뢰를 지우고 새로 채운다
+  const fill = fan => {
+    const qs = fan.quests, Q = Fan.QUESTS;
+    qs.list = qs.list.filter(q => q.startedAt != null);
+    const rng = G.rng(fan.rs);
+    const solo = Q.levels[Fan.questLevel(fan) - 1].solo;
+    const fresh = [];
+    for (let i = 0; i < solo; i++) fresh.push(make(fan, rng, false));
+    for (let i = 0; i < Q.team; i++) fresh.push(make(fan, rng, true));
+    qs.list = fresh.concat(qs.list);
+    fan.rs = rng.state();
+  };
+
+  // 날이 바뀌었으면(또는 처음이면) 목록을 만든다. 만들었으면 true
+  Fan.questRoll = (fan, now) => {
+    if (!fan.unlocked || !fan.unlocked.quests) return false;
+    const qs = ensure(fan), k = Fan.dayKey(now);
+    if (qs.day === k) return false;
+    qs.day = k; qs.level = Fan.questLevel(fan);
+    fill(fan);
+    return true;
+  };
+
+  const find = (fan, qid) => ensure(fan).list.find(q => q.id === qid) || null;
+  const heroOk = (fan, q, id) => {
+    const d = FD.HERO[id];
+    if (!d || !fan.heroes[id] || fan.quests.busy[id]) return false;
+    if (RANK[d.rarity] < RANK[q.minRar]) return false;
+    return !q.faction || d.faction === q.faction || d.faction === 'wanderer';
+  };
+
+  Fan.questStart = (fan, qid, heroIds, now) => {
+    if (!fan.unlocked || !fan.unlocked.quests) return false;
+    Fan.questRoll(fan, now);
+    const q = find(fan, qid);
+    if (!q || q.startedAt != null || !Array.isArray(heroIds) || heroIds.length !== q.need) return false;
+    if (new Set(heroIds).size !== heroIds.length || !heroIds.every(id => heroOk(fan, q, id))) return false;
+    q.startedAt = now; q.heroes = heroIds.slice();
+    for (const id of heroIds) fan.quests.busy[id] = q.id;
+    return true;
+  };
+
+  // 조건을 맞추는 가장 약한 조합(전투력 낮은 순 · 같으면 id 순). 안 되면 null
+  Fan.questAuto = (fan, qid) => {
+    const q = find(fan, qid);
+    if (!q || q.startedAt != null) return null;
+    const pool = Object.keys(fan.heroes).filter(id => heroOk(fan, q, id));
+    if (pool.length < q.need) return null;
+    const pw = {}; for (const id of pool) pw[id] = Fan.power(fan, id);
+    pool.sort((a, b) => pw[a] - pw[b] || (a < b ? -1 : 1));
+    return pool.slice(0, q.need);
+  };
+
+  Fan.questDone = (q, now) => q.startedAt != null && now >= q.startedAt + q.hours * 3600000;
+
+  Fan.questClaim = (fan, qid, now) => {
+    const qs = ensure(fan), q = find(fan, qid);
+    if (!q || !Fan.questDone(q, now)) return null;
+    for (const id of q.heroes) if (qs.busy[id] === q.id) delete qs.busy[id];
+    qs.list = qs.list.filter(x => x !== q);
+    const r = q.reward;
+    fan.cur.gold += r.gold; fan.cur.dust += r.dust; fan.cur.dia += r.dia; fan.cur.flyer += r.flyer; fan.cur.badge += r.badge;
+    if (q.tier >= Fan.QUESTS.xpTier) { qs.xp++; qs.level = Fan.questLevel(fan); }
+    return { rewards: Object.assign({}, r) };
+  };
+
+  // 다이아로 안 시작한 의뢰를 다시 굴린다(진행 중은 그대로)
+  Fan.questRefresh = (fan, now) => {
+    if (!fan.unlocked || !fan.unlocked.quests) return false;
+    Fan.questRoll(fan, now);
+    const cost = Fan.QUESTS.refreshDia;
+    if (fan.cur.dia < cost) return false;
+    fan.cur.dia -= cost;
+    fill(fan);
+    return true;
+  };
+})();

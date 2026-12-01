@@ -772,6 +772,7 @@
     "fan.ui.unlock.spire": "첨탑이 열렸어요!",
     "fan.ui.unlock.spireFaction": "진영 첨탑이 열렸어요!",
     "fan.ui.unlock.bond": "유대가 열렸어요! 상위 5명의 레벨을 다른 영웅이 나눠 받아요.",
+    "fan.ui.unlock.quests": "의뢰 게시판이 열렸어요! 영웅을 보내 보상을 받아요.",
     "fan.tgt.front": "앞의 적",
     "fan.tgt.back": "뒷줄 적",
     "fan.tgt.rand": "무작위 적",

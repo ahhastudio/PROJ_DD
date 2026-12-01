@@ -30,6 +30,7 @@ G.Fan = G.Fan || {};
       unlocked: {}, stats: {},
       spire: Fan.newSpire(),                      // 첨탑 층 기록 + 진영 첨탑 하루 사용량(spire.js)
       bond: Fan.newBond(),                        // 유대 칸(bond.js)
+      quests: Fan.newQuests(),                    // 의뢰 게시판(quests.js)
     };
   };
 

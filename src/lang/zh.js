@@ -773,6 +773,7 @@
     "fan.ui.unlock.spire": "The Spire unlocked!",
     "fan.ui.unlock.spireFaction": "Faction Spires unlocked!",
     "fan.ui.unlock.bond": "Bonds unlocked! Other heroes share the level of your top 5.",
+    "fan.ui.unlock.quests": "Quest board unlocked! Send heroes out for rewards.",
     "fan.tgt.front": "Front enemy",
     "fan.tgt.back": "Back-row enemy",
     "fan.tgt.rand": "Random enemy",
