@@ -6,6 +6,7 @@ G.Clock = G.Clock || {};
   const C = G.Clock;
   C.SLICE_MS = 250;
   C.MAX_CATCHUP_MS = 600000;
+  C.TIME_MUL = 1;           // 개발용 시간 배속 (?dev=1)
 
   C.step = (w, realMs, nowMs) => {
     const events = [];
@@ -26,7 +27,7 @@ G.Clock = G.Clock || {};
     let last = Date.now();
     C.stop();
     C.timer = setInterval(() => {
-      const now = Date.now(), ev = C.step(w, now - last, last);
+      const now = Date.now(), ev = C.step(w, (now - last) * C.TIME_MUL, last);
       last = now;
       if (onFrame) onFrame(ev, now);
     }, C.SLICE_MS);

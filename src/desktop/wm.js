@@ -1,0 +1,98 @@
+'use strict';
+// 창 관리자. 위쪽은 DOM 없는 상태 모델(시험 대상), 아래쪽은 그 상태를 DOM 창으로 그리는 부분.
+G.WM = G.WM || {};
+(() => {
+  const W = G.WM;
+  const DEF = { x: 80, y: 60, w: 520, h: 420 };
+
+  // ── 상태 모델 ── wins: { id: {x, y, w, h, open, min, z} }
+  W.newState = () => ({ wins: {}, topZ: 0 });
+  W.open = (s, id, rect) => {
+    const w = s.wins[id] || (s.wins[id] = Object.assign({ open: false, min: false, z: 0 }, DEF, rect || {}));
+    w.open = true; w.min = false; w.z = ++s.topZ;
+    return w;
+  };
+  W.close = (s, id) => { if (s.wins[id]) s.wins[id].open = false; };
+  W.minimize = (s, id) => { if (s.wins[id]) s.wins[id].min = true; };
+  W.focus = (s, id) => { if (s.wins[id]) { s.wins[id].z = ++s.topZ; s.wins[id].min = false; } };
+  // 제목줄이 화면 밖으로 완전히 나가지 않게: x ∈ [−w+80, viewW−80], y ∈ [0, viewH−40]
+  W.move = (s, id, x, y, viewW, viewH) => {
+    const w = s.wins[id]; if (!w) return;
+    w.x = G.clamp(Math.round(x), -w.w + 80, viewW - 80);
+    w.y = G.clamp(Math.round(y), 0, viewH - 40);
+  };
+  W.top = s => {
+    let best = null, z = -1;
+    for (const id in s.wins) { const w = s.wins[id]; if (w.open && !w.min && w.z > z) { z = w.z; best = id; } }
+    return best;
+  };
+
+  // ── DOM ── (브라우저에서만)
+  // app: { id, titleKey | title(), icon, rect, mount(bodyEl, world), render(world), onClose? }
+  W.apps = {};
+  W.els = {};
+  W.register = app => { W.apps[app.id] = app; };
+
+  W.mountDOM = (root, world, onChange) => {
+    W.root = root; W.world = world; W.onChange = onChange || (() => {});
+    for (const id in world.wm.wins) if (world.wm.wins[id].open && W.apps[id]) W.ensureEl(id);
+    W.sync();
+  };
+
+  W.ensureEl = id => {
+    if (W.els[id]) return W.els[id];
+    const app = W.apps[id], st = W.world.wm;
+    const el = document.createElement('section');
+    el.className = 'win win-' + id;
+    el.innerHTML = `<header class="win-title"><span class="win-icon"></span><span class="win-name"></span>
+      <span class="win-btns"><button class="wb-min" aria-label="minimize">_</button><button class="wb-max" aria-label="maximize" disabled>□</button><button class="wb-x" aria-label="close">×</button></span></header>
+      <div class="win-body"></div>`;
+    W.root.appendChild(el);
+    W.els[id] = el;
+    const head = el.querySelector('.win-title');
+    el.addEventListener('pointerdown', () => { W.focus(st, id); W.sync(); }, true);
+    el.querySelector('.wb-min').onclick = e => { e.stopPropagation(); W.minimize(st, id); W.sync(); W.onChange(); };
+    el.querySelector('.wb-x').onclick = e => { e.stopPropagation(); W.close(st, id); if (app.onClose) app.onClose(W.world); W.sync(); W.onChange(); };
+    // 제목줄 끌기
+    head.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      const w = st.wins[id], sx = e.clientX - w.x, sy = e.clientY - w.y;
+      head.setPointerCapture(e.pointerId);
+      const mv = ev => { W.move(st, id, ev.clientX - sx, ev.clientY - sy, W.root.clientWidth, W.root.clientHeight); W.place(id); };
+      const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); W.onChange(); };
+      head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
+    });
+    app.mount(el.querySelector('.win-body'), W.world);
+    return el;
+  };
+
+  W.place = id => {
+    const el = W.els[id], w = W.world.wm.wins[id];
+    if (!el || !w) return;
+    el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; el.style.zIndex = 10 + w.z;
+    el.hidden = !w.open || w.min;
+    el.classList.toggle('active', W.top(W.world.wm) === id);
+  };
+
+  W.openApp = id => {
+    const app = W.apps[id]; if (!app) return;
+    W.open(W.world.wm, id, app.rect);
+    W.ensureEl(id); W.sync(); W.onChange();
+  };
+
+  W.sync = () => {
+    for (const id in W.els) {
+      const app = W.apps[id], el = W.els[id];
+      el.querySelector('.win-name').textContent = app.title ? app.title(W.world) : G.t(app.titleKey);
+      el.querySelector('.win-icon').replaceChildren(G.Assets ? G.Assets.iconEl(app.icon, app.glyph) : '');
+      W.place(id);
+    }
+  };
+
+  W.renderAll = () => {
+    for (const id in W.els) {
+      const w = W.world.wm.wins[id];
+      if (w && w.open && W.apps[id].render) W.apps[id].render(W.world);   // 최소화돼도 상태는 갱신(게임은 계속 돈다)
+    }
+  };
+})();

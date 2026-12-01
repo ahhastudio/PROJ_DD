@@ -1,0 +1,73 @@
+'use strict';
+// 가짜 PC 바탕화면: 배경 · 아이콘 · 작업 표시줄 · 알림(토스트)
+G.Desktop = G.Desktop || {};
+(() => {
+  const DK = G.Desktop, h = G.h;
+  // 바탕화면 아이콘. ready:false = 준비 중
+  DK.ICONS = [
+    { id: 'xiuxian', img: 'desk_xiuxian', glyph: '仙', labelKey: 'app.xiuxian', ready: true },
+    { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true },
+    { id: 'dungeon', img: 'desk_dungeon', glyph: '窟', labelKey: 'app.dungeon', ready: false },
+    { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false },
+  ];
+
+  DK.mount = (root, world, save) => {
+    DK.world = world; DK.save = save;
+    root.replaceChildren();
+    const wall = h('div.wallpaper');
+    const bg = G.Assets.img('bg_desktop'); if (bg) wall.style.backgroundImage = `url(${bg.src})`;
+    const icons = h('div.desk-icons');
+    const wins = h('div.desk-wins');
+    const toasts = h('div.toasts');
+    const bar = h('footer.taskbar',
+      null,
+      h('button.start', { title: 'Start' }, G.Assets.iconEl('desk_start', '☯')),
+      h('div.tasks'),
+      h('div.tray', null,
+        h('span.mp', { title: '' }),
+        h('select.lang', { 'aria-label': 'language', onchange: e => DK.setLang(e.target.value) },
+          h('option', { value: 'zh', text: '中文' }), h('option', { value: 'ko', text: '한국어' }), h('option', { value: 'en', text: 'EN' })),
+        h('span.clock')));
+    root.append(wall, icons, wins, toasts, bar);
+    DK.el = { root, icons, wins, toasts, bar, tasks: bar.querySelector('.tasks'), mp: bar.querySelector('.mp'), clock: bar.querySelector('.clock'), lang: bar.querySelector('.lang') };
+    DK.el.lang.value = G.lang;
+    G.WM.mountDOM(wins, world, () => { DK.renderTasks(); save(); });
+    DK.renderIcons(); DK.renderTasks(); DK.render();
+  };
+
+  DK.renderIcons = () => {
+    DK.el.icons.replaceChildren(...DK.ICONS.map(ic => h('button.desk-icon' + (ic.ready ? '' : '.soon'), {
+      ondblclick: () => DK.launch(ic), onclick: e => { if (e.detail === 0) DK.launch(ic); },   // 키보드 Enter도
+    }, G.Assets.iconEl(ic.img, ic.glyph), h('span', { text: G.t(ic.labelKey) + (ic.ready ? '' : ' (' + G.t('app.soon') + ')') }))));
+  };
+  DK.launch = ic => { if (ic.ready) G.WM.openApp(ic.id); else DK.toast(G.t('app.soonMsg')); };
+
+  DK.renderTasks = () => {
+    const st = DK.world.wm, top = G.WM.top(st);
+    DK.el.tasks.replaceChildren(...Object.keys(st.wins).filter(id => st.wins[id].open && G.WM.apps[id]).map(id =>
+      h('button.task' + (id === top ? '.on' : '') + (st.wins[id].min ? '.min' : ''), {
+        onclick: () => { if (id === top) G.WM.minimize(st, id); else G.WM.focus(st, id); G.WM.sync(); DK.renderTasks(); },
+      }, G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: G.WM.apps[id].title ? G.WM.apps[id].title(DK.world) : G.t(G.WM.apps[id].titleKey) }))));
+  };
+
+  DK.render = () => {
+    DK.el.mp.textContent = G.fmt(Math.floor(DK.world.tr.mp)) + ' MP';
+    DK.el.mp.title = G.t('tr.mp');
+    const d = new Date(); DK.el.clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  };
+
+  DK.setLang = l => {
+    G.setLang(l); DK.world.lang = l; DK.el.lang.value = l;
+    document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[l] || l;
+    DK.renderIcons(); DK.renderTasks(); G.WM.sync();
+    for (const id in G.WM.els) { const app = G.WM.apps[id]; if (app.relabel) app.relabel(DK.world); }
+    G.WM.renderAll(); DK.render(); DK.save();
+  };
+
+  DK.toast = (text, cls) => {
+    const t = h('div.toast' + (cls ? '.' + cls : ''), { text });
+    DK.el.toasts.append(t);
+    setTimeout(() => t.classList.add('out'), 3200);
+    setTimeout(() => t.remove(), 3800);
+  };
+})();
