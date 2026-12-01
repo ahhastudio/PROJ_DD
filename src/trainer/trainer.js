@@ -75,6 +75,7 @@
     if (tr.risk >= 100 && !T.isLocked(tr, now)) {
       for (const k in tr.on) if (k !== 'master') tr.on[k] = false;
       tr.lockedUntil = now + T.LOCK_MS;
+      tr.detections = (tr.detections || 0) + 1;
       events.push({ type: 'detected', key: 'log.detected', vars: {} });
     }
     return events;

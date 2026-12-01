@@ -104,6 +104,12 @@ G.Market = G.Market || {};
     if (s.natal !== id) s.warm = 0;
     s.natal = id; return true;
   };
+  // 전투력(战力): 경지 · 소경지 · 법보 · 영근 · 공법을 한 숫자로 (보는 재미용, 규칙에는 안 쓴다)
+  X.combatPower = (s, mods) => {
+    const r = Math.min(s.realm, D.REALMS.length - 1), base = D.REALMS[r].power * 100 * (1 + s.minor * 0.25);
+    const m = mods || X.NO_MODS;
+    return Math.round(base * (1 + X.equippedPower(s)) * X.rootEff(s, m).mul * D.tech(s.tech).speed);
+  };
   // 온양: 본명법보가 있으면 시간에 비례해 자란다
   X.hooks.push((s, d) => { if (s.natal) s.warm = Math.min(1, s.warm + d * 0.001 * (1 + s.alloc.meditate)); });
 })();

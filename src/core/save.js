@@ -8,10 +8,11 @@ G.Save = G.Save || {};
 
   S.newWorld = seed => {
     if (seed == null) seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), wm: {}, lang: G.lang || 'zh' };
+    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings() };
   };
 
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, wm: w.wm || {}, lang: w.lang });
+  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true });
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings() });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -24,8 +25,8 @@ G.Save = G.Save || {};
   };
 
   const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
-  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc'];
-  const ARR_X = ['artifacts', 'equipped', 'techs', 'log'];
+  const OBJ_X = ['roots', 'herbs', 'cores', 'pills', 'tolerance', 'debuff', 'alloc', 'skill', 'acc', 'stats', 'seenEv'];
+  const ARR_X = ['artifacts', 'equipped', 'techs', 'log', 'pending'];
   const OBJ_T = ['owned', 'on', 'values', 'caps'];
   const valid = w => {
     const x = w.xiu, t = w.tr, D = G.D;
@@ -49,7 +50,10 @@ G.Save = G.Save || {};
       xiu: withDefaults(G.Xiu.newState(o.xiu.seed), o.xiu),
       tr: withDefaults(G.TR.newState(), o.tr),
       wm: isObj(o.wm) ? o.wm : {},
-      lang: typeof o.lang === 'string' ? o.lang : 'zh',
+      lang: typeof o.lang === 'string' ? o.lang : 'ko',
+      ach: isObj(o.ach) ? o.ach : {}, seen: isObj(o.seen) ? o.seen : {}, tut: Number.isInteger(o.tut) ? o.tut : 0,
+      settings: Object.assign(S.defaultSettings(), isObj(o.settings) ? o.settings : {}),
+      savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
     if (!valid(w)) return null;
     // 마지막 확인: 한 조각 돌려 보고 터지면 깨진 저장으로 본다

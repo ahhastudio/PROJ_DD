@@ -43,6 +43,7 @@
   const fall = (s, key) => {
     s.bottleneck = false;
     s.failStreak = (s.failStreak || 0) + 1;
+    s.stats = s.stats || {}; s.stats.fails = (s.stats.fails || 0) + 1;
     s.xiuwei = X.need(s) * (1 - X.FAIL_LOSS);
     if (key === 'fail_root') s.debuff.root = 30;
     return key;

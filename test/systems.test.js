@@ -1,0 +1,89 @@
+'use strict';
+// 상용 수준 시스템: 선택지 기연 · 전투력 · 오프라인 정산 · 업적/도감 · 튜토리얼 조건
+const test = require('node:test'), assert = require('node:assert/strict');
+const { loadAll, mk, P } = require('./helpers');
+const G = loadAll();
+const { NO, newS } = mk(G);
+
+// ── 선택지 기연 ──
+test('at least 10 events have choices; every choice has a text key and a valid shape', () => {
+  const ce = G.D.EVENTS.filter(e => e.choices);
+  assert.ok(ce.length >= 10);
+  for (const e of ce) {
+    assert.ok(e.choices.length >= 2 && e.choices.length <= 3, e.id);
+    assert.ok(Number.isInteger(e.safe) && e.choices[e.safe], e.id + ' safe');
+    for (const c of e.choices) assert.ok(c.key && (c.p == null || (c.p > 0 && c.p <= 1)), e.id);
+  }
+});
+test('a choice event goes to the pending queue instead of resolving', () => {
+  const s = newS(); const ev = G.D.EVENTS.find(e => e.choices);
+  G.Xiu.applyEvent(s, ev, NO, [], G.rng(1));
+  assert.equal(s.pending.length, 1); assert.equal(s.pending[0].id, ev.id);
+});
+test('resolving a choice applies the win or lose effect and logs a result', () => {
+  const s = newS(); s.stones = 1000; const ev = G.D.EVENTS.find(e => e.id === 'ev15');
+  G.Xiu.applyEvent(s, ev, NO, [], G.rng(1));
+  const r = G.Xiu.resolveChoice(s, 0, 0, NO, { next: () => 0 });   // 0 < p → 성공
+  assert.equal(r.win, true); assert.ok(s.stones > 1000); assert.equal(s.pending.length, 0);
+  assert.ok(s.log.some(e => e.type === 'choice'));
+});
+test('pending events auto-resolve with the safe choice after 60 game days; queue max 3', () => {
+  const s = newS(); const ev = G.D.EVENTS.find(e => e.choices);
+  for (let i = 0; i < 5; i++) G.Xiu.applyEvent(s, ev, NO, [], G.rng(i));
+  assert.equal(s.pending.length, 3);
+  G.Xiu.tick(s, 61, NO); assert.equal(s.pending.length, 0);
+});
+test('gamble choice never makes stones negative', () => {
+  for (let seed = 0; seed < 50; seed++) {
+    const s = newS(); s.stones = 500; const ev = G.D.EVENTS.find(e => e.id === 'ev29');
+    G.Xiu.applyEvent(s, ev, NO, [], G.rng(seed)); G.Xiu.resolveChoice(s, 0, 1, NO, G.rng(seed));
+    assert.ok(s.stones >= 0);
+  }
+});
+test('effect summary text lists changes', () => {
+  G.setLang('ko');
+  const t = G.Xiu.effectText({ stones: 1200, injury: 15, herb: 'herb_1000', herbN: 2 });
+  assert.ok(t.includes('1200') && t.includes('15') && t.includes('천년 영초'), t);
+});
+
+// ── 전투력 ──
+test('combat power grows with realm, stage, artifacts and technique', () => {
+  const a = newS(); const cp0 = G.Xiu.combatPower(a);
+  a.minor = 8; const cp1 = G.Xiu.combatPower(a); assert.ok(cp1 > cp0);
+  a.realm = 1; a.minor = 0; const cp2 = G.Xiu.combatPower(a); assert.ok(cp2 > cp1);
+  a.artifacts.push('faqi_low'); G.Xiu.equip(a, 'faqi_low'); assert.ok(G.Xiu.combatPower(a) > cp2);
+});
+
+// ── 오프라인 정산 ──
+test('offline: progresses only if the game was running, capped at 8h, trainer off, returns a summary', () => {
+  const w = G.Save.newWorld(3); w.wm = { wins: { xiuxian: { open: true } }, topZ: 1 }; w.tr.on = { master: true };
+  const r = G.Offline.apply(w, 20 * 3600 * 1000);
+  assert.equal(r.seconds, 8 * 3600); assert.ok(r.after.stage > r.before.stage); assert.ok(w.xiu.day >= 8 * 3600 - 1);
+  const w2 = G.Save.newWorld(3); w2.wm = { wins: {}, topZ: 0 };
+  assert.equal(G.Offline.apply(w2, 3600 * 1000), null);
+  const w3 = G.Save.newWorld(3); w3.wm = { wins: { xiuxian: { open: true } }, topZ: 1 };
+  assert.equal(G.Offline.apply(w3, 30 * 1000), null);                 // 1분 미만은 정산 안 함
+});
+
+// ── 업적 · 도감 ──
+test('achievements unlock once, grant MP, and are listed in all languages', () => {
+  const w = G.Save.newWorld(1); w.xiu.realm = 1;
+  const got = G.Ach.check(w); assert.ok(got.some(a => a.id === 'realm1'));
+  const mp = w.tr.mp; assert.ok(mp > 0); assert.equal(G.Ach.check(w).length, 0); assert.equal(w.tr.mp, mp);
+  for (const l of ['zh', 'ko', 'en']) for (const a of G.Ach.LIST) assert.ok(G.LANG[l][a.key] && G.LANG[l][a.key + '.d'], `${l}:${a.key}`);
+  assert.ok(G.Ach.LIST.length >= 20);
+});
+test('codex records items once owned', () => {
+  const w = G.Save.newWorld(1); w.xiu.pills.juqi = 1; G.Ach.check(w);
+  assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true); assert.equal(G.Codex.seen(w, 'pill', 'zhujidan'), false);
+  w.xiu.pills.juqi = 0; G.Ach.check(w); assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true);
+});
+
+// ── 튜토리얼 조건 ──
+test('tutorial advances step by step as conditions are met', () => {
+  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
+  assert.equal(G.Guide.step(w).id, 'openGame');
+  w.wm.wins.xiuxian = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'firstLayer');
+  w.xiu.minor = 1; G.Guide.update(w); assert.notEqual(G.Guide.step(w).id, 'firstLayer');
+  for (const s of G.Guide.STEPS) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][s.key], `${l}:${s.key}`);
+});

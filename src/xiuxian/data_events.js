@@ -37,6 +37,20 @@ G.D = G.D || {};
     E(29, 4, 0, { gamble: true }),
     E(30, 2, 3, { xiuwei: 1.0 }),
   ];
+  // 선택지 기연 (spec: 상용 수준 시스템). choices[i] = { key, p(성공 확률, 없으면 항상), win, lose }. safe = 자동 선택(60일 안에 고르지 않으면)
+  // 효과 칸은 applyEffect와 같다 + lossFrac(영석 −비율) · gainFrac(영석 +비율)
+  const C = (n, safe, choices) => { const e = G.D.EVENTS.find(x => x.id === 'ev' + n); e.safe = safe; e.choices = choices.map((c, i) => Object.assign({ key: `ev.${n}.c${i}` }, c)); };
+  C(6, 1, [{ p: 0.7, win: { stones: 300 }, lose: { ambush: 0.2, injury: 10 } }, {}, { p: 0.7, win: { stones: 500 }, lose: { injury: 15 } }]);
+  C(8, 1, [{ p: 0.6, win: { herb: 'herb_1000', herbN: 2 }, lose: { injury: 20 } }, {}, { p: 0.4, win: { herb: 'herb_1000', herbN: 1 }, lose: {} }]);
+  C(12, 1, [{ win: { lossFrac: 0.3, artifact: 'faqi_top' } }, {}]);
+  C(15, 1, [{ p: 0.65, win: { stones: 600 }, lose: { injury: 25 } }, { win: { lossFrac: 0.1 } }]);
+  C(19, 1, [{ p: 0.7, win: { herb: 'herb_10000', herbN: 1, injury: 10 }, lose: { injury: 20 } }, {}]);
+  C(20, 1, [{ p: 0.6, win: { tech: 'mystic' }, lose: { injury: 15 } }, {}]);
+  C(23, 0, [{ win: { lossFrac: 0.1 } }, { p: 0.5, win: { stones: 200 }, lose: { injury: 15, lossFrac: 0.1 } }]);
+  C(24, 0, [{ win: { herb: 'herb_1000', herbN: 1, stones: 200 } }, { p: 0.5, win: { herb: 'herb_1000', herbN: 3 }, lose: { injury: 20 } }]);
+  C(28, 1, [{ p: 0.5, win: { artifact: 'fabao_mid', injury: 25 }, lose: { injury: 30 } }, {}]);
+  C(29, 2, [{ p: 0.5, win: { gainFrac: 0.15 }, lose: { lossFrac: 0.1 } }, { p: 0.35, win: { gainFrac: 0.8 }, lose: { lossFrac: 0.4 } }, {}]);
+  for (const e of G.D.EVENTS) if (e.choices) delete e.effect.gamble;
 })();
 
 // 데이터가 쓰는 모든 글자 키 (시험이 세 언어 모두에 있는지 확인)
@@ -50,7 +64,8 @@ G.D.allTextKeys = () => {
   for (const g of G.D.TECH_GRADES) k.add('grade.' + g);
   for (const s of G.D.TECH_SUBS) k.add('sub.' + s);
   for (const tbl of [G.D.PILLS, G.D.HERBS, G.D.CORES, G.D.ARTIFACTS]) for (const id in tbl) k.add(tbl[id].nameKey);
-  for (const e of G.D.EVENTS) k.add(e.textKey);
+  for (const e of G.D.EVENTS) { k.add(e.textKey); if (e.choices) e.choices.forEach(c => k.add(c.key)); }
+  for (const r of ['res.win', 'res.lose', 'res.done']) k.add(r);
   for (const l of G.D.LOG_KEYS) k.add(l);
   for (const sys of ['train', 'market', 'alchemy', 'artifact', 'auction']) k.add('sys.' + sys);
   return [...k];

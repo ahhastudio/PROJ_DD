@@ -27,7 +27,9 @@ function makeBot(G, trainerMode) {
     const recipe = D.RECIPES.find(r => D.PILLS[r.pill].breakFor === target);
     s.recipe = recipe ? recipe.id : 'r_juqi';
     const r = D.RECIPES.find(x => x.id === s.recipe);
-    for (const [h, n] of Object.entries(r.herbs)) while ((s.herbs[h] || 0) < n * 2 && M.buy(s, 'herb:' + h));
+    // 공법 상한이 다음 경지를 막으면 재료를 사지 않고 공법 살 돈을 모은다
+    const techBlocked = (() => { const c = D.tech(s.tech).cap; return c && c.realm < s.realm + 1; })();
+    if (!techBlocked) for (const [h, n] of Object.entries(r.herbs)) while ((s.herbs[h] || 0) < n * 2 && s.stones > D.PRICES[h] * 3 && M.buy(s, 'herb:' + h));
     const bp = offers.find(o => o.kind === 'pill' && D.PILLS[o.item].breakFor === target);
     if (bp && (s.pills[bp.item] || 0) < 2) M.buy(s, bp.id);
     // 남는 영초 · 요핵 팔기
@@ -81,8 +83,18 @@ function makeBot(G, trainerMode) {
     if (smart) for (const id of ['break100', 'trib100']) if (tr.on[id]) T.toggle(tr, id, now);
   }
 
+  // 선택지 기연: 성공 확률 60% 이상인 첫 선택, 없으면 안전한 선택
+  function choose(w) {
+    const s = w.xiu;
+    while (s.pending && s.pending.length) {
+      const ev = D.EVENTS.find(e => e.id === s.pending[0].id);
+      const ci = ev.choices.findIndex(c => c.p == null ? Object.keys(c.win || {}).length && !(c.win.lossFrac) : c.p >= 0.6);
+      X.resolveChoice(s, 0, ci >= 0 ? ci : ev.safe, T.mods(w.tr, Date.now()), G.rng((s.rs + 7) >>> 0));
+    }
+  }
   return (w, now, tSec) => {
     const s = w.xiu;
+    choose(w);
     X.setAlloc(s, s.bottleneck || s.capped ? { meditate: 0, train: 0.7, alchemy: 0.3 } : { meditate: 0.6, train: 0.3, alchemy: 0.1 });
     shop(s); trainerTurn(w, now); tryBreak(w, now, tSec);
   };
