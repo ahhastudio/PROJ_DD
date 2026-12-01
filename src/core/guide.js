@@ -5,7 +5,8 @@ G.Guide = G.Guide || {};
   const U = G.Guide;
   const open = (w, id) => !!(w.wm && w.wm.wins && w.wm.wins[id] && w.wm.wins[id].open);
   U.STEPS = [
-    { id: 'openGame', target: '.desk-icon:nth-child(1)', done: w => open(w, 'xiuxian') },
+    // 어느 게임 창(수선 · 판타지)이든 열면 끝 — 판타지만 하는 사람에게 안내가 계속 남지 않게
+    { id: 'openGame', target: '.desk-icon:nth-child(1)', done: w => open(w, 'xiuxian') || open(w, 'fantasy') },
     { id: 'firstLayer', target: '.xiu-bar', done: w => w.xiu.minor >= 1 || w.xiu.realm >= 1 },
     { id: 'setTrain', target: '.alloc', done: w => w.xiu.alloc.train > 0 || w.xiu.realm >= 1 },
     { id: 'openTrainer', target: '.desk-icon:nth-child(2)', done: w => open(w, 'trainer') },

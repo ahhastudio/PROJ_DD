@@ -89,7 +89,7 @@ G.FanVipView = G.FanVipView || {};
   // ev = 'lose' | 'chapter' | 'awakenShort'. 창이 안 보이거나 이미 떠 있으면 건너뛴다(빈도 · 끄기는 offerTrigger가 지킨다)
   SV.offer = (V, ev) => {
     const fan = V.world.fan;
-    if (!V.shown() || V.root.querySelector('.fan-ov')) return;
+    if (!V.shown() || V.root.querySelector('.fan-ov') || G.Fan.offerBlocked(fan)) return;
     const id = G.Fan.offerTrigger(fan, ev, Date.now());
     G.Desktop.save();
     if (!id) return;

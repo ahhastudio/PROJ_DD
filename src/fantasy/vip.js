@@ -67,6 +67,11 @@ G.Fan = G.Fan || {};
   FD.addTextKeys(Fan.OFFERS.map(o => 'fan.offer.' + o.id));
   FD.addTextKeys(Fan.OFFERS.map(o => 'fan.offer.d.' + o.id));
 
+  // 첨탑 전투가 도는 중이면 결제 팝업을 띄우지 않는다(전투 화면을 가리지 않게) — 하루 횟수도 쓰지 않는다
+  Fan.offerBlocked = fan => {
+    const bt = Fan.spireLive ? Fan.spireLive(fan) : null;
+    return !!(bt && !G.FB.over(bt));
+  };
   // 사건(lose · chapter · awakenShort)에서 띄울 상품 id. 하루 3번 · 전체/상품별 「다시 보지 않기」를 지킨다. 없으면 null
   Fan.offerTrigger = (fan, event, now) => {
     const v = ensure(fan), dk = Fan.dayKey(now);

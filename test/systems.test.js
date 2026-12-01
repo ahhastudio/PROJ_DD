@@ -87,6 +87,13 @@ test('tutorial advances step by step as conditions are met', () => {
   w.xiu.minor = 1; G.Guide.update(w); assert.notEqual(G.Guide.step(w).id, 'firstLayer');
   for (const s of G.Guide.STEPS) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][s.key], `${l}:${s.key}`);
 });
+test('tutorial openGame also completes when only the fantasy window is opened', () => {
+  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
+  w.wm.wins.fantasy = { open: true }; G.Guide.update(w);
+  assert.notEqual(G.Guide.step(w).id, 'openGame');
+  const w2 = G.Save.newWorld(1); w2.wm = { wins: { fantasy: { open: false } }, topZ: 0 }; G.Guide.update(w2);
+  assert.equal(G.Guide.step(w2).id, 'openGame');   // 닫힌 창은 세지 않는다
+});
 test('choice result log line renders as text, not an object', () => {
   // view_panel.logText는 화면 모듈이라 여기선 같은 변환 규칙만 확인: sum 객체 → effectText
   const s = mk(G).newS(); s.stones = 1000; const ev = G.D.EVENTS.find(e => e.id === 'ev15');

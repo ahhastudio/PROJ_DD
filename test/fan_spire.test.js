@@ -169,3 +169,16 @@ test('spire_view_helpers', () => {
   f.unlocked.spire = true; f.spire.main = 300;
   assert.equal(Fan.spireNext(f, 'main'), null); assert.equal(Fan.spireReady(f, 'main', NOW), false);
 });
+
+test('offer_blocked_during_spire_fight', () => {
+  const f = open();
+  hero(f, Object.keys(FD.HERO)[0]); f.team = [Object.keys(f.heroes)[0], null, null, null, null];
+  assert.equal(Fan.offerBlocked(f), false);
+  const bt = Fan.spireBattle(f, 'main', 1, NOW);
+  assert.ok(bt);
+  assert.equal(Fan.offerBlocked(f), true);   // 첨탑 전투 중: 결제 팝업을 띄우지 않는다
+  bt.result = 'lose';
+  assert.equal(Fan.offerBlocked(f), false);
+  Fan.spireClose(f);
+  assert.equal(Fan.offerBlocked(f), false);
+});

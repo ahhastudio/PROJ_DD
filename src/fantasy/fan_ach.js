@@ -51,4 +51,10 @@ G.Fan = G.Fan || {};
     fan.cur.dia += a.dia;
     return { id, dia: a.dia };
   };
+  // 다 이룬 업적을 모두 받는다 → { count, dia(합) }
+  Fan.achClaimAll = fan => {
+    let count = 0, dia = 0;
+    for (const a of Fan.FAN_ACH) { const r = Fan.achClaim(fan, a.id); if (r) { count++; dia += r.dia; } }
+    return { count, dia };
+  };
 })();

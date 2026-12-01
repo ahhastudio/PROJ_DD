@@ -276,3 +276,15 @@ test('first_clear_counts_with_sim_now', () => {
   assert.equal(f.tasks.day, Fan.dayKey(at(9, 10)));
   assert.equal(f.total.clear, 1);
 });
+
+test('ach_claim_all', () => {
+  const f = Fan.newGame(1, NOW);
+  assert.deepEqual(P(Fan.achClaimAll(f)), { count: 0, dia: 0 });
+  f.best = '5-1'; f.total.win = 150;
+  const n = Fan.achClaimable(f), want = Fan.achList(f).filter(a => a.done && !a.claimed).reduce((s, a) => s + a.dia, 0);
+  assert.ok(n >= 2);
+  const d0 = f.cur.dia, r = Fan.achClaimAll(f);
+  assert.equal(r.count, n); assert.equal(r.dia, want); assert.equal(f.cur.dia - d0, want);
+  assert.equal(Fan.achClaimable(f), 0);
+  assert.deepEqual(P(Fan.achClaimAll(f)), { count: 0, dia: 0 });   // 두 번 받지 못한다
+});

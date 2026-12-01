@@ -61,12 +61,16 @@ G.Desktop = G.Desktop || {};
     document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[l] || l;
     document.title = G.t('app.xiuxian');
     DK.renderIcons(); DK.renderTasks(); G.WM.sync();
+    // 떠 있는 알림 중 글 키가 있는 것(첫 실행 안내 등)도 새 언어로
+    for (const t of DK.el.toasts.children) if (t.dataset && t.dataset.key) t.textContent = G.t(t.dataset.key);
     for (const id in G.WM.els) { const app = G.WM.apps[id]; if (app.relabel) app.relabel(DK.world); }
     G.WM.renderAll(); DK.render(); DK.save();
   };
 
-  DK.toast = (text, cls) => {
+  // key를 주면 언어를 바꿀 때 글을 다시 쓴다
+  DK.toast = (text, cls, key) => {
     const t = h('div.toast' + (cls ? '.' + cls : ''), { text });
+    if (key) t.dataset.key = key;
     DK.el.toasts.append(t);
     while (DK.el.toasts.children.length > 3) DK.el.toasts.firstChild.remove();
     setTimeout(() => t.classList.add('out'), 3200);

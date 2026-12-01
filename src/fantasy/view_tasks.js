@@ -100,8 +100,7 @@ G.FanCheckinView = G.FanCheckinView || {};
       h('div.fan-card.fan-ttop', null, h('div.fan-row', null, V.icon('crown', 'big'),
         h('div.grow', null, h('b', null, G.t('fan.ach.count', { n: got, all: list.length })), h('div.fan-sub', null, G.t('fan.ach.hint'))),
         n ? h('button.fan-btn.g.sm', { onclick: () => {
-          let dia = 0;
-          for (const a of list) { const r = a.done && !a.claimed && G.Fan.achClaim(fan, a.id); if (r) dia += r.dia; }
+          const { dia } = G.Fan.achClaimAll(fan);
           if (dia) { G.Sfx && G.Sfx.play('coin'); G.FanMisc.gain(V, { dia }, G.t('fan.ach.title')); }
           A.forget(); V.dirty();
         } }, G.t('fan.qb.claimAll'), h('span.fan-qn', null, String(n))) : null)),
@@ -163,7 +162,8 @@ G.FanCheckinView = G.FanCheckinView || {};
   // 팝업(하루 첫 진입). 바깥을 누르거나 닫기로 닫힌다
   CV.popup = V => {
     const fan = V.world.fan;
-    if (!G.Fan.checkinState(fan).can || V.root.querySelector('.fan-modal.ci')) return;
+    // 다른 창(결제 팝업 · 획득 · 출석 등)이 떠 있으면 겹치지 않게 건너뛴다(다음 날 다시)
+    if (!G.Fan.checkinState(fan).can || V.root.querySelector('.fan-ov')) return;
     let close = null;
     const box = h('div.fan-cipop', null, ...CV.calendar(V, fan, Date.now(), () => close && close()),
       h('button.fan-btn.b.sm.fan-cix', { onclick: () => close() }, '✕'));

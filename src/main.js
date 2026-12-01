@@ -31,7 +31,8 @@
   G.GuideView.mount(document.getElementById('desktop'), world);
   if (off) G.OfflineView.show(document.getElementById('desktop'), off);
   document.querySelector('.start').addEventListener('click', () => G.WM.openApp('settings'));
-  if (first) setTimeout(() => G.Desktop.toast(G.t(G.WM.isMobile() ? 'app.hintTap' : 'app.hint')), 600);
+  // 첫 실행 안내: 띄우는 순간의 언어로 쓰고(G.t를 그때 부른다), 떠 있는 동안 언어를 바꾸면 따라 바뀐다
+  if (first) setTimeout(() => { const k = G.WM.isMobile() ? 'app.hintTap' : 'app.hint'; G.Desktop.toast(G.t(k), null, k); }, 600);
 
   G.Clock.start(world, events => {
     for (const e of events) {
