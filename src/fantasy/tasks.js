@@ -113,7 +113,9 @@ G.Fan = G.Fan || {};
     if (t.chest[k] || Fan.taskPoints(fan, which, now) < tier) return null;
     t.chest[k] = true;
     const rewards = Object.assign({}, C[which][tier]);
-    Fan.payRewards(fan, rewards);
-    return { which, tier, rewards };
+    // 주간 상자는 우편으로 온다(받는 건 우편함에서). 일일 상자는 바로 지급
+    if (which === 'w' && Fan.mailSend) Fan.mailSend(fan, { key: 'weekly', vars: { n: tier }, rewards, now });
+    else Fan.payRewards(fan, rewards);
+    return { which, tier, rewards, mailed: which === 'w' && !!Fan.mailSend };
   };
 })();

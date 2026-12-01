@@ -14,7 +14,7 @@ G.Fan = G.Fan || {};
     { key: 'patch', on: 'stage', stage: '10-1', rewards: { dia: 60, dust: 30 } },
     { key: 'survey', on: 'stage', stage: '15-1', rewards: { dia: 80, gold: 10000 } },
   ];
-  FD.addTextKeys(['fan.mail.title']);
+  FD.addTextKeys(['fan.mail.title', 'fan.mail.weekly.t', 'fan.mail.weekly.b']);   // weekly: 주간 임무 상자(우편으로 배달)
   for (const n of Fan.NOTICES) FD.addTextKeys(['fan.mail.' + n.key + '.t', 'fan.mail.' + n.key + '.b']);
 
   Fan.newMail = () => ({ list: [], nextId: 1 });

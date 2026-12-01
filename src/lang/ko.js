@@ -847,6 +847,8 @@
     "fan.shop.gear": "장비 한 점",
     "fan.shop.badge": "증표",
     "fan.mail.title": "우편함",
+    "fan.mail.weekly.t": "주간 임무 상자 배송",
+    "fan.mail.weekly.b": "활동 점수 {n}점 상자가 도착했습니다. 배달원 슬라임이 조금 핥아 봤지만 내용물은 무사합니다.",
     "fan.mail.welcome.t": "환영합니다, 용사단장님!",
     "fan.mail.welcome.b": "용사단에 오신 것을 환영합니다. 영웅들은 알아서 싸우니 단장님은 구경만 하셔도 됩니다. 입단 선물을 보내 드리니 부디 받아 주세요. 반송은 안 됩니다.",
     "fan.mail.maint.t": "[공지] 긴급 점검 사과문",

@@ -848,6 +848,8 @@
     "fan.shop.gear": "A piece of gear",
     "fan.shop.badge": "Badge",
     "fan.mail.title": "Mailbox",
+    "fan.mail.weekly.t": "Weekly task chest delivery",
+    "fan.mail.weekly.b": "Your {n}-point chest has arrived. The delivery slime licked it a little, but the contents are fine.",
     "fan.mail.welcome.t": "Welcome, Squad Leader!",
     "fan.mail.welcome.b": "Welcome to the squad. Your heroes fight on their own, so feel free to just watch. Here is a joining gift. No returns, sorry.",
     "fan.mail.maint.t": "[Notice] Emergency maintenance apology",

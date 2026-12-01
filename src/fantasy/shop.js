@@ -11,7 +11,7 @@ G.Fan = G.Fan || {};
   Fan.SHOP = {
     slots: 8, hours: 8, refreshCost: [30, 50, 80, 120, 160, 200], chGrow: 0.1,
     kinds: ['flyer', 'dust', 'stone', 'gold', 'gear', 'badge'],
-    flyer: [{ n: 1, dia: 50 }, { n: 3, dia: 140 }],
+    flyer: [{ n: 1, dia: 270 }],   // 모집 회당 300 다이아(Fan.RECRUIT.dia)보다 아주 조금만 싸게. 창마다 1칸
     dust: [{ n: 20, gold: 900 }, { n: 60, gold: 2500 }],
     stone: [{ n: 30, gold: 800 }, { n: 100, gold: 2400 }],
     gold: [{ n: 5000, dia: 25 }, { n: 20000, dia: 90 }],
@@ -57,21 +57,31 @@ G.Fan = G.Fan || {};
     // 남은 두 칸: 증표(드물게, 다이아) 아니면 묶음 하나 더
     if (rng.next() < S.badgeChance) out.push({ kind: 'badge', give: { badge: S.badge.n }, price: { dia: S.badge.dia } });
     else bundle(rng.pick(['dust', 'stone']));
-    bundle(rng.pick(['flyer', 'gold']));
+    bundle(rng.pick(['gold', 'dust', 'stone']));   // 되풀이 묶음은 전단이 아니다
     return out;
+  };
+
+  // 창 · 새로고침 · 장 서명이 같으면 만들어 둔 칸을 다시 쓴다(화면이 자주 불러도 장비를 다시 안 굴림). 저장하지 않는다
+  const CACHE = new WeakMap();
+  const slotsOf = (fan, s) => {
+    const sig = s.win + '|' + s.rerolls + '|' + s.ch + '|' + fan.seed, c = CACHE.get(fan);
+    if (c && c.sig === sig) return c.list;
+    const list = offers(fan, s);
+    CACHE.set(fan, { sig, list });
+    return list;
   };
 
   // 이 창의 8칸 목록(산 칸 표시 포함). 읽기만 해도 창을 맞춘다
   Fan.shopList = (fan, now = Date.now()) => {
     const s = roll(fan, now);
-    return offers(fan, s).map((o, slot) => Object.assign({ slot, id: o.kind + slot, bought: !!s.bought[slot] }, o));
+    return slotsOf(fan, s).map((o, slot) => Object.assign({ slot, id: o.kind + slot, bought: !!s.bought[slot] }, o));
   };
 
   // 한 칸 한 번. 돈이 모자라거나 이미 샀거나 없는 칸이면 null
   Fan.shopBuy = (fan, slot, now = Date.now()) => {
     const s = roll(fan, now);
     if (!Number.isInteger(slot) || slot < 0 || slot >= Fan.SHOP.slots || s.bought[slot]) return null;
-    const o = offers(fan, s)[slot];
+    const o = slotsOf(fan, s)[slot];
     for (const c in o.price) if ((fan.cur[c] || 0) < o.price[c]) return null;
     for (const c in o.price) fan.cur[c] -= o.price[c];
     let gear = null;

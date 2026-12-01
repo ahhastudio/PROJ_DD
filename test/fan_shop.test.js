@@ -217,3 +217,49 @@ test('rollDay_forward_only', () => {
   const g = Fan.newGame(1, NOW); g.day = 0; g.daily.rush = 1;
   assert.equal(Fan.rollDay(g, NOW), true);
 });
+
+test('shop_flyer_priced_near_recruit', () => {
+  const f = Fan.newGame(2, NOW);
+  for (let w = 0; w < 30; w++) {
+    const l = Fan.shopList(f, at(2 + Math.floor(w / 3), (w % 3) * 8));
+    const fl = l.filter(s => s.give && s.give.flyer);
+    assert.equal(fl.length, 1);
+    assert.ok(fl[0].price.dia / fl[0].give.flyer >= 0.85 * Fan.RECRUIT.dia);
+  }
+  // 새로고침으로도 전단이 싸지지 않는다
+  f.cur.dia = 1e5;
+  for (let i = 0; i < 20; i++) {
+    Fan.shopRefresh(f, NOW);
+    for (const s of Fan.shopList(f, NOW)) if (s.give && s.give.flyer) assert.ok(s.price.dia / s.give.flyer >= 0.85 * Fan.RECRUIT.dia);
+  }
+});
+
+test('weekly_chest_by_mail', () => {
+  const f = Fan.newGame(1, NOW);
+  const wt = Fan.TASKS.w[0];
+  Fan.count(f, wt.key, wt.need, NOW); Fan.taskClaim(f, wt.id, NOW);
+  const g0 = f.cur.gold, n0 = Fan.mailList(f).length;
+  const r = Fan.taskChest(f, 'w', 20, NOW);
+  assert.ok(r && r.mailed);
+  assert.equal(f.cur.gold, g0);   // 바로 지급 안 함
+  const m = Fan.mailList(f)[0];
+  assert.equal(Fan.mailList(f).length, n0 + 1);
+  assert.equal(m.key, 'weekly');
+  assert.deepEqual(P(m.rewards), P(r.rewards));
+  assert.ok(Fan.mailClaim(f, m.id));
+  assert.equal(f.cur.gold, g0 + r.rewards.gold);
+  // 일일 상자는 바로
+  const d = Fan.newGame(1, NOW), dt = Fan.TASKS.d[1];
+  Fan.count(d, dt.key, dt.need, NOW); Fan.taskClaim(d, dt.id, NOW);
+  const gd = d.cur.gold, md = Fan.mailList(d).length;
+  assert.ok(Fan.taskChest(d, 'd', 20, NOW));
+  assert.equal(d.cur.gold, gd + 3000); assert.equal(Fan.mailList(d).length, md);
+});
+
+test('shop_slots_cached', () => {
+  const f = Fan.newGame(1, NOW);
+  assert.strictEqual(Fan.shopList(f, NOW)[4].gear.q, Fan.shopList(f, NOW)[4].gear.q);
+  const a = Fan.shopList(f, NOW);
+  Fan.shopRefresh(f, NOW);
+  assert.notEqual(JSON.stringify(P(Fan.shopList(f, NOW))), JSON.stringify(P(a)));
+});
