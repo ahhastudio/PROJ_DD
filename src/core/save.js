@@ -43,6 +43,52 @@ G.Save = G.Save || {};
 
   // 판타지 칸 검증: 깨졌으면 그 칸만 새로 만든다(수선은 그대로)
   const fin = n => typeof n === 'number' && Number.isFinite(n);
+  // 심층 탐사 칸(옛 저장엔 없다 → 기본값). 진행 중인 판이 깨졌으면 loadFan이 이 칸만 기본값으로 되돌린다
+  const validDelve = (d, f) => {
+    const FD = G.FD, D = G.Fan.DELVE, NF = D.rows.length, MID = Math.floor(D.lanes / 2);
+    if (!isObj(d) || typeof d.key !== 'string' || !Number.isInteger(d.runs) || d.runs < 0 || !Number.isInteger(d.bestFloor) || d.bestFloor < 0 || d.bestFloor > NF) return false;
+    const R = d.run;
+    if (R === null) return true;
+    if (!isObj(R) || typeof R.key !== 'string' || !Number.isInteger(R.floor) || R.floor < 0 || R.floor >= NF) return false;
+    const n = D.rows[R.floor];
+    if (!Number.isInteger(R.r) || R.r < -1 || R.r >= n || !Number.isInteger(R.c) || R.c < 0 || R.c >= D.lanes || !fin(R.pw) || R.pw <= 0) return false;
+    if (!Array.isArray(R.grid) || R.grid.length !== n) return false;
+    for (let r = 0; r < n; r++) {
+      const row = R.grid[r];
+      if (!Array.isArray(row) || row.length !== D.lanes) return false;
+      for (let c = 0; c < D.lanes; c++) {
+        const x = row[c];
+        if (r === n - 1 && c !== MID) { if (x !== null) return false; continue; }
+        if (!isObj(x) || typeof x.gone !== 'boolean') return false;
+        if (r === n - 1 ? x.k !== 'boss' : !Object.prototype.hasOwnProperty.call(D.kinds, x.k)) return false;
+        if (x.foeHp !== undefined && !(Array.isArray(x.foeHp) && x.foeHp.length <= 5 && x.foeHp.every(v => fin(v) && v >= 0 && v <= 1))) return false;
+      }
+    }
+    if (!Array.isArray(R.helpers) || R.helpers.length > D.helpersMax) return false;
+    const hs = new Set();
+    for (const h of R.helpers) {
+      if (!isObj(h) || !FD.HERO[h.id] || hs.has(h.id) || !Number.isInteger(h.lv) || h.lv < 1 || !Number.isInteger(h.tier) || h.tier < 0 || h.tier >= FD.TIERS.length) return false;
+      hs.add(h.id);
+    }
+    const member = id => typeof id === 'string' && (id.startsWith('h:') ? hs.has(id.slice(2)) : !!(isObj(f.heroes) && f.heroes[id]));
+    if (!Array.isArray(R.team) || R.team.length !== 5) return false;
+    const ids = R.team.filter(x => x != null);
+    if (!ids.every(member) || new Set(ids).size !== ids.length) return false;
+    if (!isObj(R.hp) || !Object.keys(R.hp).every(k => fin(R.hp[k]) && R.hp[k] >= 0 && R.hp[k] <= 1)) return false;
+    if (!isObj(R.en) || !Object.keys(R.en).every(k => fin(R.en[k]) && R.en[k] >= 0 && R.en[k] <= G.FB.K.E_MAX)) return false;
+    const boons = a => Array.isArray(a) && a.every(b => typeof b === 'string' && FD.BOON[b]);
+    if (!boons(R.boons) || new Set(R.boons).size !== R.boons.length) return false;
+    if (R.offer !== null && !(boons(R.offer) && R.offer.length <= D.boonOffer)) return false;
+    if (R.helperOffer !== null && !(Array.isArray(R.helperOffer) && R.helperOffer.length <= 3 && R.helperOffer.every(id => FD.HERO[id]))) return false;
+    if (!Number.isInteger(R.revive) || R.revive < 0 || R.revive > 1 || typeof R.revivePick !== 'boolean' || typeof R.done !== 'boolean') return false;
+    if (R.fight !== null) {
+      const ft = R.fight;
+      if (!isObj(ft) || !Number.isInteger(ft.seed) || !Number.isInteger(ft.r) || !Number.isInteger(ft.c) || ft.r < 0 || ft.r >= n) return false;
+      const x = R.grid[ft.r][ft.c];
+      if (!x || !['fight', 'elite', 'boss'].includes(x.k) || ft.r !== R.r + 1 || Math.abs(ft.c - R.c) > 1) return false;
+    }
+    return true;
+  };
   const validFan = f => {
     const FD = G.FD, GR = FD.GEAR;
     if (!isObj(f) || !isObj(f.heroes) || !isObj(f.cur) || !isObj(f.auto) || !isObj(f.unlocked) || !isObj(f.daily) || !isObj(f.stats) || !isObj(f.focus) || !isObj(f.bag)) return false;
@@ -133,6 +179,7 @@ G.Save = G.Save || {};
     const vp = f.vip;
     if (!isObj(vp) || !Number.isInteger(vp.exp) || vp.exp < 0 || typeof vp.mute !== 'boolean' || !isObj(vp.offerMute) || !flags(vp.offerMute)) return false;
     if (typeof vp.day !== 'string' || !Number.isInteger(vp.shown) || vp.shown < 0 || !Number.isInteger(vp.fakeN) || vp.fakeN < 0) return false;
+    if (!validDelve(f.delve, f)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
     return true;
   };
@@ -143,6 +190,7 @@ G.Save = G.Save || {};
       const s = fin(got.seed) ? got.seed : seed;
       const raw = Object.assign({}, got, isObj(got.auto) ? { auto: Object.assign({}, got.auto) } : {});
       f = withDefaults(G.Fan.newState(s), G.Fan.migrate(raw));
+      if (!validDelve(f.delve, f)) f.delve = G.Fan.newDelve();   // 깨진 탐사 칸만 기본값(팬 · 수선은 그대로)
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다

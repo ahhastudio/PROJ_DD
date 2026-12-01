@@ -474,6 +474,11 @@ G.FB = G.FB || {};
   FB.fromStage = (fan, stageId, seed, opts = {}) => FB.fromSetup(fan, fan.team, FD.stageEnemies(stageId), seed, opts);
   // 진형(team: 영웅 id 5칸) 대 적 목록(stageEnemies 모양). 첨탑도 이것으로 만든다.
   FB.fromSetup = (fan, team, enemies, seed, opts = {}) => {
+    const s = FB.setupSpecs(fan, team, enemies, opts);
+    return FB.create(s.allies, s.foes, seed, s.opts);
+  };
+  // fromSetup의 명세 단계 → { allies, foes, opts }(탐사가 도우미 명세를 더해 FB.create로 만든다)
+  FB.setupSpecs = (fan, team, enemies, opts = {}) => {
     const allies = [];
     team.forEach((id, pos) => {
       const h = id && FD.HERO[id];
@@ -503,6 +508,6 @@ G.FB = G.FB || {};
         skills: m.skills.map(sk => Object.assign({}, sk, { lv: 1 })),
       };
     });
-    return FB.create(allies, foes, seed, opts);
+    return { allies, foes, opts };
   };
 })();
