@@ -12,6 +12,9 @@ const open = (kind = 'main') => {
   f.unlocked.spire = true; f.unlocked.spireFaction = true;
   return f;
 };
+// 시험 전용: 지금 층 전투를 만들고 이긴 것으로 끝낸다(spireWin은 이긴 bt 없이는 안 오른다)
+const won = (f, kind, now = NOW) => { const bt = Fan.spireBattle(f, kind, 1, now); if (bt) bt.result = 'win'; return bt; };
+const win = (f, kind, now = NOW) => Fan.spireWin(f, kind, won(f, kind, now), now);
 const hero = (f, id, lv = 1) => { Fan.addCopy(f, id); f.heroes[id].lv = lv; };
 
 test('spire_unlock', () => {
@@ -52,27 +55,37 @@ test('spire_reward_once', () => {
   assert.ok(r.rewards.gold > 0);
   const lost = Fan.spireBattle(f, 'main', 2, NOW); lost.result = 'lose';
   assert.equal(Fan.spireWin(f, 'main', lost), null);
+  assert.equal(Fan.spireWin(f, 'main'), null);   // bt 없이는 못 오른다
+  assert.equal(Fan.spireWin(f, 'main', Fan.spireBattle(f, 'main', 1, NOW)), null);   // 아직 안 이긴 전투
+  assert.equal(f.spire.main, 1);
 });
 
 test('spire_milestone_10', () => {
   const f = open();
   f.spire.main = 8;
-  let r = Fan.spireWin(f, 'main'); assert.equal(f.spire.main, 9); assert.equal(r.rewards.dia || 0, 0);
+  let r = win(f, 'main'); assert.equal(f.spire.main, 9); assert.equal(r.rewards.dia || 0, 0);
   const n0 = f.gearInv.length, d0 = f.cur.dia, fl0 = f.cur.flyer;
-  r = Fan.spireWin(f, 'main'); assert.equal(f.spire.main, 10);
+  r = win(f, 'main'); assert.equal(f.spire.main, 10);
   assert.ok(r.rewards.dia > 0 && r.rewards.flyer > 0 && r.rewards.gear >= 1);
   assert.equal(f.cur.dia - d0, r.rewards.dia); assert.ok(f.cur.flyer - fl0 >= r.rewards.flyer);
   assert.equal(f.gearInv.length - n0, r.rewards.gear);
-  f.spire.main = 19; r = Fan.spireWin(f, 'main'); assert.ok(r.rewards.dia > 0);
+  f.spire.main = 19; r = win(f, 'main'); assert.ok(r.rewards.dia > 0);
+});
+
+test('spire_ceiling_chapter_clamp', () => {
+  // 286~300층도 20장 무리(1장 몬스터로 돌아가지 않는다)
+  const pool = FD.chapterPool(20);
+  for (const fl of [286, 295, 299]) assert.ok(Fan.spireFloorEnemies('main', fl).every(e => pool.includes(e.mon)), 'floor ' + fl);
 });
 
 test('spire_300_cap', () => {
   const f = open();
   f.spire.main = 299;
-  assert.ok(Fan.spireWin(f, 'main'));
+  const bt300 = won(f, 'main');
+  assert.ok(Fan.spireWin(f, 'main', bt300, NOW));
   assert.equal(f.spire.main, 300);
   assert.equal(Fan.spireBattle(f, 'main', 1, NOW), null);
-  assert.equal(Fan.spireWin(f, 'main'), null);
+  assert.equal(Fan.spireWin(f, 'main', bt300, NOW), null);
   assert.equal(f.spire.main, 300);
 });
 
@@ -96,15 +109,15 @@ test('faction_spire_daily_limit', () => {
   const f = open();
   const L = Fan.SPIRE.dailyFaction;
   assert.equal(Fan.spireLeft(f, 'tide', NOW), L);
-  for (let k = 0; k < L; k++) assert.ok(Fan.spireWin(f, 'tide', null, NOW), 'win ' + k);
+  for (let k = 0; k < L; k++) assert.ok(win(f, 'tide', NOW), 'win ' + k);
   assert.equal(Fan.spireLeft(f, 'tide', NOW), 0);
   assert.equal(Fan.spireBattle(f, 'tide', 1, NOW), null);
-  assert.equal(Fan.spireWin(f, 'tide', null, NOW), null);
+  assert.equal(win(f, 'tide', NOW), null);
   assert.equal(f.spire.tide, L);
   assert.equal(Fan.spireLeft(f, 'cog', NOW), L);           // 진영마다 따로
   assert.equal(Fan.spireLeft(f, 'tide', NOW + DAY), L);
   assert.ok(Fan.spireBattle(f, 'tide', 1, NOW + DAY));
-  assert.ok(Fan.spireWin(f, 'tide', null, NOW + DAY));
+  assert.ok(win(f, 'tide', NOW + DAY));
   assert.equal(f.spire.tide, L + 1);
   assert.equal(Fan.spireLeft(f, 'main', NOW), Infinity);   // 본 첨탑은 한도 없음
 });

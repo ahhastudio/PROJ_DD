@@ -33,7 +33,7 @@ G.Fan = G.Fan || {};
     const boss = floor % 10 === 0, elite = !boss && floor % 5 === 0;
     let ch, ref, fac;
     if (kind === 'main') {
-      ch = ((1 + Math.floor((floor - 1) / 15)) % FD.CHAPTERS) + 1;   // 2장 무리에서 시작해 20장 무리까지 돌고 다시 순환
+      ch = Math.min(FD.CHAPTERS, 2 + Math.floor((floor - 1) / 15));   // 2장 무리에서 시작해 20장 무리까지(286층 이후는 20장 무리)
       ref = C.main.ref0 + C.main.refPer * floor; fac = FD.chapterFaction(ch);
     } else {
       ch = FD.BASE_FACTIONS.indexOf(kind) + 1 + 4 * (Math.floor((floor - 1) / 60) % 5);   // 그 진영의 장 무리(5개)를 차례로
@@ -98,14 +98,11 @@ G.Fan = G.Fan || {};
     return r;
   };
 
-  // 층 +1과 보상. bt(spireBattle이 돌려준 것)를 넘기면 이긴 전투를 한 번만 인정한다(두 번째는 null).
-  // bt 없이 부르면 규칙만 적용(시험 · 도구용). 못 오르는 상황이면 null.
+  // 층 +1과 보상. bt = spireBattle이 돌려준 이긴 전투가 꼭 필요하다(없거나 졌거나 이미 쓴 것이면 null).
   Fan.spireWin = (fan, kind, bt, now = Date.now()) => {
     if (!canClimb(fan, kind, now)) return null;
-    if (bt) {
-      if (!bt.spire || bt.spire.kind !== kind || bt.spire.claimed || G.FB.over(bt) !== 'win' || bt.spire.floor !== spire(fan)[kind] + 1) return null;
-      bt.spire.claimed = true;
-    }
+    if (!bt || !bt.spire || bt.spire.kind !== kind || bt.spire.claimed || G.FB.over(bt) !== 'win' || bt.spire.floor !== spire(fan)[kind] + 1) return null;
+    bt.spire.claimed = true;
     const s = spire(fan), floor = ++s[kind];
     if (kind !== 'main') {
       const d = s.daily, k = Fan.dayKey(now);
