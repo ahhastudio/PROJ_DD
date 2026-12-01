@@ -123,3 +123,33 @@ test('save_compat_keepsake', () => {
     assert.deepEqual(P(r.keepsake), {}); assert.equal(r.heroes[IDS[0]].lv, 7); assert.equal(r.best, '10-1');
   }
 });
+
+test('keepsake_reaches_battle', () => {
+  const FB = G.FB;
+  const build = ks => {
+    const f = Fan.newState(3); f.best = '10-1'; Fan.syncUnlocks(f); fill(f);
+    IDS.slice(0, 5).forEach((id, i) => { Fan.addCopy(f, id); f.heroes[id].lv = 30; f.heroes[id].tier = 6; f.team[i] = id; });
+    if (ks) f.keepsake[IDS[2]] = ks;
+    return f;
+  };
+  const first = bt => bt.allies.find(u => u.ref === IDS[2]);
+  // +20: 시작 에너지 250 · 궁극기 ×1.2. 없는 영웅(같은 팀 다른 칸)  — IDS[2]는 피해 궁극기(kiki)은 0 · 없음
+  const b20 = FB.fromStage(build(20), '1-1', 1, {});
+  assert.equal(first(b20).energy, 250); assert.equal(first(b20).ultMul, 1.2);
+  const other = b20.allies.find(u => u.ref === IDS[0]);
+  assert.equal(other.energy, 0); assert.equal(other.ultMul, undefined);
+  const b0 = FB.fromStage(build(0), '1-1', 1, {});
+  assert.equal(first(b0).energy, 0); assert.equal(first(b0).ultMul, undefined);
+  // 같은 시드 · 같은 상황에서 궁극기 피해: +10(×1.2, 능력치 +10%)이 +0보다 크다
+  const ultDmg = ks => {
+    const bt = FB.fromStage(build(ks), '6-40', 1, { autoUlt: false });
+    const u = first(bt); u.energy = 1e9;
+    const before = FB.damageDealt(bt);
+    assert.equal(FB.useUlt(bt, bt.allies.indexOf(u)), true);
+    for (let k = 0; k < 20; k++) FB.step(bt, 0.1, Fan.NO_MODS);
+    return FB.damageDealt(bt) - before;
+  };
+  const d0 = ultDmg(0), d10 = ultDmg(10);
+  assert.ok(d0 > 0, 'ult did damage');
+  assert.ok(d10 > d0, d10 + ' > ' + d0);
+});
