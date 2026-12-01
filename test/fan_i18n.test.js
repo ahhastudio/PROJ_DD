@@ -39,3 +39,23 @@ test('unlock_keys_have_text', () => {
   assert.ok(ks.length > 0);
   for (const k of ks) for (const lang of ['ko', 'en']) assert.ok(G.LANG[lang]['fan.ui.unlock.' + k], lang + ' unlock ' + k);
 });
+
+// 2단계: 표에서 만들어지는 글 키(업적 · 임무 · 우편 · 상점 · 결제 · 의뢰 등급 · 첨탑 진영)가 ko · en에 다 있다
+test('stage2_data_keys_ko_en', () => {
+  const Fan = G.Fan, FD = G.FD, keys = [];
+  for (const a of Fan.FAN_ACH) keys.push('fan.ach.' + a.id, 'fan.achd.' + a.kind);
+  for (const w of ['d', 'w']) for (const t of Fan.TASKS[w]) keys.push('fan.task.' + t.id);
+  for (const n of Fan.NOTICES) keys.push('fan.mail.' + n.key + '.t', 'fan.mail.' + n.key + '.b');
+  keys.push('fan.mail.weekly.t', 'fan.mail.weekly.b');
+  for (const k of Fan.SHOP.kinds) keys.push('fan.shop.' + k, 'fan.shop.d.' + k);
+  for (const o of Fan.OFFERS) keys.push('fan.offer.' + o.id, 'fan.offer.d.' + o.id);
+  for (const e of Fan.ERRS) keys.push('fan.offer.err.' + e);
+  for (const v of Fan.VIP) keys.push(v.title);
+  for (const r of ['r', 'sr', 'ssr']) keys.push('fan.rar.' + r);
+  for (const f of FD.BASE_FACTIONS) keys.push('fan.fac.' + f);
+  for (const k of ['spire', 'spireFaction', 'bond', 'quests']) keys.push('fan.ui.unlock.' + k);
+  for (const lang of ['ko', 'en']) {
+    const miss = keys.filter(k => !G.LANG[lang][k]);
+    assert.deepEqual(miss, [], lang + ' 누락: ' + miss.slice(0, 10).join(', '));
+  }
+});

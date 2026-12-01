@@ -241,3 +241,12 @@ test('quest_view_helpers', () => {
   assert.equal(Fan.questClaimable(f, later), 0);
   assert.equal(Fan.questClaimAll(f, later).n, 0);
 });
+
+test('quest_refresh_cost_grows_daily', () => {
+  const f = setup(); f.cur.dia = 10000; Fan.questRoll(f, NOW);
+  const Q = Fan.QUESTS, costs = [];
+  for (let i = 0; i < 4; i++) { costs.push(Fan.questRefreshCost(f, NOW)); const d0 = f.cur.dia; assert.ok(Fan.questRefresh(f, NOW)); assert.equal(d0 - f.cur.dia, costs[i]); }
+  assert.deepEqual(costs, [Q.refreshDia, Q.refreshDia * Q.refreshGrow, Q.refreshDia * Q.refreshGrow ** 2, Q.refreshDia * Q.refreshGrow ** 3]);
+  // 다음 날은 처음 값으로
+  assert.equal(Fan.questRefreshCost(f, NOW + 24 * HOUR), Q.refreshDia);
+});

@@ -17,6 +17,19 @@ test('fanbot_smoke', () => {
   assert.throws(() => runFanBot({ seed: 1, days: 1, trainer: true }));   // 트레이너 봇은 아직 없다
 });
 
+// 2단계 수입원을 봇이 이틀 동안 예외 없이 쓴다: 출석 · 우편 · 의뢰 · 상점 · 첨탑 · 임무 상자 · 업적 · 유대
+test('fanbot_smoke_stage2', () => {
+  const r = runFanBot({ seed: 2, days: 2 });
+  assert.equal(r.byDay.length, 2);
+  const d = r.byDay[1];
+  for (const k of ['supply', 'checkin', 'dayChest', 'weekChest', 'spire', 'ach', 'notice', 'quest']) assert.ok(d.diaIn[k] > 0, 'dia from ' + k);
+  assert.ok(d.diaOut.shop > 0, '상점에서 산다');
+  assert.ok(d.spire.main >= 10, '첨탑을 오른다: ' + d.spire.main);
+  assert.ok(d.quests >= 2, '의뢰를 끝낸다');
+  assert.ok(d.bond >= 1, '유대 칸을 채운다');
+  assert.ok(d.dia >= 0 && Number.isFinite(d.dia));
+});
+
 // 권장 전투력이 승패를 말해 준다: 권장의 1.3배인 진형은 장마다 고른 스테이지를 이긴다
 test('fan_power_predicts_outcome', () => {
   const G = loadAll(), Fan = G.Fan, FD = G.FD;

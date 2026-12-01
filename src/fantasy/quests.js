@@ -13,7 +13,9 @@ G.Fan = G.Fan || {};
   //   hours: 등급별 소요 시간(1~5성). 팀 의뢰는 teamHours · 보상 teamMul배
   Fan.QUESTS = {
     levels: [{ xp: 0, solo: 4 }, { xp: 5, solo: 5 }, { xp: 15, solo: 6 }, { xp: 30, solo: 7 }, { xp: 50, solo: 7 }, { xp: 80, solo: 8 }],
-    xpTier: 3, hours: [1, 2, 4, 8, 8], teamHours: 8, teamMul: 2, team: 1, refreshDia: 50,
+    xpTier: 3, hours: [1, 2, 4, 8, 8], teamHours: 8, teamMul: 2, team: 1,
+    // 새로고침: 하루 첫 번째 refreshDia, 그 뒤 매번 refreshGrow배(Task 9 — 새 의뢰의 전단 · 다이아가 값보다 커서 무한히 되풀이하지 않게)
+    refreshDia: 50, refreshGrow: 2,
     tierWeights: [30, 28, 20, 14, 8], teamTiers: [3, 4, 5],
     // 등급별 최소 등급 후보 · 인원 후보
     minRar: [['r'], ['r', 'sr'], ['sr'], ['sr', 'ssr'], ['ssr']],
@@ -150,11 +152,17 @@ G.Fan = G.Fan || {};
     return { n, rewards: sum };
   };
 
+  // 다음 새로고침 값: 오늘 새로고침한 횟수만큼 refreshGrow배
+  Fan.questRefreshCost = (fan, now) => {
+    if (now != null && fan.unlocked && fan.unlocked.quests) Fan.questRoll(fan, now);
+    const Q = Fan.QUESTS, n = (fan.quests && fan.quests.rerolls) | 0;
+    return Math.round(Q.refreshDia * Math.pow(Q.refreshGrow, n));
+  };
   // 다이아로 안 시작한 의뢰를 다시 굴린다(진행 중은 그대로)
   Fan.questRefresh = (fan, now) => {
     if (!fan.unlocked || !fan.unlocked.quests) return false;
     Fan.questRoll(fan, now);
-    const cost = Fan.QUESTS.refreshDia;
+    const cost = Fan.questRefreshCost(fan);
     if (fan.cur.dia < cost) return false;
     fan.cur.dia -= cost;
     fan.quests.rerolls = (fan.quests.rerolls | 0) + 1;
