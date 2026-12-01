@@ -21,7 +21,7 @@ G.Fan = G.Fan || {};
     for (const c of FD.CURRENCIES) cur[c] = 0;
     return {
       seed, rs: seed,
-      heroes: {}, bag: {}, cur, gearInv: [],
+      heroes: {}, bag: {}, cur, gearInv: [], nextUid: 0,
       team: [null, null, null, null, null],
       best: '0-0', stage: '1-1',
       supplyAt: 0, day: 0, daily: {},

@@ -62,12 +62,6 @@ G.Fan = G.Fan || {};
       for (const k in s) tot[k] += s[k];
       if (it.set) cnt[it.set] = (cnt[it.set] || 0) + 1;
     }
-    const add = b => {
-      for (const k in b) {
-        if (KEYS.includes(k)) tot[k] += tot[k] * b[k];
-        else tot[k] = (tot[k] || 0) + b[k];
-      }
-    };
     // 비율은 세트 보너스 합산 전 합계에 곱한다(보너스끼리 복리 없음)
     const base = Object.assign({}, tot);
     for (const S of GR.SETS) {
@@ -135,7 +129,7 @@ G.Fan = G.Fan || {};
     const gone = new Set();
     for (const uid of uids) {
       const it = find(fan, uid);
-      if (!it || wornBy(fan, uid)) continue;
+      if (!it || gone.has(uid) || wornBy(fan, uid)) continue;
       stone += (it.q + 1) * Fan.GEAR_RULE.dismantleStone;
       for (let s = 1; s <= it.star; s++) stone += Math.floor(GR.starCost(it.q, s).stone / 2);
       gone.add(uid);

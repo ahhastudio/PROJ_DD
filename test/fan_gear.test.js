@@ -91,6 +91,7 @@ test('dismantle_skips_equipped: 낀 것은 건너뛰고 강화석을 준다', ()
   assert.deepStrictEqual(P(f.gearInv.map(x => x.uid)), [a.uid]);
 });
 
+const raw = it => Fan.itemStats(it, FD.HERO[heroOf('str').id].faction).atk;
 test('stats_include_gear + set: 장비 합이 능력치에 들어가고 세트가 얹힌다', () => {
   const h = heroOf('str'), f = mkFan(h.id);
   const base = Fan.stats(f, h.id);
@@ -100,9 +101,16 @@ test('stats_include_gear + set: 장비 합이 능력치에 들어가고 세트�
   assert.strictEqual(one.atk, base.atk + Fan.itemStats(w, h.faction).atk);
   const w2 = item(f, { slot: 'head', q: 2, set: 'duelist' });
   Fan.equip(f, h.id, w2.uid);
+  assert.strictEqual(Fan.gearStats(f, h.id).atk, Math.round(raw(w) * 1.08));
+  const w3 = item(f, { slot: 'chest', q: 2, set: 'duelist' }), w4 = item(f, { slot: 'boots', q: 2, set: 'duelist' });
+  Fan.equip(f, h.id, w3.uid); Fan.equip(f, h.id, w4.uid);
   const g = Fan.gearStats(f, h.id);
-  const raw = Fan.itemStats(w, h.faction).atk;
-  assert.strictEqual(g.atk, Math.round(raw * 1.08));
-  const four = Fan.gearStats(f, h.id);
-  assert.ok(four.atk >= raw);
+  assert.strictEqual(g.atk, Math.round(raw(w) * 1.16));
+  assert.ok(Math.abs(g.crit - 0.10) < 1e-9);
+});
+
+test('dismantle_dedup: 같은 uid를 두 번 줘도 한 번만 센다', () => {
+  const h = heroOf('str'), f = mkFan(h.id), a = item(f, { q: 2 });
+  assert.strictEqual(Fan.dismantle(f, [a.uid, a.uid]).stone, 15);
+  assert.strictEqual(f.cur.stone, 15);
 });
