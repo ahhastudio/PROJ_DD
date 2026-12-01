@@ -59,7 +59,7 @@ G.TRView = G.TRView || {};
     if (f.locked) cells.push(h('span.tr-locked', { text: '⊘ ' + G.t('tr.lockedNext') }));
     else if (!own) {
       const realmOk = realm >= (f.minRealm || 0);
-      cells.push(h('button.tr-buy', { disabled: !realmOk || tr.mp < f.cost, onclick: () => { if (T.buy(tr, f.id, realm)) { G.Desktop.save(); V.sig = null; V.render(w); } } },
+      cells.push(h('button.tr-buy', { disabled: !realmOk || tr.mp < f.cost, onclick: () => { if (T.buy(tr, f.id, realm)) { G.Sfx.play('buy'); G.Desktop.save(); V.sig = null; V.render(w); } } },
         realmOk ? G.t('tr.buyCost', { n: G.fmt(f.cost) }) : '⊘ ' + G.t(G.D.REALMS[f.minRealm].nameKey)));
     } else cells.push(h('span.tr-owned', { text: f.kind === 'value' && own ? fmtX(tr.caps[f.id]) + ' max' : '' }));
     return h('div.tr-row' + (on ? '.on' : '') + (own ? '' : '.unowned') + (f.id === 'master' ? '.master' : ''), null, ...cells);

@@ -18,6 +18,7 @@ G.XiuTabs = G.XiuTabs || {};
   const nameCell = (view, w, kind, id, extra, actions) => h('button.nm.' + G.ItemInfo.rarity(kind, id), { onclick: () => T.card(view, w, kind, id, actions && actions()) },
     h('span.nm-t', { text: name(kind, id) }), extra || null);
   const iconCell = (view, w, kind, id, actions) => h('button.ic', { 'aria-label': name(kind, id), onclick: () => T.card(view, w, kind, id, actions && actions()) }, icon(kind, id));
+  T.icon = icon;
   T.market = (view, w) => {
     const s = w.xiu, box = h('div.tab-market');
     const offers = G.Market.list(s);
@@ -44,7 +45,7 @@ G.XiuTabs = G.XiuTabs || {};
     return h('div.row' + (o.auction ? '.auction' : ''), null, iconCell(view, w, o.kind, o.item, acts),
       nameCell(view, w, o.kind, o.item, o.kind === 'tech' ? h('small', { text: ' ' + techLabel(o.item) + ' · ' + G.t('elem.' + G.D.tech(o.item).element) }) : null, acts),
       h('span.price', { text: '◆ ' + G.fmt(o.price) }),
-      h('button', { disabled: owned || s.stones < o.price, onclick: () => { if (G.Market.buy(s, o.id)) view.refresh(); } }, owned ? G.t('ui.owned') : G.t('ui.buy')));
+      h('button', { disabled: owned || s.stones < o.price, onclick: () => { if (G.Market.buy(s, o.id)) { G.Sfx.play('buy'); view.refresh(); } } }, owned ? G.t('ui.owned') : G.t('ui.buy')));
   };
 
   T.bag = (view, w) => {

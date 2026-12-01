@@ -12,7 +12,10 @@ G.Offline = G.Offline || {};
     if (!wins || !wins.xiuxian || !wins.xiuxian.open || !(awayMs >= O.MIN_MS)) return null;
     const ms = Math.min(awayMs, O.MAX_MS), sec = ms / 1000, s = w.xiu;
     const before = snap(s), mp0 = w.tr.mp;
-    const events = G.Xiu.tick(s, sec, G.Xiu.NO_MODS);           // 실시간 1초 = 게임 1일, 트레이너 없이
+    // 실시간 1초 = 게임 1일, 트레이너 없이. 막혀 있을 때의 MP 보너스는 오프라인엔 없다(자리 비움으로 MP를 쌓는 것 방지)
+    const blocked = G.Xiu.MP_BLOCKED; G.Xiu.MP_BLOCKED = 1;
+    let events;
+    try { events = G.Xiu.tick(s, sec, G.Xiu.NO_MODS); } finally { G.Xiu.MP_BLOCKED = blocked; }
     w.tr.mp += s.mpEarned; s.mpEarned = 0;
     return { seconds: sec, before, after: snap(s), mp: w.tr.mp - mp0, events: events.length };
   };

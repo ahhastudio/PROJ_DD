@@ -200,6 +200,29 @@ No text, no letters, no calligraphy, no seal stamps, no logos, no watermark, no 
 
 ---
 
+## 7-5. 기연 CG (10장) — 선택지 기연 카드 위쪽 그림 (1280×720, 불투명)
+
+카드 위쪽에 가로로 잘려 보인다(가운데 기준). 인물은 작게, **상황**이 보이게.
+
+| 파일 | 기연 | 프롬프트 |
+|---|---|---|
+| `ev_6.png` | 중상 입은 수사 | `A wounded cultivator in torn robes slumped against a tree in a misty forest at dusk, a storage pouch at his side, the viewer's shadow approaching.` |
+| `ev_8.png` | 영초 쟁탈 | `A glowing spirit herb on a cliff ledge emitting rays of light, several cultivators' silhouettes rushing toward it from different directions, tense.` |
+| `ev_12.png` | 경매장 | `A dim underground auction hall with lanterns, a robed auctioneer holding up a dusty artifact, shadowy bidders in hoods, one figure watching from the back.` |
+| `ev_15.png` | 겁수 추격 | `A narrow mountain path at night, a masked bandit cultivator with a glowing blade chasing, motion blur of wind, moonlight.` |
+| `ev_19.png` | 고대 전송진 | `An ancient stone teleportation array carved with runes, glowing faintly blue in ruined grass, a swirl of light rising from its center.` |
+| `ev_20.png` | 동부 금제 | `The sealed stone door of an old cave dwelling, cracked talismans flickering, faint light leaking through the cracks, vines and moss.` |
+| `ev_23.png` | 종문 제자의 갑질 | `In a busy market street, an arrogant sect disciple in fine robes blocking the way with arms crossed, his lackeys behind, townsfolk looking away.` |
+| `ev_24.png` | 산수 탐보 | `Three rogue cultivators crouched around an opened treasure chest in a cave by torchlight, eyeing each other suspiciously.` |
+| `ev_28.png` | 천재지보 출세 | `A radiant treasure rising from a split mountain peak into the sky, dozens of flying cultivators converging from afar, chaos and light.` |
+| `ev_29.png` | 원석 도박 | `A street stall full of uncut stones, an old merchant grinning, a split stone revealing glowing jade inside, onlookers gathering.` |
+
+나머지 20개 기연(선택지 없음)은 로그 · 알림으로만 나온다. 나중에 카드로 보여 주고 싶으면 `ev_<번호>.png`를 같은 규칙으로 추가하면 된다.
+
+## 7-6. 소리 (선택) — `assets/sfx/<이름>.mp3`
+파일이 없으면 코드로 합성한 소리가 난다. 넣으면 그 파일로 바뀐다.
+`bgm`(반복 배경음, 고금 · 수묵 분위기) · `click` · `buy` · `coin` · `minor`(소경지 상승) · `unlock` · `ach`(업적) · `event`(기연 등장) · `break_ok`(돌파 성공) · `break_fail` · `thunder`(천뢰) · `glitch`(트레이너 조작) · `slash`(심마 베기)
+
 ## 8. 진행 체크
 
 | 묶음 | 수 |
@@ -211,7 +234,8 @@ No text, no letters, no calligraphy, no seal stamps, no logos, no watermark, no 
 | 5. 연출 효과 | 8 |
 | 6. 요수 | 4 |
 | 7. 아이템 종류 그림 | 24 |
-| **합계** | **72** |
+| 7-5. 기연 CG | 10 |
+| **합계** | **82** |
 
 **먼저 만들면 좋은 순서** (화면 인상이 가장 크게 바뀜): `bg_desktop` → `bg_cave_far/mid/near` → `char_realm_0` → `desk_xiuxian` · `desk_trainer` → `fx_mist` · `fx_qi_particle` → `fx_lightning` · `fx_trib_cloud` → `cg_break_1`.
 

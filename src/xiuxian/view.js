@@ -10,6 +10,8 @@ G.XiuView = G.XiuView || {};
     { id: 'bag', key: 'tab.bag', open: () => true, build: (v, w) => G.XiuTabs.bag(v, w) },
     { id: 'tech', key: 'tab.tech', open: s => G.Xiu.unlocked(s, 'market'), build: (v, w) => G.XiuTabs.tech(v, w) },
     { id: 'alchemy', key: 'tab.alchemy', open: s => G.Xiu.unlocked(s, 'alchemy'), build: (v, w) => G.XiuTabs.alchemy(v, w) },
+    { id: 'info', key: 'tab.info', open: () => true, build: (v, w) => G.XiuInfo.info(v, w) },
+    { id: 'codex', key: 'tab.codex', open: () => true, build: (v, w) => G.XiuInfo.codex(v, w) },
   ];
 
   V.mount = (body, w) => {
@@ -26,6 +28,7 @@ G.XiuView = G.XiuView || {};
     const xiu = h('div.xiu', null, stage, G.XiuPanel.bar(V), V.nav, V.tabBody, G.XiuPanel.log(V));
     body.append(xiu);
     V.cardHost = xiu;
+    G.XiuEvent.badge(V);
     V.loop();
     V.render(w);
   };
@@ -55,7 +58,7 @@ G.XiuView = G.XiuView || {};
     const el = h('button.fx-beast', { 'aria-label': 'beast', onpointerdown: e => {
       e.stopPropagation(); el.classList.add('slain');
       const gain = Math.round(20 * G.D.REALMS[s.realm].power * G.TR.mods(V.world.tr, Date.now()).mul('stones'));
-      s.stones += gain; G.Desktop.toast('◆ +' + G.fmt(gain)); setTimeout(() => el.remove(), 400);
+      s.stones += gain; G.Sfx.play('coin'); G.Desktop.toast('◆ +' + G.fmt(gain)); setTimeout(() => el.remove(), 400);
     } }, img ? h('img', { src: img.src, alt: '' }) : h('span.fx-beast-ph', { text: '兽' }));
     V.overlay.append(el);
     setTimeout(() => el.remove(), 7000);
@@ -82,6 +85,31 @@ G.XiuView = G.XiuView || {};
     const sig = V.tabSig(w);
     if (V.sig.tab !== sig) { V.sig.tab = sig; const sc = V.tabBody.scrollTop; V.tabBody.replaceChildren(TABS.find(t => t.id === V.tab).build(V, w)); V.tabBody.scrollTop = sc; }
     G.XiuPanel.renderLog(V, w);
+    G.XiuEvent.render(V, w);
+  };
+
+  // 장면 위로 떠오르는 글 (+수위 · 소경지 상승 등)
+  V.float = (text, cls, x) => {
+    if (!V.overlay || (V.world.settings && V.world.settings.particles === false && cls === 'gain')) return;
+    const el = h('div.fx-float' + (cls ? '.' + cls : ''), { text, style: { left: (x == null ? 50 + (Math.random() - 0.5) * 30 : x) + '%' } });
+    V.overlay.append(el); setTimeout(() => el.remove(), 1600);
+  };
+  // 시계에서 온 사건에 맞춰 연출 · 소리
+  V.lastX = null; V.lastT = 0;
+  V.onEvents = (events, w) => {
+    const win = w.wm.wins.xiuxian, visible = win && win.open && !win.min;
+    for (const e of events) {
+      if (e.type === 'minor') { if (visible) { V.float(G.Xiu.stageText(e.vars.stage[0], e.vars.stage[1]), 'stage'); V.scene.fx.flash = Math.max(V.scene.fx.flash, 0.25); } G.Sfx && G.Sfx.play('minor'); }
+      if (e.type === 'unlock') G.Sfx && G.Sfx.play('unlock');
+      if (e.type === 'injury' && visible) V.float(G.t('log.injury'), 'bad');
+    }
+    // 1.5초마다 쌓인 수위를 "+N"으로 띄운다
+    const now = Date.now(), s = w.xiu;
+    if (visible && now - V.lastT > 1500) {
+      const key = s.realm * 100 + s.minor;
+      if (V.lastX && V.lastX.key === key && s.xiuwei > V.lastX.v) V.float('+' + G.fmt(Math.round(s.xiuwei - V.lastX.v)), 'gain', 30 + Math.random() * 40);
+      V.lastX = { key, v: s.xiuwei }; V.lastT = now;
+    }
   };
   V.refresh = () => { V.sig.tab = null; V.render(V.world); G.Desktop.save(); };
 

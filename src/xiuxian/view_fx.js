@@ -42,7 +42,7 @@ G.XiuFX = G.XiuFX || {};
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
       const el = h('button.fx-demon', { 'aria-label': 'demon', style: { '--sx': (50 + Math.cos(a) * 60) + '%', '--sy': (45 + Math.sin(a) * 55) + '%', '--ex': (50 + Math.cos(a) * 14) + '%', '--ey': (60 + Math.sin(a) * 12) + '%', animationDelay: (i * 0.25) + 's' },
-        onpointerdown: e => { e.stopPropagation(); left.delete(el); el.classList.add('slain'); setTimeout(() => el.remove(), 400); view.scene.fx.flash = 0.25; } },
+        onpointerdown: e => { e.stopPropagation(); left.delete(el); el.classList.add('slain'); G.Sfx.play('slash'); setTimeout(() => el.remove(), 400); view.scene.fx.flash = 0.25; } },
         img ? h('img', { src: img.src, alt: '' }) : h('span.fx-demon-ph'));
       left.add(el); view.overlay.append(el);
     }
@@ -60,7 +60,7 @@ G.XiuFX = G.XiuFX || {};
       const mods = G.TR.mods(world.tr, Date.now());
       const r = G.Xiu.resolveBreak(xs, attempt, mods, G.rng((xs.rs ^ Math.floor(xs.day * 997)) >>> 0), missed);
       if (!r.ok && !r.tribFailed) {                       // 돌파 판정에서 실패
-        fx.charge = 0; fx.desat = 0.9; fx.shake = 1;
+        fx.charge = 0; fx.desat = 0.9; fx.shake = 1; G.Sfx.play('break_fail');
         caption(view, G.t('fx.breakFail'), 'fail', 2200);
         caption(view, G.t('log.' + r.failKey), 'sub', 2200);
         await sleep(1200);
@@ -73,12 +73,13 @@ G.XiuFX = G.XiuFX || {};
         const counter = caption(view, '', 'count');
         for (let k = 1; k <= shown; k++) {
           G.XiuScene.bolt(sc, 0.5 + (Math.random() - 0.5) * 0.18);
+          if (k % 3 === 1 || shown < 30) G.Sfx.play('thunder');
           counter.textContent = G.t('fx.boltCount', { k, n: attempt.bolts });
           await sleep(each);
         }
         counter.remove();
         if (r.tribFailed) {
-          fx.flash = 1; fx.shake = 1.2; fx.desat = 1; fx.charge = 0;
+          fx.flash = 1; fx.shake = 1.2; fx.desat = 1; fx.charge = 0; G.Sfx.play('break_fail');
           caption(view, G.t('fx.tribFail'), 'fail', 2400);
           await sleep(1500); await ramp(fx, 'storm', 0, 1200);
           return r;
@@ -86,7 +87,7 @@ G.XiuFX = G.XiuFX || {};
         caption(view, G.t('fx.tribOk'), 'ok', 1600);
         await sleep(500);
       }
-      fx.flash = 1; fx.charge = 0;                        // 성공
+      fx.flash = 1; fx.charge = 0; G.Sfx.play('break_ok');   // 성공
       await ramp(fx, 'storm', 0, 600);
       if (r.target < G.D.REALMS.length) await F.cg(view, r.target);
       F.banner(view, G.t(G.D.REALMS[r.target].nameKey));
@@ -100,6 +101,7 @@ G.XiuFX = G.XiuFX || {};
   F.glitch = view => {
     if (!view || !view.root) return;
     view.scrambleUntil = performance.now() + 550;
+    G.Sfx.play('glitch');
     view.root.classList.remove('glitch'); void view.root.offsetWidth; view.root.classList.add('glitch');
     setTimeout(() => view.root.classList.remove('glitch'), 650);
     const im = G.Assets.img('fx_glitch_seal');

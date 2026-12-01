@@ -87,3 +87,16 @@ test('tutorial advances step by step as conditions are met', () => {
   w.xiu.minor = 1; G.Guide.update(w); assert.notEqual(G.Guide.step(w).id, 'firstLayer');
   for (const s of G.Guide.STEPS) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][s.key], `${l}:${s.key}`);
 });
+test('choice result log line renders as text, not an object', () => {
+  // view_panel.logText는 화면 모듈이라 여기선 같은 변환 규칙만 확인: sum 객체 → effectText
+  const s = mk(G).newS(); s.stones = 1000; const ev = G.D.EVENTS.find(e => e.id === 'ev15');
+  G.Xiu.applyEvent(s, ev, NO, [], G.rng(1)); G.Xiu.resolveChoice(s, 0, 0, NO, { next: () => 0 });
+  const e = s.log.find(x => x.type === 'choice');
+  assert.equal(typeof e.vars.sum, 'object'); assert.ok(!/object Object/.test(G.t(e.key, { sum: G.Xiu.effectText(e.vars.sum) })));
+});
+test('offline time does not get the blocked-MP bonus', () => {
+  const mk1 = () => { const w = G.Save.newWorld(3); w.wm = { wins: { xiuxian: { open: true } }, topZ: 1 }; w.xiu.bottleneck = true; w.xiu.realm = 0; w.xiu.minor = 9; w.xiu.xiuwei = G.Xiu.need(w.xiu); return w; };
+  const w = mk1(); const r = G.Offline.apply(w, 3600 * 1000);
+  assert.ok(Math.abs(r.mp - G.Xiu.MP_IDLE * (G.Xiu.stage(w.xiu) + 1) * 3600) < 1, String(r.mp));
+  assert.equal(G.Xiu.MP_BLOCKED, 3);   // 원래 값으로 돌아왔는지
+});

@@ -12,6 +12,7 @@ G.XiuPanel = G.XiuPanel || {};
     if (typeof v.realm === 'number') v.realm = G.t(G.D.REALMS[v.realm].nameKey);
     if (v.pill) v.pill = G.t('pill.' + v.pill);
     if (v.sys) v.sys = G.t('sys.' + v.sys);
+    if (v.sum && typeof v.sum === 'object') v.sum = G.Xiu.effectText(v.sum);   // 기연 결과 요약
     return G.t(e.key, v);
   };
 
@@ -21,7 +22,7 @@ G.XiuPanel = G.XiuPanel || {};
   P.hud = view => {
     const el = h('div.xiu-hud', null,
       h('div.hud-l', null, h('div.realm'), h('div.roots'), h('div.life')),
-      h('div.hud-r', null, h('div.stones'), h('div.badges')));
+      h('div.hud-r', null, h('div.stones'), h('div.cp'), h('div.badges')));
     view.hudEl = el; return el;
   };
   P.renderHud = (view, w) => {
@@ -37,6 +38,9 @@ G.XiuPanel = G.XiuPanel || {};
     life.textContent = left > 0 ? G.t('ui.life', { a: Math.floor(G.Xiu.age(s)), b: Math.floor(G.D.REALMS[s.realm].life + (s.lifeBonus || 0)) }) : G.t('ui.lifeOut');
     life.classList.toggle('bad', left <= 0);
     el.querySelector('.stones').textContent = '◆ ' + P.num(view, s.stones);
+    const cp = G.Xiu.combatPower(s, mods); view.cpShown = view.cpShown == null ? cp : view.cpShown + (cp - view.cpShown) * 0.35;
+    if (Math.abs(cp - view.cpShown) < 1) view.cpShown = cp;
+    const cpEl = el.querySelector('.cp'); cpEl.textContent = G.t('ui.cp') + ' ' + G.fmt(Math.round(view.cpShown)); cpEl.classList.toggle('up', cp > Math.round(view.cpShown));
     const b = [];
     if (s.injury > 0) b.push(h('span.badge.bad', { text: G.t('ui.injury', { d: Math.ceil(s.injury) }) }));
     if (s.toxin >= 30) b.push(h('span.badge.warn', { text: G.t('ui.toxin', { n: Math.round(s.toxin) }) }));
