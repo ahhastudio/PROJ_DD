@@ -182,3 +182,11 @@ test('offer_blocked_during_spire_fight', () => {
   Fan.spireClose(f);
   assert.equal(Fan.offerBlocked(f), false);
 });
+
+test('spire_daily_clock_backwards_no_reset', () => {
+  const f = open();
+  const lim = Fan.SPIRE.dailyFaction;
+  for (let i = 0; i < lim; i++) assert.ok(win(f, 'tide', NOW), 'win ' + i);
+  assert.equal(Fan.spireLeft(f, 'tide', NOW - 2 * DAY), 0);
+  assert.equal(won(f, 'tide', NOW - 2 * DAY), null);
+});

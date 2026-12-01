@@ -79,6 +79,8 @@ G.WM = G.WM || {};
 
   W.openApp = id => {
     const app = W.apps[id]; if (!app) return;
+    // 첫 실행 안내 토스트는 창이 열리면 치운다(출석 팝업을 가리지 않게)
+    document.querySelectorAll('.toast[data-key^="app.hint"]').forEach(t => t.remove());
     W.open(W.world.wm, id, app.rect);
     W.ensureEl(id); W.sync(); W.onChange();
   };

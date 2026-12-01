@@ -124,3 +124,10 @@ test('recruitCost: 전단 먼저, 모자란 만큼 다이아 — recruit가 실�
   Fan.recruit(f, 10, G.rng(3));
   assert.equal(f.cur.flyer, 0); assert.equal(f.cur.dia, 2900);
 });
+
+test('badge_pick_counts_recruit', () => {
+  const f = open(); f.cur.badge = Fan.RECRUIT.badgeNeed;
+  let n = 0; const old = Fan.count; Fan.count = (fan, k, c) => { if (k === 'recruit') n += c; };
+  try { assert.ok(Fan.badgePick(f, ssrOf('tide')[0])); } finally { Fan.count = old; }
+  assert.equal(n, 1);
+});

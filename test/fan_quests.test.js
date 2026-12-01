@@ -267,3 +267,11 @@ test('quest_refresh_greedy_ev', () => {
   assert.ok(ev > Q.refreshCost[0], '첫 번째는 일일 혜택(이득): ev ' + Math.round(ev));
   for (let n = 1; n < Q.refreshCost.length; n++) assert.ok(Q.refreshCost[n] >= ev, n + 1 + '번째 ' + Q.refreshCost[n] + ' < ev ' + Math.round(ev));
 });
+
+test('quest_clock_backwards_keeps_board', () => {
+  const f = setup();
+  assert.ok(Fan.questRoll(f, NOW));
+  const a = JSON.stringify(f.quests.list), rr = f.quests.rerolls, td = f.quests.teamDay;
+  assert.equal(Fan.questRoll(f, NOW - 2 * 86400000), false);
+  assert.equal(JSON.stringify(f.quests.list), a); assert.equal(f.quests.rerolls, rr); assert.equal(f.quests.teamDay, td);
+});

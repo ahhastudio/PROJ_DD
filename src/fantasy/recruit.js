@@ -64,6 +64,7 @@ G.Fan = G.Fan || {};
     if (fan.cur.badge < Fan.RECRUIT.badgeNeed) return false;
     fan.cur.badge -= Fan.RECRUIT.badgeNeed;
     Fan.addCopy(fan, heroId, 1);
+    if (Fan.count) Fan.count(fan, 'recruit', 1);
     return true;
   };
 })();

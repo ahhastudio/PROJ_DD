@@ -79,7 +79,8 @@ G.Fan = G.Fan || {};
   Fan.questRoll = (fan, now) => {
     if (!fan.unlocked || !fan.unlocked.quests) return false;
     const qs = ensure(fan), k = Fan.dayKey(now);
-    if (qs.day === k) return false;
+    // 시계가 거꾸로 가도 판을 되돌리지 않는다(앞으로만)
+    if (typeof qs.day === 'string' && k <= qs.day) return false;
     qs.day = k; qs.rerolls = 0; qs.level = Fan.questLevel(fan);
     fill(fan);
     return true;

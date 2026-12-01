@@ -55,7 +55,7 @@ G.Fan = G.Fan || {};
   const spire = fan => fan.spire || (fan.spire = Fan.newSpire());
   const used = (fan, kind, now) => {
     const d = spire(fan).daily;
-    return d.day === Fan.dayKey(now) ? (d.used[kind] || 0) : 0;
+    return typeof d.day === 'string' && Fan.dayKey(now) <= d.day ? (d.used[kind] || 0) : 0;
   };
   // 진영 첨탑의 오늘 남은 층(본 첨탑은 한도 없음 = Infinity)
   Fan.spireLeft = (fan, kind, now = Date.now()) => {
@@ -121,7 +121,7 @@ G.Fan = G.Fan || {};
     const s = spire(fan), floor = ++s[kind];
     if (kind !== 'main') {
       const d = s.daily, k = Fan.dayKey(now);
-      if (d.day !== k) { d.day = k; d.used = {}; }
+      if (!(typeof d.day === 'string' && k <= d.day)) { d.day = k; d.used = {}; }
       d.used[kind] = (d.used[kind] || 0) + 1;
     }
     const rewards = Fan.spireReward(floor);
