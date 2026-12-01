@@ -33,3 +33,9 @@ const mk = G => {
   return { NO, FLAGS, MUL, ROOTS, newS, atBottleneck };
 };
 module.exports.mk = mk;
+
+// 트레이너 도우미: 기능을 산 상태 (MP 넉넉히)
+const mkTR = G => ({
+  owned: (...ids) => { const tr = G.TR.newState(); tr.mp = 1e9; for (const id of ids) G.TR.buy(tr, id); return tr; },
+});
+module.exports.mkTR = mkTR;
