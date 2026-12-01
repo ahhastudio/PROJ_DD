@@ -57,6 +57,14 @@ G.Save = G.Save || {};
       savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
     if (!valid(w)) return null;
+    // 정리: 진행 중 표시 지우기, 없는 기연 버리기, 중복 법보는 정철로
+    const x = w.xiu;
+    x.breaking = 0;
+    x.pending = x.pending.filter(p => p && G.D.EVENTS.some(e => e.id === p.id));
+    for (const k in x.seenEv) if (!G.D.EVENTS.some(e => e.id === k)) delete x.seenEv[k];
+    const uniq = [];
+    for (const id of x.artifacts) { if (!G.D.ARTIFACTS[id]) continue; if (uniq.includes(id)) x.mats.ore = (x.mats.ore || 0) + G.Refine.dismantleOre(id); else uniq.push(id); }
+    x.artifacts = uniq; x.equipped = [...new Set(x.equipped.filter(id => uniq.includes(id)))];
     // 마지막 확인: 한 조각 돌려 보고 터지면 깨진 저장으로 본다
     try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); } catch (e) { return null; }
     return w;
@@ -72,7 +80,9 @@ G.Save = G.Save || {};
     return S.newWorld();
   };
 
+  S.suspended = false;   // 불러오기 · 처음부터 직전엔 저장하지 않는다 (새로 고침 때의 자동 저장이 덮어쓰지 않게)
   S.save = (storage, w) => {
+    if (S.suspended) return false;
     try { storage.setItem(S.KEY, S.serialize(w)); return true; } catch (e) { return false; }
   };
 })();

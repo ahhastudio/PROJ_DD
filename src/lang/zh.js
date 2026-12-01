@@ -486,9 +486,13 @@
     "ui.dismantleT": "将不用的法宝分解为精铁",
     "ui.max": "最大",
     "ui.boughtN": "购买 {n}个",
-    "ui.sellJunk": "一键出售（丹方用不到的材料）",
+    "ui.sellJunk": "一键出售（所有丹方都用不到的材料）",
     "ui.sweep": "扫荡 ×{n}",
     "ui.sweepDone": "扫荡 {n}次 完成",
+    "ui.evGone": "此机缘已过（已自动处理）",
+    "ui.g.mat": "材料",
+    "ui.sellJunkQ": "将出售以下全部物品，无法撤销：\n{list}",
+    "ui.dismantleQ": "将{name}分解为 {n} 精铁？强化等级也会消失。",
     'log.detected': '检测到异常，修改器已断开。',
   };
   // 공법 이름: 속성 접두 + 품계 형식

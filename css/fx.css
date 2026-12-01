@@ -28,7 +28,7 @@
 .fx-demon img { width: 100%; height: 100%; object-fit: contain; }
 .fx-demon-ph { display: block; width: 100%; height: 100%; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 38% 40%, #ff3b2f 3px, transparent 4px), radial-gradient(circle at 62% 40%, #ff3b2f 3px, transparent 4px), radial-gradient(ellipse at 50% 45%, rgba(10,8,12,.95) 40%, rgba(10,8,12,0) 70%);
   filter: blur(.4px); animation: wobble .6s ease-in-out infinite alternate; }
-.fx-demon.slain { transform: scale(1.8); opacity: 0; }
+.fx-demon.slain { transform: scale(1.8); opacity: 0; pointer-events: none; }
 .fx-demon.hit { transform: scale(.2); opacity: 0; }
 @keyframes demonIn { from { opacity: 0; } 12% { opacity: 1; } to { left: var(--ex); top: var(--ey); } }
 @keyframes wobble { to { transform: scale(1.08) rotate(4deg); } }
@@ -36,7 +36,7 @@
 .fx-beast { position: absolute; bottom: 14%; left: -15%; width: 90px; height: 70px; padding: 0; border: 0; background: none; cursor: pointer; animation: beastRun 7s linear forwards; transition: opacity .35s, transform .35s; }
 .fx-beast img { width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
 .fx-beast-ph { display: grid; place-items: center; width: 100%; height: 100%; font-family: var(--brush); font-size: 34px; color: #2a2620; text-shadow: 0 0 6px #fff; }
-.fx-beast.slain { opacity: 0; transform: scale(1.6); }
+.fx-beast.slain { opacity: 0; transform: scale(1.6); pointer-events: none; }
 @keyframes beastRun { to { left: 110%; } }
 
 .fx-stamp { position: absolute; right: 8%; top: 18%; width: 120px; height: 120px; display: grid; place-items: center; background-size: contain; background-repeat: no-repeat;

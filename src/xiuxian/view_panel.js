@@ -73,13 +73,14 @@ G.XiuPanel = G.XiuPanel || {};
     const alloc = h('div.alloc');
     for (const [k, open] of rows) {
       const pct = Math.round(s.alloc[k] * 100);
-      alloc.append(h('label.alloc-row' + (open ? '' : '.locked'), null,
+      alloc.append(h('label.alloc-row' + (open ? '' : '.locked'), { 'data-k': k },
         h('span.alloc-name', { text: G.t('act.' + k) }),
         open ? h('input', { type: 'range', min: 0, max: 100, step: 5, value: pct, oninput: e => {
           const a = Object.assign({}, s.alloc); a[k] = e.target.value / 100;
           const others = rows.filter(r => r[0] !== k && r[1]).map(r => r[0]), rest = Math.max(0, 1 - a[k]), sum = others.reduce((t, o) => t + a[o], 0);
           for (const o of others) a[o] = sum > 0 ? (a[o] / sum) * rest : rest / others.length;
-          G.Xiu.setAlloc(s, a); view.sig.tab = null; view.render(w);
+          G.Xiu.setAlloc(s, a);
+          for (const r of box.querySelectorAll('.alloc-row')) { const k2 = r.dataset.k, inp = r.querySelector('input'); if (inp && inp !== e.target) inp.value = Math.round(s.alloc[k2] * 100); const pc = r.querySelector('.alloc-pct'); if (pc && inp) pc.textContent = Math.round(s.alloc[k2] * 100) + '%'; }
         } }) : h('span.lock', { text: '⊘ ' + G.t('ui.unlockAt', { stage: G.Xiu.stageText(...G.Xiu.UNLOCK[k]) }) }),
         h('span.alloc-pct', { text: open ? pct + '%' : '' })));
     }
@@ -98,6 +99,13 @@ G.XiuPanel = G.XiuPanel || {};
     return box;
   };
 
+  // 자주 바뀌는 값은 탭을 다시 그리지 않고 제자리에서 (연단 진행 · 비경령 시간)
+  P.live = (view, w) => {
+    const s = w.xiu, cb = view.tabBody.querySelector('.craft-bar');
+    if (cb) cb.replaceWith(P.craftBar(s));
+    const kn = view.tabBody.querySelector('.key-next');
+    if (kn) kn.textContent = s.keys < G.D.KEYS.MAX ? ' · ' + G.t('ui.keyNext', { d: Math.ceil(G.D.KEYS.REGEN_DAYS - (s.keyT || 0)) }) : '';
+  };
   // 연단 진행 막대
   P.craftBar = s => {
     const c = G.QoL.craft(s), r = c.recipe;

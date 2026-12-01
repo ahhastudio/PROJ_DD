@@ -93,7 +93,7 @@ G.XiuFX = G.XiuFX || {};
       F.banner(view, G.t(G.D.REALMS[r.target].nameKey));
       return r;
     } finally {
-      fx.charge = 0; view.busy = false; view.render(world);
+      xs.breaking = 0; fx.charge = 0; view.busy = false; view.render(world);
     }
   };
 

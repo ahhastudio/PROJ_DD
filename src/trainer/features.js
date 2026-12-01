@@ -22,5 +22,17 @@ G.TR.FEATURES = [
 G.TR.CAP_STEPS = [1.2, 1.5, 2, 3, 5, 10, 20, 50, 100];
 G.TR.CAP_REALM = [0, 0, 1, 2, 3, 4, 5, 6, 7];   // CAP_STEPS[i]를 열 수 있는 최소 경지 (炼气 0 … 大乘 7)
 G.TR.CAP_GROWTH = 3;      // 상한 한 단계 올릴 때마다 비용 ×3
-G.TR.LOCK_MS = 60000;      // 탐지되면 강제 차단 시간
+G.TR.LOCK_MS = 60000;
+// 단축키 → 기능 id. 'Num9' = 숫자패드 9, 'Ctrl+Num1' = Ctrl+숫자패드 1. 숫자패드가 없으면 Alt+숫자(Ctrl+Alt+숫자)
+G.TR.matchHotkey = e => {
+  for (const f of G.TR.FEATURES) {
+    const m = /^(Ctrl\+)?(Num(\d)|F(\d+))$/.exec(f.hotkey); if (!m) continue;
+    const ctrl = !!m[1];
+    if (m[4]) { if (e.code === 'F' + m[4] && !!e.ctrlKey === ctrl) return f.id; continue; }
+    if (!!e.ctrlKey !== ctrl) continue;
+    if (e.code === 'Numpad' + m[3] && !e.altKey) return f.id;
+    if (e.code === 'Digit' + m[3] && e.altKey) return f.id;
+  }
+  return null;
+};      // 탐지되면 강제 차단 시간
 G.TR.RISK_DECAY = 2;       // 아무것도 안 켜면 초당 위험 감소

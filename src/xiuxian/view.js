@@ -31,6 +31,9 @@ G.XiuView = G.XiuView || {};
     const xiu = h('div.xiu', null, stage, G.XiuPanel.bar(V), V.nav, V.tabBody, G.XiuPanel.log(V));
     body.append(xiu);
     V.cardHost = xiu;
+    V.hold = false;
+    V.tabBody.addEventListener('pointerdown', () => { V.hold = true; });
+    addEventListener('pointerup', () => { V.hold = false; }); addEventListener('pointercancel', () => { V.hold = false; });
     G.XiuEvent.badge(V);
     V.loop();
     V.render(w);
@@ -58,8 +61,9 @@ G.XiuView = G.XiuView || {};
     if (V.busy || s.alloc.train <= 0 || now < V.nextBeast) return;
     V.nextBeast = now + 15000 + Math.random() * 25000;
     const kinds = ['beast_wolf', 'beast_boar', 'beast_python', 'beast_crane'], img = G.Assets.img(kinds[Math.min(3, Math.floor(s.realm / 2))]);
+    let done = false;
     const el = h('button.fx-beast', { 'aria-label': 'beast', onpointerdown: e => {
-      e.stopPropagation(); el.classList.add('slain');
+      e.stopPropagation(); if (done) return; done = true; el.classList.add('slain');
       const gain = Math.round(20 * G.D.REALMS[s.realm].power * G.TR.mods(V.world.tr, Date.now()).mul('stones'));
       s.stones += gain; G.Sfx.play('coin'); G.Desktop.toast('◆ +' + G.fmt(gain)); setTimeout(() => el.remove(), 400);
     } }, img ? h('img', { src: img.src, alt: '' }) : h('span.fx-beast-ph', { text: '兽' }));
@@ -71,7 +75,7 @@ G.XiuView = G.XiuView || {};
     const s = w.xiu, tr = w.tr;
     return JSON.stringify([V.tab, G.lang, V.busy, V.pickPills, s.realm, s.minor, s.bottleneck, s.capped, s.ascended, s.tech, s.techs, s.pills, s.herbs, s.cores,
       s.artifacts, s.equipped, s.natal, Math.round(s.warm * 100), s.alloc, s.failStreak, s.tribRetry, s.recipe, Object.keys(s.skill).length && Object.values(s.skill).reduce((a, b) => a + b, 0),
-      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, s.auto, Math.floor((s.craftProgress || 0)), tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, Math.floor(s.keyT || 0), s.pity, G.XiuSys.last && G.XiuSys.last.length, tr.values]);
+      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, s.auto, tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, s.pity, s.toxin >= 60, w.achSeen, Object.keys(w.ach || {}).length, G.XiuSys.last && G.XiuSys.last.length, tr.values]);
   };
 
   // 탭 묶음: 수련 / 장비 / 바깥 / 기록 (상용 게임의 하단 메뉴처럼)
@@ -105,8 +109,10 @@ G.XiuView = G.XiuView || {};
         h('div.grp', null, ...groups.map(g => h('button' + (g === cur ? '.on' : '') + (gdots[g.id] && g !== cur ? '.dot' : ''), { onclick: () => V.goto(w, g.tabs.find(id => tab(id).open(s))) }, G.t(g.key)))),
         h('div.sub', null, ...cur.tabs.filter(id => tab(id).open(s)).map(id => h('button' + (id === V.tab ? '.on' : '') + (dots[id] && id !== V.tab ? '.dot' : ''), { onclick: () => V.goto(w, id) }, G.t(tab(id).key)))));
     }
-    const sig = V.tabSig(w);
-    if (V.sig.tab !== sig) { V.sig.tab = sig; const sc = V.tabBody.scrollTop; V.tabBody.replaceChildren(TABS.find(t => t.id === V.tab).build(V, w)); V.tabBody.scrollTop = sc; }
+    const sig = V.tabSig(w), act = document.activeElement;
+    const busyUI = V.hold || (act && V.tabBody.contains(act) && (act.tagName === 'SELECT' || (act.tagName === 'INPUT' && act.type === 'range')));
+    G.XiuPanel.live(V, w);
+    if (V.sig.tab !== sig && !busyUI) { V.sig.tab = sig; const sc = V.tabBody.scrollTop; V.tabBody.replaceChildren(TABS.find(t => t.id === V.tab).build(V, w)); V.tabBody.scrollTop = sc; }
     G.XiuPanel.renderLog(V, w);
     G.XiuEvent.render(V, w);
   };

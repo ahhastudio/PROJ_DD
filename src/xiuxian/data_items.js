@@ -50,6 +50,8 @@ G.D = G.D || {};
     A('lingbao_low', 2, 0, 5, 0, 'bell'), A('lingbao_mid', 2, 1, 8, 0, 'gourd'), A('lingbao_high', 2, 2, 12, 0, 'sword'),
   ];
   G.D.ARTIFACTS = {}; arts.forEach(a => { G.D.ARTIFACTS[a.id] = a; });
+  // 법보의 값: 비매품(영보)은 단계로 추정. 제련 · 수리 · 분해 비용이 모두 이 값을 쓴다
+  G.D.artValue = id => { const a = G.D.ARTIFACTS[id]; return a.price || [2000, 2e5, 5e6][a.stage]; };
   // 법보 단계가 맞는 경지 범위 (realm 번호): 범위 위 +1 단계면 위력 50%, +2 이상 장착 불가
   G.D.ART_STAGE_REALM = [0, 2, 3];           // 단계 s를 100% 쓰는 최소 경지
   G.D.EQUIP_SLOTS = [1, 2, 3, 5, 5, 5, 5, 5, 5, 5];   // 경지별 동시 장착 수 (본명법보 별도)

@@ -21,7 +21,9 @@ G.XiuEvent = G.XiuEvent || {};
     const s = w.xiu, pe = (s.pending || [])[0];
     if (!pe) return;
     E.close();
-    const ev = G.D.EVENTS.find(e => e.id === pe.id), num = ev.id.slice(2), img = G.Assets.img('ev_' + num);
+    const ev = G.D.EVENTS.find(e => e.id === pe.id); if (!ev) return;
+    E.pe = pe;   // 카드를 연 순간의 기연 (그 사이 자동 처리될 수 있다)
+    const num = ev.id.slice(2), img = G.Assets.img('ev_' + num);
     const left = Math.max(0, Math.ceil(G.Xiu.PENDING_DAYS - (s.day - pe.day)));
     const body = h('div.ev-body', null,
       h('p.ev-text', { text: G.t(ev.textKey) }),
@@ -38,8 +40,8 @@ G.XiuEvent = G.XiuEvent || {};
 
   E.choose = (view, w, i) => {
     const s = w.xiu;
-    const r = G.Xiu.resolveChoice(s, 0, i, G.TR.mods(w.tr, Date.now()), G.rng((s.rs ^ Math.floor(Date.now() / 7)) >>> 0));
-    if (!r) return;
+    const r = G.Xiu.resolvePending(s, E.pe, i, G.TR.mods(w.tr, Date.now()), G.rng((s.rs ^ Math.floor(Date.now() / 7)) >>> 0));
+    if (!r) { G.Desktop.toast(G.t('ui.evGone')); E.close(); return; }
     G.Sfx && G.Sfx.play(r.win ? 'coin' : 'break_fail');
     const body = E.el && E.el.querySelector('.ev-body');
     if (body) body.replaceChildren(

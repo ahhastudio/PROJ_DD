@@ -68,6 +68,7 @@ G.Desktop = G.Desktop || {};
   DK.toast = (text, cls) => {
     const t = h('div.toast' + (cls ? '.' + cls : ''), { text });
     DK.el.toasts.append(t);
+    while (DK.el.toasts.children.length > 3) DK.el.toasts.firstChild.remove();
     setTimeout(() => t.classList.add('out'), 3200);
     setTimeout(() => t.remove(), 3800);
   };

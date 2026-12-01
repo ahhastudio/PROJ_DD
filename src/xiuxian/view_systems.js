@@ -40,7 +40,7 @@ G.XiuSys = G.XiuSys || {};
   // ── 비경 ──
   Y.secret = (view, w) => {
     const s = w.xiu, box = h('div.tab-secret'), m = mods(w), K = G.D.KEYS;
-    box.append(h('div.sys-head', null, h('b', { text: G.t('ui.keys', { n: s.keys, m: K.MAX }) }), s.keys < K.MAX ? h('small', { text: ' · ' + G.t('ui.keyNext', { d: Math.ceil(K.REGEN_DAYS - (s.keyT || 0)) }) }) : null,
+    box.append(h('div.sys-head', null, h('b', { text: G.t('ui.keys', { n: s.keys, m: K.MAX }) }), h('small.key-next'),
       h('span.cp-mine', { text: G.t('ui.cp') + ' ' + G.fmt(G.Xiu.combatPower(s, m)) })));
     for (const b of G.Secret.list(s).slice().reverse()) {
       const ps = G.Secret.dropChances(b, m), win = G.Secret.chance(s, b.id, m), q = 'q' + Math.min(5, Math.ceil((b.realm + 1) / 2));
@@ -48,7 +48,7 @@ G.XiuSys = G.XiuSys || {};
         h('div.boss-head', null, h('div.boss-ico.' + q, null, G.Assets.iconEl('boss_' + b.id, '妖')),
           h('div', null, h('b.' + q, { text: G.t(b.nameKey) }), h('small', { text: G.t('realm.' + G.D.REALMS[b.realm].id) + ' · ' + G.t('ui.bossCp', { n: G.fmt(G.Secret.power(b)) }) }), h('p', { text: G.t(b.descKey) })),
           h('div.boss-go', null, h('b', { text: G.t('ui.winP', { p: Math.round(win * 100) }) }), h('button', { disabled: s.keys <= 0 || view.busy, onclick: () => Y.fight(view, w, b.id) }, G.t('ui.fight')),
-            G.QoL.canSweep(s, b.id, m) ? h('button.sweep', { onclick: () => Y.sweep(view, w, b.id) }, G.t('ui.sweep', { n: s.keys })) : null)),
+            G.Secret.canSweep(s, b.id, m) ? h('button.sweep', { disabled: view.busy, onclick: () => Y.sweep(view, w, b.id) }, G.t('ui.sweep', { n: s.keys })) : null)),
         h('div.drops', null, h('span', { text: G.t('ui.drops') }), ...b.drops.map((d, i) => h('span.drop', null, prizeIcon({ kind: d.kind, item: d.item }), (d.n > 1 ? '×' + d.n + ' ' : '') + Math.round(ps[i] * 100) + '%')))));
     }
     return box;
@@ -86,7 +86,8 @@ G.XiuSys = G.XiuSys || {};
     } finally { foe.remove(); me.remove(); view.busy = false; view.refresh(); }
   };
   Y.sweep = (view, w, id) => {
-    const s = w.xiu, res = G.QoL.sweep(s, id, mods(w), G.rng((s.rs ^ Math.floor(Date.now() / 13)) >>> 0));
+    if (view.busy) return;
+    const s = w.xiu, res = G.Secret.sweep(s, id, mods(w), G.rng((s.rs ^ Math.floor(Date.now() / 13)) >>> 0));
     if (!res) return;
     const drops = res.flatMap(r => r.drops), wins = res.filter(r => r.win).length;
     G.Sfx.play('coin');

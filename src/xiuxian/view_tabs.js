@@ -3,10 +3,11 @@
 G.XiuTabs = G.XiuTabs || {};
 (() => {
   const T = G.XiuTabs, h = G.h;
-  const name = (kind, id) => G.t(kind === 'tech' ? 'tech.' + id.replace(/^tech\./, '') : G.D[{ pill: 'PILLS', herb: 'HERBS', art: 'ARTIFACTS', core: 'CORES' }[kind]][id].nameKey);
+  const name = (kind, id) => (kind === 'mat' ? G.t(G.D.MATS[id].nameKey) : G.t(kind === 'tech' ? 'tech.' + id.replace(/^tech\./, '') : G.D[{ pill: 'PILLS', herb: 'HERBS', art: 'ARTIFACTS', core: 'CORES' }[kind]][id].nameKey));
   const techLabel = id => { const t = G.D.tech(id); return t.r === 0 ? G.t('grade.none') : G.t('grade.' + t.grade) + G.t('sub.' + t.sub); };
   const icon = (kind, id) => {
     if (kind === 'tech') { const t = G.D.tech(id); return G.Assets.iconEl(t.r === 0 ? 'icon_tech_yellow' : 'icon_tech_' + t.grade, '卷'); }
+    if (kind === 'mat') return G.Assets.iconEl('icon_' + id, '铁');
     const tbl = G.D[{ pill: 'PILLS', herb: 'HERBS', art: 'ARTIFACTS', core: 'CORES' }[kind]][id];
     const im = G.Assets.itemIcon(id, tbl.icon); if (im) { const e = im.cloneNode(); e.className = 'ico'; return e; }
     return G.h('span.ico.ico-ph', { text: { pill: '丹', herb: '草', art: '器', core: '核' }[kind] });
@@ -22,7 +23,7 @@ G.XiuTabs = G.XiuTabs || {};
   T.market = (view, w) => {
     const s = w.xiu, box = h('div.tab-market');
     const offers = G.Market.list(s);
-    const groups = [['tech', 'ui.g.tech'], ['pill', 'ui.g.pill'], ['herb', 'ui.g.herb'], ['art', 'ui.g.art']];
+    const groups = [['tech', 'ui.g.tech'], ['pill', 'ui.g.pill'], ['mat', 'ui.g.mat'], ['herb', 'ui.g.herb'], ['art', 'ui.g.art']];
     const rare = offers.filter(o => o.rare || o.auction);
     if (rare.length) box.append(h('h4.rare', { text: G.t('ui.g.rare') }), ...rare.map(o => T.offerRow(view, w, o)));
     for (const [k, key] of groups) {
@@ -30,7 +31,7 @@ G.XiuTabs = G.XiuTabs || {};
       if (list.length) box.append(h('h4', { text: G.t(key) }), ...list.map(o => T.offerRow(view, w, o)));
     }
     const sell = [...Object.entries(s.cores), ...Object.entries(s.herbs)].filter(([, n]) => n > 0);
-    if (sell.length) box.append(h('h4', { text: G.t('ui.g.sell') }), h('button.sell-junk', { onclick: () => { const got = G.QoL.sellJunk(s); G.Sfx.play('coin'); G.Desktop.toast('◆ +' + G.fmt(got)); view.refresh(); } }, G.t('ui.sellJunk')), ...sell.map(([id, n]) => {
+    if (sell.length) box.append(h('h4', { text: G.t('ui.g.sell') }), G.QoL.junk(s).length ? h('button.sell-junk', { onclick: () => { const list = G.QoL.junk(s).map(([id, n]) => name(s.cores[id] != null ? 'core' : 'herb', id) + ' ×' + n).join(', '); if (!confirm(G.t('ui.sellJunkQ', { list }))) return; const got = G.QoL.sellJunk(s); G.Sfx.play('coin'); G.Desktop.toast('◆ +' + G.fmt(got)); view.refresh(); } }, G.t('ui.sellJunk')) : null, ...sell.map(([id, n]) => {
       const kind = s.cores[id] != null ? 'core' : 'herb';
       const acts = () => [{ label: G.t('ui.sellAll'), onclick: () => { G.Market.sell(s, id, s[kind === 'core' ? 'cores' : 'herbs'][id]); view.refresh(); } }];
       return h('div.row', null, iconCell(view, w, kind, id, acts), nameCell(view, w, kind, id, kind === 'core' ? h('small', { text: ` ${G.D.CORES[id].tier}${G.t('ui.tier')}` }) : null, acts), h('span.qty', { text: '×' + n }),
@@ -74,7 +75,7 @@ G.XiuTabs = G.XiuTabs || {};
         h('span.price', { text: G.t('ui.power', { n: G.Xiu.artPower(s, id).toFixed(2) }) }),
         natal ? null : h('button', { onclick: () => { if (eq) G.Xiu.unequip(s, id); else if (!G.Xiu.equip(s, id)) G.Desktop.toast(G.t('ui.cantEquip')); view.refresh(); } }, eq ? G.t('ui.unequip') : G.t('ui.equip')),
         !natal && s.realm >= 2 && G.D.ARTIFACTS[id].stage >= 1 ? h('button', { onclick: () => { G.Xiu.setNatal(s, id); view.refresh(); } }, G.t('ui.setNatal')) : null,
-        !eq && !natal && G.QoL.unused(s, id) > 0 && s.artifacts.filter(x => x === id).length >= 2 && seen[id] === 1 ? h('button', { title: G.t('ui.dismantleT'), onclick: () => { if (G.QoL.dismantle(s, id)) { G.Sfx.play('coin'); view.refresh(); } } }, G.t('ui.dismantle', { n: G.QoL.dismantleOre(id) })) : null));
+        G.Refine.unused(s, id) ? h('button', { title: G.t('ui.dismantleT'), onclick: () => { if (!confirm(G.t('ui.dismantleQ', { name: G.t(G.D.ARTIFACTS[id].nameKey), n: G.Refine.dismantleOre(id) }))) return; if (G.Refine.dismantle(s, id)) { G.Sfx.play('coin'); view.refresh(); } } }, G.t('ui.dismantle', { n: G.Refine.dismantleOre(id) })) : null));
     }
     return box;
   };

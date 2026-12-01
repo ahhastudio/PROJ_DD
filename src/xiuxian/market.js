@@ -52,7 +52,12 @@ G.Market = G.Market || {};
   M.buy = (s, offerId) => {
     const o = M.list(s).find(x => x.id === offerId);
     if (!o || s.stones < o.price) return false;
+    return M.buyOffer(s, o);
+  };
+  M.buyOffer = (s, o) => {
+    if (s.stones < o.price) return false;
     if (o.kind === 'tech' && (s.techs || []).includes(o.item)) return false;
+    if (o.kind === 'art' && s.artifacts.includes(o.item)) return false;
     s.stones -= o.price;
     if (o.rare || o.auction) {
       s.bought = s.bought || {};
@@ -91,6 +96,11 @@ G.Market = G.Market || {};
   X.equippedPower = s => s.equipped.reduce((t, id) => t + X.artPower(s, id), 0) + (s.natal ? X.artPower(s, s.natal) : 0);
   X.armor = s => D.REALMS[s.realm].power * (1 + X.equippedPower(s));
 
+  // 법보는 종류마다 하나만 가진다. 이미 있으면 정철로 바꿔 준다 (제련 단계가 종류별이라서)
+  X.giveArtifact = (s, id) => {
+    if (s.artifacts.includes(id)) { const ore = G.Refine.dismantleOre(id); s.mats = s.mats || {}; s.mats.ore = (s.mats.ore || 0) + ore; return { converted: true, ore }; }
+    s.artifacts.push(id); return { converted: false };
+  };
   const owned = (s, id) => s.artifacts.filter(x => x === id).length - s.equipped.filter(x => x === id).length - (s.natal === id ? 1 : 0);
   X.equip = (s, id) => {
     if (!X.unlocked(s, 'artifact') || !D.ARTIFACTS[id] || owned(s, id) <= 0) return false;

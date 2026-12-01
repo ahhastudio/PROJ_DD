@@ -37,20 +37,20 @@ test('buy n and buy max', () => {
   assert.equal(G.QoL.buyN(s, 'mat:ore', 5), 5); assert.equal(s.mats.ore, 104); assert.equal(s.stones, 1000 - 5 * G.D.PRICES.ore);
   const n = G.QoL.buyN(s, 'mat:ore', Infinity); assert.ok(n > 0); assert.ok(s.stones < G.D.PRICES.ore);
 });
-test('sell all junk sells cores and herbs not needed by the selected recipe', () => {
-  const s = zhuji(); s.recipe = 'r_zhujidan'; s.cores = { core_1: 6, core_2: 3 }; s.herbs = { herb_100: 5, herb_1000: 7 };
+test('sell junk sells only cores and herbs no reachable recipe uses', () => {
+  const s = zhuji(); s.cores = { core_1: 6, core_8: 3 }; s.herbs = { herb_100: 5 };
   const st = s.stones; G.QoL.sellJunk(s); assert.ok(s.stones > st);
-  assert.equal(s.cores.core_1, 6); assert.equal(s.herbs.herb_1000, 7); assert.equal(s.cores.core_2, 0); assert.equal(s.herbs.herb_100, 0);
+  assert.equal(s.cores.core_1, 6); assert.equal(s.herbs.herb_100, 5); assert.equal(s.cores.core_8, 0);
 });
-test('dismantle gives ore for an unused copy only', () => {
-  const s = zhuji(); s.artifacts = ['faqi_mid', 'faqi_mid']; G.Xiu.equip(s, 'faqi_mid'); const ore = s.mats.ore;
-  assert.equal(G.QoL.dismantle(s, 'faqi_mid'), true); assert.equal(s.artifacts.length, 1); assert.ok(s.mats.ore > ore);
-  assert.equal(G.QoL.dismantle(s, 'faqi_mid'), false);   // 남은 하나는 장착 중
+test('dismantle gives ore only for an unequipped, non-natal treasure', () => {
+  const s = zhuji(); s.artifacts = ['faqi_mid', 'faqi_low']; G.Xiu.equip(s, 'faqi_mid'); const ore = s.mats.ore;
+  assert.equal(G.Refine.dismantle(s, 'faqi_mid'), false);
+  assert.equal(G.Refine.dismantle(s, 'faqi_low'), true); assert.equal(s.artifacts.length, 1); assert.ok(s.mats.ore > ore);
 });
 test('sweep fights a boss with every key when win chance ≥ 90%, without animation', () => {
   const s = zhuji(); s.keys = 3;
-  assert.equal(G.QoL.canSweep(s, 'wolf', NO), G.Secret.chance(s, 'wolf', NO) >= 0.9);
-  const r = G.QoL.sweep(s, 'wolf', FLAGS('oneHit'), G.rng(1)); assert.equal(r.length, 3); assert.equal(s.keys, 0);
+  assert.equal(G.Secret.canSweep(s, 'wolf', NO), G.Secret.chance(s, 'wolf', NO) >= 0.9);
+  const r = G.Secret.sweep(s, 'wolf', FLAGS('oneHit'), G.rng(1)); assert.equal(r.length, 3); assert.equal(s.keys, 0);
 });
 test('alchemy progress reports percent and ETA', () => {
   const s = zhuji(); s.alloc = { meditate: 0.5, train: 0, alchemy: 0.5 }; s.recipe = 'r_juqi'; s.herbs.herb_100 = 3; s.craftProgress = 4;

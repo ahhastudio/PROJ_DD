@@ -487,9 +487,13 @@
     "ui.dismantleT": "Turn an unused treasure into refined iron",
     "ui.max": "Max",
     "ui.boughtN": "Bought {n}",
-    "ui.sellJunk": "Sell junk (materials not in your recipe)",
+    "ui.sellJunk": "Sell junk (materials no recipe uses)",
     "ui.sweep": "Sweep ×{n}",
     "ui.sweepDone": "Swept {n} times",
+    "ui.evGone": "This encounter has already passed (resolved automatically)",
+    "ui.g.mat": "Materials",
+    "ui.sellJunkQ": "Sell all of the following? This cannot be undone:\n{list}",
+    "ui.dismantleQ": "Dismantle {name} into {n} refined iron? Its refine level will be lost.",
     'log.detected': 'Anomaly detected. The trainer has been disconnected.',
   };
   const EP = { metal: 'Geng Metal', wood: 'Verdant Wood', water: 'Cold Water', fire: 'Li Fire', earth: 'Thick Earth', none: 'Primordial' };

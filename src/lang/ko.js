@@ -486,9 +486,13 @@
     "ui.dismantleT": "쓰지 않는 법보를 정철로 바꿉니다",
     "ui.max": "최대",
     "ui.boughtN": "{n}개 구매",
-    "ui.sellJunk": "일괄 판매 (단방에 안 쓰는 재료)",
+    "ui.sellJunk": "일괄 판매 (어느 단방에도 안 쓰는 재료)",
     "ui.sweep": "소탕 ×{n}",
     "ui.sweepDone": "소탕 {n}번 완료",
+    "ui.evGone": "이 기연은 이미 지나갔습니다 (자동으로 처리됨)",
+    "ui.g.mat": "재료",
+    "ui.sellJunkQ": "다음을 모두 팝니다. 되돌릴 수 없습니다:\n{list}",
+    "ui.dismantleQ": "{name}을(를) 분해해 정철 {n}개로 바꿀까요? 제련 단계도 사라집니다.",
     'log.detected': '이상이 감지되어 수정기 연결이 끊겼습니다.',
   };
   const EP = { metal: '경금', wood: '청목', water: '한수', fire: '이화', earth: '후토', none: '혼원' };

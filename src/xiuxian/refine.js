@@ -9,7 +9,7 @@ G.Refine = G.Refine || {};
     const L = R.level(s, id); if (L >= T().MAX) return 0;
     return G.clamp(T().CHANCE[L + 1] + T().PITY * ((s.refinePity && s.refinePity[id]) || 0), 0, 1);
   };
-  R.cost = (s, id) => { const L = R.level(s, id), a = D.ARTIFACTS[id]; return { stones: Math.round(Math.max(50, a.price || 2000) * 0.1 * Math.pow(L + 1, 1.5)), ore: L + 1 }; };
+  R.cost = (s, id) => { const L = R.level(s, id); return { stones: Math.round(D.artValue(id) * 0.1 * Math.pow(L + 1, 1.5)), ore: L + 1 }; };
   R.can = (s, id) => {
     if (!X.unlocked(s, 'artifact') || !s.artifacts.includes(id) || R.level(s, id) >= T().MAX) return false;
     const c = R.cost(s, id); return s.stones >= c.stones && ((s.mats && s.mats.ore) || 0) >= c.ore;
@@ -35,10 +35,20 @@ G.Refine = G.Refine || {};
     X.log(s, events, 'refine_fail', damaged ? 'log.refine_dmg' : dropped ? 'log.refine_drop' : 'log.refine_fail', { art: id, n: R.level(s, id) });
     return { ok: false, level: R.level(s, id), dropped, damaged };
   };
-  R.repairCost = (s, id) => Math.round(Math.max(50, D.ARTIFACTS[id].price || 2000) * 0.5);
+  R.repairCost = (s, id) => Math.round(D.artValue(id) * 0.5);
   R.repair = (s, id) => {
     if (!s.damaged || !s.damaged[id] || s.stones < R.repairCost(s, id)) return false;
     s.stones -= R.repairCost(s, id); delete s.damaged[id]; return true;
+  };
+  // 분해: 장착 · 본명이 아닌 법보 → 정철. 제련 단계 · 손상은 사라진다
+  R.dismantleOre = id => Math.max(2, Math.round(Math.sqrt(D.artValue(id) / 10)));
+  R.unused = (s, id) => s.artifacts.includes(id) && !s.equipped.includes(id) && s.natal !== id;
+  R.dismantle = (s, id) => {
+    if (!R.unused(s, id)) return false;
+    s.artifacts.splice(s.artifacts.indexOf(id), 1);
+    s.mats = s.mats || {}; s.mats.ore = (s.mats.ore || 0) + R.dismantleOre(id);
+    if (s.refine) delete s.refine[id]; if (s.refinePity) delete s.refinePity[id]; if (s.damaged) delete s.damaged[id];
+    return true;
   };
   // 위력 배율 (market.js의 artPower가 곱한다)
   R.mult = (s, id) => (1 + T().PER_LEVEL * R.level(s, id)) * (s.damaged && s.damaged[id] ? 0.5 : 1);

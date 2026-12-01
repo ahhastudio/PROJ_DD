@@ -21,7 +21,7 @@ G.Lottery = G.Lottery || {};
     if (g.kind === 'mat') { s.mats = s.mats || {}; s.mats[g.item] = (s.mats[g.item] || 0) + g.n; }
     else if (g.kind === 'herb') s.herbs[g.item] = (s.herbs[g.item] || 0) + g.n;
     else if (g.kind === 'pill') s.pills[g.item] = (s.pills[g.item] || 0) + g.n;
-    else if (g.kind === 'art') s.artifacts.push(g.item);
+    else if (g.kind === 'art') { const r = X.giveArtifact(s, g.item); if (r.converted) return { kind: 'mat', item: 'ore', n: r.ore }; }
     else if (g.kind === 'tech') {
       const pool = D.TECHS.filter(t => t.grade === g.item && !s.techs.includes(t.id));
       if (!pool.length) { s.mats.ore = (s.mats.ore || 0) + 30; return { kind: 'mat', item: 'ore', n: 30 }; }   // 다 가진 등급이면 정철로

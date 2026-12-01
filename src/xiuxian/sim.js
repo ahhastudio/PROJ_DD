@@ -71,7 +71,7 @@ G.Xiu = G.Xiu || {};
     return {
       seed, rs: rng.state(), day: 0, realm: 0, minor: 0, xiuwei: 0, roots, tech: 'basic', techs: ['basic'], recipe: 'r_juqi', craftProgress: 0, lifeBonus: 0, acc: {},
       stones: 30, herbs: {}, cores: {}, pills: {}, artifacts: [], equipped: [], natal: null, warm: 0,
-      toxin: 0, tolerance: {}, injury: 0, failStreak: 0, tribRetry: 0, unlocks: {}, pending: [], stats: {}, seenEv: {}, mats: {}, refine: {}, refinePity: {}, damaged: {}, keys: 3, keyT: 0, pity: 0, auto: { break: false, breakMin: 0.5 }, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
+      toxin: 0, tolerance: {}, injury: 0, failStreak: 0, tribRetry: 0, unlocks: {}, pending: [], stats: {}, seenEv: {}, mats: {}, refine: {}, refinePity: {}, damaged: {}, keys: 3, keyT: 0, pity: 0, auto: { break: false, breakMin: 0.5 }, breaking: 0, debuff: { root: 0, qi: 0 }, alloc: { meditate: 1, train: 0, alchemy: 0 },
       bottleneck: false, capped: false, ascended: false, craft: null, skill: {}, log: [], mpEarned: 0,
     };
   };

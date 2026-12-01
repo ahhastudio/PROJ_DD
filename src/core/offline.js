@@ -15,7 +15,8 @@ G.Offline = G.Offline || {};
     // 실시간 1초 = 게임 1일, 트레이너 없이. 막혀 있을 때의 MP 보너스는 오프라인엔 없다(자리 비움으로 MP를 쌓는 것 방지)
     const blocked = G.Xiu.MP_BLOCKED; G.Xiu.MP_BLOCKED = 1;
     let events;
-    try { events = G.Xiu.tick(s, sec, G.Xiu.NO_MODS); } finally { G.Xiu.MP_BLOCKED = blocked; }
+    // 하루씩 나눠 진행 — 큰 덩어리 한 번이면 자동 돌파 뒤 남은 시간이 버려진다
+    try { events = []; for (let left = sec; left > 0; left -= 1) for (const e of G.Xiu.tick(s, Math.min(1, left), G.Xiu.NO_MODS)) events.push(e); } finally { G.Xiu.MP_BLOCKED = blocked; }
     w.tr.mp += s.mpEarned; s.mpEarned = 0;
     return { seconds: sec, before, after: snap(s), mp: w.tr.mp - mp0, events: events.length };
   };

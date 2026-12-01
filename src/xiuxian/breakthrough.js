@@ -26,13 +26,14 @@
     const cap = D.tech(s.tech).cap;
     if (cap && cap.realm < target) return { blocked: 'tech', target };
     // 지난번에 천겁에서 실패했으면 이번엔 천겁만 다시 (단약은 쓰지 않는다)
-    if (s.tribRetry === target) return { target, pills: [], demons: 0, bolts: R.trib, chance: 1, tribOnly: true };
+    if (s.tribRetry === target) { s.breaking = target; return { target, pills: [], demons: 0, bolts: R.trib, chance: 1, tribOnly: true }; }
     // 가진 만큼만 쓴다
     const used = [], cnt = {};
     for (const id of validPills(target, pills || [])) {
       if ((s.pills[id] || 0) > (cnt[id] || 0)) { used.push(id); cnt[id] = (cnt[id] || 0) + 1; }
     }
     if (!mods.flag('pillsInfinite')) for (const id of used) s.pills[id]--;
+    s.breaking = target;   // 결과가 나기 전까지 자동 돌파가 끼어들지 않게
     const rng = G.rng(s.rs); const demons = R.demon ? rng.int(3, 5) : 0; s.rs = rng.state();
     return { target, pills: used, demons, bolts: R.trib, chance: X.breakChance(s, mods, { pills: used, demonsMissed: 0 }) };
   };
@@ -51,6 +52,7 @@
 
   X.resolveBreak = (s, attempt, mods, rng, demonsMissed) => {
     const events = [];
+    s.breaking = 0;
     const target = attempt.target;
     const chance = attempt.tribOnly ? 1 : X.breakChance(s, mods, { pills: attempt.pills, demonsMissed: demonsMissed || 0 });
     if (!attempt.tribOnly && rng.next() >= chance) {

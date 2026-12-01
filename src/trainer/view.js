@@ -26,7 +26,7 @@ G.TRView = G.TRView || {};
   // 값이 바뀐 순간 수선 창 글리치
   const changed = () => { if (G.XiuView.glitch) G.XiuView.glitch(); G.Desktop.save(); V.sig = null; V.render(V.world); };
 
-  V.toggle = id => { if (T.toggle(V.world.tr, id, now())) changed(); };
+  V.toggle = id => { if (!connected(V.world)) return; if (T.toggle(V.world.tr, id, now())) changed(); };
 
   V.row = (w, f, i) => {
     const tr = w.tr, realm = w.xiu.realm, own = tr.owned[f.id], on = !!tr.on[f.id];
@@ -101,11 +101,10 @@ G.TRView = G.TRView || {};
     document.addEventListener('keydown', e => {
       const tg = e.target, tag = tg && tg.tagName;
       if (tag === 'INPUT' && tg.type === 'text' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'F1' && e.ctrlKey) { e.preventDefault(); V.toggle('master'); return; }
-      let n = null;
-      const m = /^Numpad([1-8])$/.exec(e.code); if (m) n = +m[1];
-      const d = /^Digit([1-8])$/.exec(e.code); if (d && e.altKey) { n = +d[1]; e.preventDefault(); }
-      if (n && T.FEATURES[n]) V.toggle(T.FEATURES[n].id);
+      const id = T.matchHotkey(e);
+      if (!id) return;
+      e.preventDefault();
+      if (!e.repeat) V.toggle(id);   // 꾹 누르고 있어도 한 번만
     });
   };
 
