@@ -31,6 +31,7 @@
   // 오프라인 정산: 게임 창이 열린 채로 꺼졌다면 비운 시간만큼 (최대 8시간, 트레이너 없이)
   const away = world.savedAt ? Date.now() - world.savedAt : 0;
   const off = G.Offline.apply(world, away);
+  if (world.dev && G.Dev && G.Dev.offline) G.Dev.offline(world, away);   // 개발 도구 돈 · 방치 분석(실제 시각, 상한 있음)
   G.Desktop.mount(document.getElementById('desktop'), world, save);
   G.Xiu.checkUnlocks(world.xiu, []);
   G.Ach.check(world);

@@ -64,6 +64,7 @@ G.Dev = G.Dev || {};
     if (P.gate && !(w && w.fan && w.fan.unlocked && w.fan.unlocked[P.gate])) return { key: 'dev.gate.' + P.gate, vars: {} };
     return null;
   };
+  Dev.gated = (w, id, step) => gateWhy(w, id, step);
   const slotOf = (dev, id) => (dev && Array.isArray(dev.slots) ? dev.slots.findIndex(s => s && s.p === id) : -1);
   const usersOf = w => (w && w.dev && typeof w.dev.users === 'number' && isFinite(w.dev.users) ? w.dev.users : 0);
 
@@ -171,6 +172,7 @@ G.Dev = G.Dev || {};
       ev.push({ type: 'devDone', id, step: nx.step });
       refill(w, s, id);
     }
+    if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
     return ev;
   };
 })();
