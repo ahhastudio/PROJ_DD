@@ -5,10 +5,67 @@ G.MP = G.MP || {};
   const MP = G.MP, CFG = () => MP.CFG;
   const feat = id => MP.FEATURES.find(f => f.id === id);
   MP.feat = feat;
-  MP.SOURCES = MP.SOURCES || {}; // Task 2: { id: { tick(w, sec, now) } }
+  MP.SOURCES = MP.SOURCES || {};
+  MP.devAll = false; // 실행 깃발(저장 안 함) — 모두 소유, value는 모든 단계 열림
   MP.newState = () => ({ owned: { master: 'base' }, on: {}, values: {}, caps: {}, gauge: 0, haltUntil: 0, crashes: 0, srcId: 'pal', src: {}, ui: { cat: 'all' } });
   MP.halted = (mp, now) => G.Overload.halted(mp, now);
-  const owns = (mp, id) => id === 'master' || !!mp.owned[id];
+  // 획득 층: 소유는 mp.owned만 본다. 출처가 등록돼 있는지는 보지 않는다.
+  MP.owned = (mp, id) => id === 'master' || MP.devAll === true || !!(mp && mp.owned && mp.owned[id]);
+  const owns = MP.owned;
+  MP.capOf = (mp, id) => {
+    const f = feat(id);
+    if (!f || !f.steps) return 0;
+    return MP.devAll === true ? f.steps.length - 1 : Math.max(0, Math.min(f.steps.length - 1, mp.caps[id] || 0));
+  };
+  const srcName = s => (typeof s === 'string' && s ? s.slice(0, 16) : 'src');
+  MP.unlock = (mp, id, source) => {
+    const f = feat(id);
+    if (!f || id === 'master' || (mp.owned && mp.owned[id])) return false;
+    mp.owned[id] = srcName(source);
+    if (f.kind === 'value') { mp.caps[id] = 0; mp.values[id] = f.steps[0]; }
+    else if (f.kind === 'edit') mp.values[id] = f.min;
+    return true;
+  };
+  MP.raise = (mp, id, source) => {
+    const f = feat(id);
+    if (!f || f.kind !== 'value' || !(mp.owned && mp.owned[id])) return false;
+    const c = (mp.caps[id] || 0) + 1;
+    if (c >= f.steps.length) return false;
+    mp.caps[id] = c;
+    mp.stepSrc = mp.stepSrc || {};
+    mp.stepSrc[id + ':' + c] = srcName(source);
+    return true;
+  };
+  MP.addSource = src => { MP.SOURCES[src.id] = src; };
+  MP.source = mp => (mp && MP.SOURCES[mp.srcId]) || null;
+  const srcState = (mp, src) => {
+    mp.src = mp.src || {};
+    if (!mp.src[src.id] || !src.valid(mp.src[src.id])) mp.src[src.id] = src.newState();
+    return mp.src[src.id];
+  };
+  const acq = (w, id, now, step) => {
+    const mp = w && w.mp2, src = MP.source(mp), f = feat(id);
+    if (!src) return { ok: false, why: { key: 'mp.why.noSource' } };
+    if (!f || f.kind === 'master') return { ok: false, why: { key: 'mp.why.unknown' } };
+    const st = srcState(mp, src), o = src.offer(w, st, f, step);
+    if (!o.ok) return { ok: false, why: o.why };
+    if (!src.pay(w, st, f, step)) return { ok: false, why: { key: 'mp.why.afford' } };
+    if (step == null) MP.unlock(mp, id, src.id); else MP.raise(mp, id, src.id);
+    return { ok: true };
+  };
+  MP.acquire = (w, id, now) => {
+    const mp = w && w.mp2;
+    if (mp && mp.owned[id]) return { ok: false, why: { key: 'mp.why.owned' } };
+    return acq(w, id, now, null);
+  };
+  MP.acquireStep = (w, id, now) => {
+    const mp = w && w.mp2, f = feat(id);
+    if (!mp || !f || f.kind !== 'value') return { ok: false, why: { key: 'mp.why.unknown' } };
+    if (!mp.owned[id]) return { ok: false, why: { key: 'mp.why.notOwned' } };
+    const n = (mp.caps[id] || 0) + 2; // 1-based 단계 (단계 1 = 해금 때 얻은 첫 값)
+    if (n > f.steps.length) return { ok: false, why: { key: 'mp.why.max' } };
+    return acq(w, id, now, n);
+  };
   MP.toggle = (mp, id, now) => {
     const f = feat(id);
     if (!f || !['toggle', 'value', 'edit', 'master'].includes(f.kind)) return false;
@@ -32,7 +89,7 @@ G.MP = G.MP || {};
     if (f.kind !== 'value') return undefined;
     const n = num(v);
     if (n != null) {
-      const hi = Math.max(0, Math.min(f.steps.length - 1, mp.caps[id] || 0));
+      const hi = MP.capOf(mp, id);
       let best = f.steps[0];
       for (let i = 1; i <= hi; i++) if (Math.abs(f.steps[i] - n) < Math.abs(best - n)) best = f.steps[i];
       mp.values[id] = best;
@@ -71,7 +128,8 @@ G.MP = G.MP || {};
         events.push({ type: 'mpCrash' });
       }
     }
-    for (const id of Object.keys(MP.SOURCES)) { const s = MP.SOURCES[id]; if (s && s.tick) { const r = s.tick(w, sec, now); if (r) events.push(...[].concat(r)); } }
+    const src = MP.source(mp);
+    if (src && src.tick) { const r = src.tick(w, srcState(mp, src), sec, now, !!running); if (r) events.push(...[].concat(r)); }
     return events;
   };
   MP.matchHotkey = e => {

@@ -16,6 +16,12 @@
   document.title = G.t('app.xiuxian');
   if (q.get('dev')) { world.xiu.stones += 1e6; world.tr.mp += 1e5; G.Clock.TIME_MUL = 20; Object.assign(world.fan.cur, { dia: world.fan.cur.dia + 1e5, flyer: world.fan.cur.flyer + 100, gold: world.fan.cur.gold + 1e6, xp: world.fan.cur.xp + 1e6 }); }
 
+  if (q.get('dev') && G.MP) { // 실행 깃발만 — 저장하지 않는다. PAL 보너스는 PAL 출처가 있을 때만
+    G.MP.devAll = true;
+    const mp = world.mp2, pal = G.MP.SOURCES.pal;
+    if (mp && pal) { mp.src = mp.src || {}; if (!mp.src.pal || !pal.valid(mp.src.pal)) mp.src.pal = pal.newState(); mp.src.pal.pts += 1e5; }
+  }
+
   const save = () => G.Save.save(localStorage, world);
   G.WM.register(G.XiuView.app);
   G.WM.register(G.TRView.app);
