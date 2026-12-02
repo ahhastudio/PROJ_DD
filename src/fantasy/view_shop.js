@@ -127,7 +127,7 @@ G.FanVipView = G.FanVipView || {};
     host.append(VV.head, VV.body);
   };
   VV.render = (V, w) => {
-    const fan = w.fan, lv = G.Fan.vipLevel(fan);
+    const fan = w.fan, lv = G.Fan.vipLevel(fan, G.Clock.fanMods(V.world, Date.now()));
     V.rebuild(VV.head, JSON.stringify([G.lang]), () => A.head(V, G.t('fan.adv.vip')));
     V.rebuild(VV.body, JSON.stringify([G.lang, lv, fan.vip.exp, fan.vip.mute]), () => vipBody(V, fan, lv));
   };

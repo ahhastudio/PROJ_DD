@@ -16,8 +16,12 @@ G.Fan = G.Fan || {};
   Fan.newVip = () => ({ exp: 0, mute: false, offerMute: {}, day: '', shown: 0, fakeN: 0 });
   const ensure = fan => { if (!fan.vip || typeof fan.vip !== 'object') fan.vip = Fan.newVip(); return fan.vip; };
 
-  // mods는 트레이너가 붙을 자리(지금은 쓰지 않는다)
+  // ModPal vipEdit: 표시 · 효과 등급만 바꾼다(fan.vip.exp는 손대지 않는다)
   Fan.vipLevel = (fan, mods) => {
+    if (mods && mods.flag && mods.flag('vipEdit')) {
+      const v = Math.round(mods.mul('vipEditLv'));
+      return Number.isFinite(v) ? Math.max(0, Math.min(Fan.VIP.length - 1, v)) : 0;
+    }
     const e = ensure(fan).exp;
     let lv = 0;
     for (let i = 0; i < Fan.VIP.length; i++) if (Number.isFinite(e) && e >= Fan.VIP[i].exp) lv = i;
@@ -26,15 +30,15 @@ G.Fan = G.Fan || {};
   Fan.vipPerks = (fan, mods) => Fan.VIP[Fan.vipLevel(fan, mods)].perks;
 
   // 배속: 1 · 2, 3은 VIP 혜택이 있을 때만(없으면 2)
-  Fan.speedMul = fan => {
+  Fan.speedMul = (fan, mods) => {
     const s = fan.auto && fan.auto.speed;
-    if (s === 3) return Fan.vipPerks(fan).speed3 ? 3 : 2;   // 혜택 없이 3이면 2로
+    if (s === 3) return Fan.vipPerks(fan, mods).speed3 ? 3 : 2;   // 혜택 없이 3이면 2로
     return s === 2 ? 2 : 1;
   };
   // 배속 버튼을 한 번 누른 뒤 auto.speed 값: 1 → 2 → (VIP 혜택이 있으면 3) → 1
-  Fan.nextSpeed = fan => {
-    const nx = Fan.speedMul(fan) % 3 + 1;
-    return nx === 3 && !Fan.vipPerks(fan).speed3 ? 1 : nx;
+  Fan.nextSpeed = (fan, mods) => {
+    const nx = Fan.speedMul(fan, mods) % 3 + 1;
+    return nx === 3 && !Fan.vipPerks(fan, mods).speed3 ? 1 : nx;
   };
 
   // ── 가짜 상품 ── 가격은 가짜 원화 · 달러

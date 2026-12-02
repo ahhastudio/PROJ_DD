@@ -156,7 +156,7 @@ G.Fan = G.Fan || {};
     m.paid = true;
     const live = Fan.sideLive(fan);
     if (live && live.bt === bt) Fan.sideClose(fan);
-    const d = ds(fan), win = G.FB.over(bt) === 'win';
+    const d = ds(fan), over = G.FB.over(bt), win = over === 'win' || (!!over && !!(mods && mods.flag && mods.flag('duelWin')));   // duelWin: 끝까지 간 진 싸움도 정상 승리(그만두기는 그대로 패배)
     let out;
     if (win) {
       const gain = winGain(m.opp.rating, m.before), cm = mods && mods.mul ? mods.mul('modeCoin') : 1;

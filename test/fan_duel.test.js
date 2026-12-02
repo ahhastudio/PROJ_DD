@@ -222,3 +222,17 @@ test('save_compat_duel', () => {
   g.duel = { day: '2026-12-07', week: '2026-12-07', used: 2, refresh: 1, rating: 1042, def: [f.team[0], null, null, null, null], log: [{ at: 5, kind: 'atk', win: true, d: 20 }], wins: 3 };
   assert.deepEqual(P(G.Save.deserialize(ser(g), MON).fan.duel), g.duel);
 });
+
+test('duel_win_flag', () => {
+  const W = { flag: k => k === 'duelWin', mul: () => 1 };
+  const mkLoss = () => { const f = mk(); Fan.duelRoll(f, MON); const bt = Fan.duelBattle(f, 2, 7, MON); bt.result = 'lose'; return { f, bt }; };
+  const a = mkLoss();
+  const r = Fan.duelFinish(a.f, a.bt, MON, W);
+  assert.equal(r.win, true); assert.equal(r.dRating, 30);
+  assert.equal(a.f.duel.rating, 1030); assert.equal(a.f.cur.medal, 12); assert.equal(a.f.duel.wins, 1);
+  const b = mkLoss();
+  assert.equal(Fan.duelFinish(b.f, b.bt, MON, Fan.NO_MODS).win, false);
+  assert.equal(b.f.duel.rating, 990);
+  const c = mkLoss();
+  assert.equal(Fan.duelFinish(c.f, c.bt, MON).win, false);
+});

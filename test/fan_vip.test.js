@@ -111,3 +111,45 @@ test('save_compat_vip', () => {
   assert.equal(o3.fan.vip.exp, 500); assert.equal(o3.fan.vip.mute, true);
   assert.equal(S.validFan(Object.assign(Fan.newGame(1, NOW), { vip: { exp: -1 } })), false);
 });
+
+// ── ModPal 훅 (Task 4) ──
+const MM = (flags, muls) => ({ flag: k => !!(flags || {})[k], mul: k => (muls && k in muls ? muls[k] : 1) });
+
+test('vip_edit_level_and_perks', () => {
+  const f = Fan.newGame(1, NOW);
+  const m = MM({ vipEdit: true }, { vipEditLv: 12 });
+  assert.equal(Fan.vipLevel(f, m), 12);
+  f.supplyAt = NOW - 100 * 3600 * 1000;
+  assert.equal(Fan.supplyPending(f, NOW, m).sec, 24 * 3600);
+  f.unlocked.rush = true;
+  const n0 = (() => { let n = 0; for (let i = 0; i < 20; i++) { f.daily.rush = i; if (Fan.rushCost(f, NOW, m) == null) break; n++; } return n; })();
+  const n1 = (() => { let n = 0; for (let i = 0; i < 20; i++) { f.daily.rush = i; if (Fan.rushCost(f, NOW) == null) break; n++; } return n; })();
+  assert.equal(n0, n1 + 3);
+  assert.equal(Fan.vipLevel(f, MM({ vipEdit: true }, { vipEditLv: 99 })), 15);
+  assert.equal(Fan.vipLevel(f, MM({ vipEdit: true }, { vipEditLv: -3 })), 0);
+  assert.equal(Fan.vipLevel(f, MM({ vipEdit: true }, { vipEditLv: 4.6 })), 5);
+});
+
+test('vip_edit_no_leak', () => {
+  const f = Fan.newGame(1, NOW);
+  const m = MM({ vipEdit: true }, { vipEditLv: 12 });
+  Fan.vipLevel(f, m); Fan.speedMul(f, m);
+  assert.equal(f.vip.exp, 0);
+  assert.equal(Fan.vipLevel(f, Fan.NO_MODS), 0);
+  f.auto.speed = 3;
+  assert.equal(Fan.speedMul(f, m), 3);
+  assert.equal(Fan.speedMul(f, Fan.NO_MODS), 2);
+  assert.equal(Fan.nextSpeed(f, Fan.NO_MODS), 1);
+  assert.equal(f.vip.exp, 0);
+});
+
+test('vip_mods_default_same', () => {
+  for (const exp of [0, Fan.VIP[4].exp]) {
+    const f = Fan.newGame(1, NOW); f.vip.exp = exp; f.auto.speed = 3;
+    const lv = exp ? 4 : 0;
+    assert.equal(Fan.vipLevel(f), lv);
+    assert.equal(Fan.vipLevel(f, Fan.NO_MODS), lv);
+    assert.equal(Fan.speedMul(f), exp ? 3 : 2);
+    assert.equal(Fan.speedMul(f, Fan.NO_MODS), exp ? 3 : 2);
+  }
+});

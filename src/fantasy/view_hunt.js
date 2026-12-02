@@ -93,7 +93,7 @@ G.FanHuntView = G.FanHuntView || {};
       h('span.fan-cost', { title: G.t('fan.cur.trophy') }, V.icon('trophy'), V.fmt(fan.cur.trophy || 0)), inFight ? null : A.shopBtn(V, 'hunt')));
     if (inFight) {
       const r = S.result, boss = S.bt.hunt.boss;
-      V.rebuild(S.side.over, JSON.stringify([G.lang, boss, G.Fan.speedMul(fan)]), () => [
+      V.rebuild(S.side.over, JSON.stringify([G.lang, boss, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now()))]), () => [
         h('div.fan-hulive', null, h('div.sn', null, h('b.tm', null, G.t('fan.ui.sec', { n: Math.round(G.FB.K.LIMIT / 10) })), G.t('fan.mon.' + boss)), h('div.dm'), dmgBar(V, 0, 1, 'sm')),
         Side.speedBtn(V, fan)]);
       if (r && r.res) S.side.showEnd(r.res.tier > 0, h('div.rw', null, h('span.fan-cost', null, V.icon('battle'), V.fmt(r.res.dmg))), String(r.res.dmg), G.t('fan.hu.tierN', { n: r.res.tier }));

@@ -54,7 +54,7 @@ G.FanAdv = G.FanAdv || {};
     { id: 'mail', icon: 'mail', color: '#5a8bd8',
       dot: fan => G.Fan.mailPending(fan) > 0,
       info: fan => { const n = G.Fan.mailPending(fan); return n ? G.t('fan.adv.mailN', { n }) : null; } },
-    { id: 'vip', icon: 'vip', color: '#c79a1c', info: fan => 'VIP ' + G.Fan.vipLevel(fan) },
+    { id: 'vip', icon: 'vip', color: '#c79a1c', info: (fan, now) => 'VIP ' + G.Fan.vipLevel(fan, G.FanView.world ? G.Clock.fanMods(G.FanView.world, now == null ? Date.now() : now) : null) },
   ];
   const isOpen = (fan, c) => !c.unlock || !!fan.unlocked[c.unlock];
   const screenOf = c => A.screens[c.screen || c.id] || null;

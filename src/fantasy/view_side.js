@@ -47,9 +47,10 @@ G.FanSide = G.FanSide || {};
     const loop = now => {
       if (ctl.bt && cfg.visible()) {
         const dt = Math.min(0.25, Math.max(0, (now - ctl.last) / 1000));
-        if (!ctl.bt.result) {
-          const fan = V.world.fan, wall = Date.now();
-          const evs = G.FB.step(ctl.bt, dt * G.Fan.speedMul(fan), G.Clock.fanMods(V.world, wall));
+        const wall = Date.now(), halt = !!(G.MP && V.world.mp2 && G.MP.halted(V.world.mp2, wall));   // 튕김 멈춤: 곁 전투도 멈췄다 이어진다
+        if (!ctl.bt.result && !halt) {
+          const fan = V.world.fan, mods = G.Clock.fanMods(V.world, wall);
+          const evs = G.FB.step(ctl.bt, dt * G.Fan.speedMul(fan, mods) * mods.mul('battleSpeed'), mods);
           if (evs.length) G.FanBattleView.feed(ctl.scene, ctl.bt, evs, Math.min(200, dt * 1000));
         }
         if (ctl.bt && ctl.bt.result && !ctl.ended) {
@@ -72,7 +73,8 @@ G.FanSide = G.FanSide || {};
   Side.run = (V, ctl, bt, opts) => ctl.run(bt, opts);
 
   // 배속 단추(전투 장면 오른쪽 위)
-  Side.speedBtn = (V, fan) => h('button.fan-tog.on', { onclick: () => { fan.auto.speed = G.Fan.nextSpeed(fan); V.dirty(); } }, '×' + G.Fan.speedMul(fan));
+  const mods = V => G.Clock.fanMods(V.world, Date.now());
+  Side.speedBtn = (V, fan) => h('button.fan-tog.on', { onclick: () => { fan.auto.speed = G.Fan.nextSpeed(fan, mods(V)); V.dirty(); } }, '×' + G.Fan.speedMul(fan, mods(V)));
 
   // ── 버림 규칙 · 시작 지키기 ──
   Side.RULES = Side.RULES || {};

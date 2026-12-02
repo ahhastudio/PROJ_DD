@@ -331,8 +331,8 @@ G.FanBattleView = G.FanBattleView || {};
       farming ? h('div.farm', null, G.t('fan.ui.farming'), retryLeft != null ? ' · ' + G.t('fan.ui.retryIn', { n: retryLeft }) : null) : null,
     ]);
     const tog = (on, label, fn, locked, title) => h('button.fan-tog' + (on ? '.on' : '') + (locked ? '.locked' : ''), { onclick: fn, title }, locked ? V.icon('lock') : null, label);
-    V.rebuild(S.ctrl, JSON.stringify([G.lang, G.Fan.speedMul(fan), a.ult, a.retryEvery, U.autoUlt]), () => [
-      tog(G.Fan.speedMul(fan) >= 2, '×' + G.Fan.speedMul(fan), () => { a.speed = G.Fan.nextSpeed(fan); V.dirty(); }, false, G.t('fan.ui.speed')),
+    V.rebuild(S.ctrl, JSON.stringify([G.lang, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now())), a.ult, a.retryEvery, U.autoUlt]), () => [
+      tog(G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now())) >= 2, '×' + G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now())), () => { a.speed = G.Fan.nextSpeed(fan, G.Clock.fanMods(V.world, Date.now())); V.dirty(); }, false, G.t('fan.ui.speed')),
       tog(a.ult && U.autoUlt, G.t('fan.ui.autoUlt'), () => {
         if (!U.autoUlt) { V.toast(V.lockMsg('autoUlt')); return; }
         a.ult = !a.ult; const b = G.Fan.battle(fan); if (b) b.opts.autoUlt = a.ult; V.dirty();

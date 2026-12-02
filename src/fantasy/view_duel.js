@@ -83,7 +83,7 @@ G.FanDuelView = G.FanDuelView || {};
       h('span.fan-cost', { title: G.t('fan.cur.medal') }, V.icon('medal'), V.fmt(fan.cur.medal || 0)), inFight ? null : A.shopBtn(V, 'duel')));
     if (inFight) {
       const r = S.result, opp = S.bt.duel.opp;
-      V.rebuild(S.side.over, JSON.stringify([G.lang, opp.name, G.Fan.speedMul(fan)]), () => [
+      V.rebuild(S.side.over, JSON.stringify([G.lang, opp.name, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now()))]), () => [
         h('div.sn', null, h('b', null, G.t('fan.du.vs')), opp.name), Side.speedBtn(V, fan)]);
       if (r && r.res) S.side.showEnd(r.win, h('div.rw', null, h('span.fan-cost', null, (r.res.dRating >= 0 ? '+' : '') + r.res.dRating),
         h('span.fan-cost', null, V.icon('medal'), '+' + r.res.medal)), JSON.stringify(r.res));

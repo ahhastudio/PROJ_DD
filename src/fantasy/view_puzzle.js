@@ -69,7 +69,7 @@ G.FanPuzzleView = G.FanPuzzleView || {};
     V.rebuild(S.head, JSON.stringify([G.lang, title, !!S.page, inFight]), () => head(V, title));
     if (inFight) {
       const r = S.result;
-      V.rebuild(S.side.over, JSON.stringify([G.lang, pz.id, G.Fan.speedMul(fan)]), () => [
+      V.rebuild(S.side.over, JSON.stringify([G.lang, pz.id, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now()))]), () => [
         h('div.sn', null, h('b', null, G.t('fan.ui.chN', { n: pz.ch })), G.t('fan.pz.' + pz.id)), Side.speedBtn(V, fan)]);
       if (r) S.side.showEnd(r.win, r.res ? Side.rewardRow(V, r.res.rewards, 'rw') : null, JSON.stringify(r.res && r.res.rewards));
       V.rebuild(S.body, JSON.stringify([G.lang, pz.id, !!r, r && r.win]), () => fightBody(V, fan, pz), 'fight');

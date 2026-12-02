@@ -79,9 +79,9 @@ G.FanSpireView = G.FanSpireView || {};
     V.rebuild(S.head, JSON.stringify([G.lang, title, fight ? 1 : 0]), () => A.head(V, title));
     if (fight) {
       const fl = S.bt.spire.floor, r = S.result;
-      V.rebuild(S.over, JSON.stringify([G.lang, S.kind, fl, G.Fan.speedMul(fan)]), () => [
+      V.rebuild(S.over, JSON.stringify([G.lang, S.kind, fl, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now()))]), () => [
         h('div.sn', null, h('b', null, G.t('fan.sp.floorN', { n: fl })), kindName(S.kind), fl % 10 === 0 ? h('span.tag.boss', null, G.t('fan.ui.boss')) : null),
-        h('button.fan-tog.on', { onclick: () => { fan.auto.speed = G.Fan.nextSpeed(fan); V.dirty(); } }, '×' + G.Fan.speedMul(fan)),
+        h('button.fan-tog.on', { onclick: () => { fan.auto.speed = G.Fan.nextSpeed(fan, G.Clock.fanMods(V.world, Date.now())); V.dirty(); } }, '×' + G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now()))),
       ]);
       if (r) S.side.showEnd(r.win, r.res ? rewardRow(V, r.res.rewards, 'rw') : null, JSON.stringify(r.res && r.res.rewards));
       else S.side.hideEnd();

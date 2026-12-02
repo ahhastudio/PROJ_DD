@@ -95,7 +95,7 @@ G.FanDelveView = G.FanDelveView || {};
       h('span.fan-cost', { title: G.t('fan.cur.coin') }, V.icon('coin'), V.fmt(fan.cur.coin || 0)), inFight ? null : A.shopBtn(V, 'delve')));
     if (inFight) {
       const b = S.bt.delve, r = S.result;
-      V.rebuild(S.side.over, JSON.stringify([G.lang, b.floor, b.kind, G.Fan.speedMul(fan)]), () => [
+      V.rebuild(S.side.over, JSON.stringify([G.lang, b.floor, b.kind, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now()))]), () => [
         h('div.sn', null, h('b', null, G.t('fan.dv.floorN', { n: b.floor + 1 })), G.t('fan.dv.k.' + b.kind)),
         Side.speedBtn(V, fan)]);
       if (r) S.side.showEnd(r.win, r.res ? Side.rewardRow(V, r.res.rewards, 'rw') : null, JSON.stringify(r.res && r.res.rewards));
