@@ -131,16 +131,17 @@ test('tree_buy_rules', () => {
   w.dev.money = 10;
   const v = Dev.nodeView(w, 'us.ramen');
   assert.strictEqual(v.state, 'poor');
-  assert.strictEqual(v.cost, 60);
+  const C1 = Dev.CFG.nodeCost[1];
+  assert.strictEqual(v.cost, C1);
   const r = Dev.buy(w, 'us.ramen');
   assert.strictEqual(r.ok, false);
   assert.strictEqual(w.dev.money, 10);
   assert.strictEqual(w.dev.nodes['us.ramen'], undefined);
-  w.dev.money = 100;
+  w.dev.money = C1 + 40;
   assert.strictEqual(Dev.buy(w, 'us.ramen').ok, true);
   assert.strictEqual(w.dev.money, 40);
   assert.strictEqual(w.dev.nodes['us.ramen'], 1);
-  assert.strictEqual(Dev.cost(w.dev, 'us.ramen'), 60 * 1.15);
+  assert.strictEqual(Dev.cost(w.dev, 'us.ramen'), C1 * 1.15);
   assert.strictEqual(Dev.nodeView(w, 'us.ramen').state, 'owned', 'has levels, next too dear');
   // 끝 레벨
   w.dev.nodes['ana.logger'] = 1;
@@ -197,11 +198,12 @@ test('tree_cost_levels', () => {
   // T0 노드는 첫 레벨만 공짜, 그 뒤는 T1 값부터
   assert.strictEqual(Dev.cost(d, 'ana.postit'), 0);
   d.nodes['ana.postit'] = 1;
-  assert.strictEqual(Dev.cost(d, 'ana.postit'), 60 * 1.15);
+  const C = Dev.CFG.nodeCost;
+  assert.strictEqual(Dev.cost(d, 'ana.postit'), C[1] * 1.15);
   // lvPre가 있는 레벨은 그 선행 노드의 단계 값
   d.nodes['spd.clock'] = 4;   // Lv5 → pt.diff (T2)
-  assert.ok(Math.abs(Dev.cost(d, 'spd.clock') - 500 * Math.pow(1.15, 4)) < 1e-6);
-  assert.strictEqual(Dev.cost(d, 'ana.logger'), 60);
+  assert.ok(Math.abs(Dev.cost(d, 'spd.clock') - C[2] * Math.pow(1.15, 4)) < 1e-6);
+  assert.strictEqual(Dev.cost(d, 'ana.logger'), C[1]);
 });
 
 test('tree_preview_now_after', () => {
@@ -217,14 +219,15 @@ test('tree_preview_now_after', () => {
 test('tree_consumers_wired', () => {
   // need.new · need.step → Dev.next
   const w = world();
+  const N1 = Dev.CFG.need[1], N0 = Dev.CFG.need[0], ST = Dev.CFG.needStep, PR = Dev.CFG.price0;
   w.dev.nodes['spd.clock'] = 1;
-  assert.strictEqual(Dev.next(w, 'gold').need, 300);
+  assert.strictEqual(Dev.next(w, 'gold').need, N1);
   w.dev.nodes['ana.pattern'] = 3;
-  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(300 * 0.7));
+  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(N1 * 0.7));
   G.MP.unlock(w.mp2, 'gold', 'dev'); w.mp2.caps.gold = 0;
-  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(300 * 1.8));
+  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(N1 * ST));
   w.dev.nodes['ana.dict'] = 2;
-  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(300 * 1.8 * 0.8));
+  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(Math.round(N1 * ST) * 0.8));
   // queue 가족 → 대기열
   w.dev.nodes['ana.queue'] = 1;
   assert.strictEqual(Dev.enqueue(w, 'xp').ok, true);
@@ -233,9 +236,9 @@ test('tree_consumers_wired', () => {
   p.dev.users = 100;
   p.dev.nodes['us.proplus'] = 2;   // price.pro 2
   p.dev.rating = 4.2;
-  assert.ok(Math.abs(Dev.income(p) - 100 * 0.01 * 2) < 1e-9);
+  assert.ok(Math.abs(Dev.income(p) - 100 * PR * 2) < 1e-9);
   p.dev.rating = 3.9;
-  assert.ok(Math.abs(Dev.income(p) - 100 * 0.01 * 1.5) < 1e-9);
+  assert.ok(Math.abs(Dev.income(p) - 100 * PR * 1.5) < 1e-9);
   // us.lifetime: 새 사용자마다 일시금(최고 기록을 넘은 사용자만)
   const l = world();
   G.MP.unlock(l.mp2, 'gold', 'dev');
@@ -252,21 +255,21 @@ test('tree_consumers_wired', () => {
   h.dev.nodes['spd.clock'] = 1;
   h.dev.nodes['us.howto'] = 3;
   Dev.assign(h, 0, 'gameSpeed');
-  h.dev.prog['gameSpeed:1'] = 179.5;
+  h.dev.prog['gameSpeed:1'] = N0 - 0.5;
   const ev = Dev.tick(h, 1, NOW, true);
   assert.ok(ev.some(e => e.type === 'devDone'));
   assert.ok(h.dev.users > 0.9 * Dev.usersTarget(h) * 0.99, 'burst users ' + h.dev.users);
   const n = world();
   n.dev.nodes['spd.clock'] = 1;
   Dev.assign(n, 0, 'gameSpeed');
-  n.dev.prog['gameSpeed:1'] = 179.5;
+  n.dev.prog['gameSpeed:1'] = N0 - 0.5;
   Dev.tick(n, 1, NOW, true);
   assert.ok(n.dev.users < h.dev.users * 0.5, 'no burst without howto');
   const vv = world();
   vv.dev.nodes['us.vote'] = 1;
   vv.dev.nodes['spd.clock'] = 1;
   Dev.assign(vv, 0, 'gameSpeed');
-  vv.dev.prog['gameSpeed:1'] = 179.5;
+  vv.dev.prog['gameSpeed:1'] = N0 - 0.5;
   const ev2 = Dev.tick(vv, 1, NOW, true);
   assert.ok(ev2.some(e => e.type === 'devDone'));
   assert.ok(!ev2.some(e => e.type === 'devVote'), 'gameSpeed is not the most requested');
@@ -286,12 +289,12 @@ test('tree_stats_line', () => {
   const s = Dev.statsLine(w);
   assert.strictEqual(s.ana.hand, 2);
   assert.strictEqual(s.ana.slots, 1);
-  assert.strictEqual(s.ana.idle, 0.25);
+  assert.strictEqual(s.ana.idle, Dev.CFG.idleRate);
   assert.strictEqual(s.ana.macro, 0);
   for (const k of ['acts', 'hand', 'wall', 'idle', 'macro', 'slots', 'total']) assert.ok(isFinite(s.ana[k]), k);
-  assert.ok(Math.abs(s.money.total - 1) < 1e-9);
+  assert.ok(Math.abs(s.money.total - 100 * Dev.CFG.price0) < 1e-9);
   assert.strictEqual(s.money.users, 100);
-  assert.ok(Math.abs(s.money.price - 0.01) < 1e-12);
+  assert.ok(Math.abs(s.money.price - Dev.CFG.price0) < 1e-12);
   // 깨진 상태에서도 던지지 않는다
   assert.doesNotThrow(() => Dev.statsLine({ dev: { nodes: 5, slots: 'x' } }));
   assert.doesNotThrow(() => Dev.statsLine({}));

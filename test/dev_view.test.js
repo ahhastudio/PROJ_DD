@@ -115,8 +115,8 @@ test('devview_text_helpers', () => {
   assert.strictEqual(F.fam('queue', 1), '1');
   assert.strictEqual(F.money(12.345), '$12.34');
   const st = F.stats(Dev.statsLine(world()));
-  assert.ok(st.ana.includes('0.25') && st.ana.includes('×1.5') === false, st.ana);
-  assert.ok(st.money.includes('$0.01'), st.money);
+  assert.ok(st.ana.includes(String(Dev.CFG.idleRate)) && st.ana.includes('×1.5') === false, st.ana);
+  assert.ok(st.money.includes('$' + Dev.CFG.price0), st.money);
   // 모든 가족 · 행동 · 묶음에 글이 있다(ko · en, zh = en)
   const keys = Dev.NODES.map(n => 'dev.ns.' + n.id).concat(Object.keys(Dev.FAMS).map(k => 'dev.fam.' + k)
     .concat(...Object.values(Dev.PROJ).map(p => Object.keys(p.acts).map(k => 'dev.act.' + k)))

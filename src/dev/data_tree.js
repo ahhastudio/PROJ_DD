@@ -45,8 +45,8 @@ G.Dev = G.Dev || {};
     mac('chores', 4, 1, 5, ['ana.m.bounty', 'ana.m.duel'], 'act:delve'),
     // 다중 실행기 = 동시 개발 칸 1 → 2 · 4 · 8 (Task 13)
     N('ana.multi', 'A', 7, 4, 3, 3, ['ana.m.battle', 'ana.m.supply'], [{ fam: 'slots', add: [1, 2, 4] }],
-      { lvPre: { 2: ['qa.stab'], 3: ['qa.beta'] } }),
-    N('ana.intern', 'A', 2, 5, 1, 7, ['ana.m.chores', { id: 'ana.multi', lv: 3 }, 'ana.queue'],
+      { lvPre: { 2: [{ id: 'qa.stab', lv: 3 }], 3: [{ id: 'qa.changelog', lv: 3 }] } }),
+    N('ana.intern', 'A', 2, 5, 1, 6, ['ana.m.chores', { id: 'ana.multi', lv: 3 }, 'ana.queue'],
       [{ fam: 'ana.macro', add: 1 }, { flag: 'intern' }], { cap: true }),
     // ── Q 품질(Task 11) ──
     N('qa.trycatch', 'Q', 10, 11, 3, 1, ['core.laptop'], [{ fam: 'gauge.rate', add: 0.1 }], { cond: 'firstCrash' }),
@@ -72,7 +72,7 @@ G.Dev = G.Dev || {};
     // ── U 사용자 · 판매 ──
     N('us.button', 'U', 14, 7, 3, 0, ['core.laptop'], [{ fam: 'users.mul', add: 0.3 }]),
     N('us.ramen', 'U', 14, 5, 5, 1, ['core.laptop'], [{ fam: 'price', add: 0.25 }]),
-    N('us.vault', 'U', 14, 3, 5, 1, ['us.ramen'], [{ fam: 'offline.h', add: 2 }]),
+    N('us.vault', 'U', 14, 3, 5, 1, ['us.ramen'], [{ fam: 'offline.h', add: 0.5 }]),
     N('us.hype', 'U', 16, 7, 3, 2, ['us.button'], [{ fam: 'users.grow', add: 0.5 }]),
     N('us.vote', 'U', 14, 9, 1, 2, ['us.button'], [{ flag: 'vote' }]),
     N('us.howto', 'U', 16, 9, 3, 3, ['us.hype'], [{ fam: 'users.burst', add: 0.3 }]),

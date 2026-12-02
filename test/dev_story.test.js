@@ -128,7 +128,7 @@ test('story_replies_and_meme', () => {
 });
 
 test('story_stage_monotonic', () => {
-  const w = world({ stage: 0, users: 3000 });
+  const w = world({ stage: 0, users: Dev.CFG.stageUsers[2] });
   let ev = Dev.tick(w, 0, NOW, true);
   assert.strictEqual(w.dev.stage, 2);
   assert.ok(ev.some(e => e.type === 'devStage' && e.stage === 2));

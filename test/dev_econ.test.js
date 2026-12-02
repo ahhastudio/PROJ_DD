@@ -46,16 +46,17 @@ test('econ_rating_recovers', () => {
 
 test('econ_offline_cap', () => {
   const w = world();
-  w.dev.users = 100;   // 100 × 0.01 = 1/초
+  const u = 1 / Dev.CFG.price0, cap = Dev.CFG.offlineH * 3600;
+  w.dev.users = u;   // u × price0 = 1/초
   assert.ok(Math.abs(Dev.income(w) - 1) < 1e-9);
-  const r = Dev.offline(w, 5 * 3600000);
-  assert.ok(Math.abs(r.money - 7200) < 1e-6 && Math.abs(w.dev.money - 7200) < 1e-6);
-  assert.strictEqual(r.sec, 7200);
-  assert.strictEqual(w.dev.users, 100, 'users unchanged');
+  const r = Dev.offline(w, 9 * 3600000);
+  assert.ok(Math.abs(r.money - cap) < 1e-6 && Math.abs(w.dev.money - cap) < 1e-6);
+  assert.strictEqual(r.sec, cap);
+  assert.strictEqual(w.dev.users, u, 'users unchanged');
   assert.strictEqual(Dev.offline(w, -3600000), null);
   assert.strictEqual(Dev.offline(w, 30000), null);
   assert.strictEqual(Dev.offline(w, NaN), null);
-  withFam({ 'offline.h': 4 }, () => assert.strictEqual(Dev.offline(w, 9 * 3600000).sec, 6 * 3600));
+  withFam({ 'offline.h': 4 }, () => assert.strictEqual(Dev.offline(w, 20 * 3600000).sec, cap + 4 * 3600));
 });
 
 test('econ_offline_logger_only', () => {
@@ -73,4 +74,17 @@ test('econ_offline_logger_only', () => {
     assert.ok(w.dev.prog['gameSpeed:1'] <= need + 1e-9, 'stops at need');
     assert.ok(!w.mp2.owned.gameSpeed, 'no completion offline');
   });
+});
+
+// 과열 경고(게이지 warn 이상)도 첫 튕김으로 친다 — 게이지를 조심해서 안 튕긴 사람도 품질 가지가 열린다(Task 16 봇이 찾은 함정)
+test('econ_warn_counts_as_first_crash', () => {
+  const w = world();
+  w.mp2.gauge = G.MP.CFG.warn - 1;
+  Dev.tick(w, 0, NOW, false);
+  assert.ok(!w.dev.flags.firstCrash);
+  w.mp2.gauge = G.MP.CFG.warn;
+  Dev.tick(w, 0, NOW, false);
+  assert.strictEqual(w.dev.flags.firstCrash, true);
+  assert.strictEqual(w.dev.rating, 4, '경고는 별점을 깎지 않는다');
+  assert.strictEqual(Dev.nodeView(w, 'qa.trycatch').state !== 'locked' || Dev.nodeView(w, 'qa.trycatch').why.key !== 'dev.cond.firstCrash', true);
 });

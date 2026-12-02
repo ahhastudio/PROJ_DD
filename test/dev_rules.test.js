@@ -13,6 +13,8 @@ const world = (lv = 1) => {
   w.dev.nodes['spd.clock'] = lv;
   return w;
 };
+// 표 값(Task 16 봇이 맞춘다): 시험은 표에서 읽는다
+const N0 = Dev.CFG.need[0], N1 = Dev.CFG.need[1], STEP = Dev.CFG.needStep, PT = (id, k) => Dev.PROJ[id].acts[k];
 const acts = (w, key, n) => { for (let i = 0; i < n; i++) Fan.act(w.fan, key, 1, NOW); };
 // 가족 값을 잠깐 바꿔 fn을 돌린다
 const withFam = (over, fn) => {
@@ -44,7 +46,7 @@ test('dev_first_card_game_speed', () => {
   const w = world(1);
   const c = Dev.card(w, 'gameSpeed');
   assert.strictEqual(c.state, 'open');
-  assert.strictEqual(c.need, 180);
+  assert.strictEqual(c.need, N0);
   assert.strictEqual(c.pts, 0);
   const w0 = world(0), c0 = Dev.card(w0, 'gameSpeed');
   assert.strictEqual(c0.state, 'gated');
@@ -57,7 +59,7 @@ test('dev_idle_completes_speed', () => {
   assert.ok(Dev.assign(w, 0, 'gameSpeed').ok);
   assert.strictEqual(Dev.card(w, 'gameSpeed').state, 'dev');
   const ev = [];
-  for (let i = 0; i < 180; i++) ev.push(...Dev.tick(w, 1, NOW + i * 1000, true));
+  for (let i = 0; i < N0; i++) ev.push(...Dev.tick(w, 1, NOW + i * 1000, true));
   const done = ev.filter(e => e.type === 'devDone');
   assert.strictEqual(done.length, 1);
   assert.strictEqual(done[0].id, 'gameSpeed');
@@ -67,7 +69,7 @@ test('dev_idle_completes_speed', () => {
   const c = Dev.card(w, 'gameSpeed');
   assert.strictEqual(c.state, 'gated');
   assert.strictEqual(c.why.key, 'dev.gate.spdNode');
-  assert.strictEqual(c.need, Math.round(180 * 1.8));
+  assert.strictEqual(c.need, Math.round(N0 * STEP));
   assert.strictEqual(w.dev.stats.done, 1);
 });
 
@@ -77,16 +79,17 @@ test('dev_acts_route_by_feature', () => {
   acts(w, 'levelUp', 10);
   acts(w, 'recruit', 5);
   Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 30);
-  assert.strictEqual(w.dev.stats.hand, 30);
+  const g10 = 10 * PT('gold', 'levelUp');
+  assert.strictEqual(Dev.card(w, 'gold').pts, g10);
+  assert.strictEqual(w.dev.stats.hand, g10);
   // 수신함은 한 번 꺼내면 비었다
   Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 30);
+  assert.strictEqual(Dev.card(w, 'gold').pts, g10);
   // 칸이 비어 있던 동안의 행동은 버려진다(다른 세계 팬은 섞이지 않는다)
   const w2 = world();
   acts(w2, 'levelUp', 3);
   Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 30);
+  assert.strictEqual(Dev.card(w, 'gold').pts, g10);
 });
 
 test('dev_gate_by_unlock', () => {
@@ -109,11 +112,11 @@ test('dev_switch_keeps_progress', () => {
   Dev.assign(w, 0, 'gold');
   acts(w, 'levelUp', 40);
   Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 120);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 40 * PT('gold', 'levelUp'));
   assert.ok(Dev.assign(w, 0, 'xp').ok);
   assert.strictEqual(Dev.card(w, 'gold').state, 'open');
   assert.ok(Dev.assign(w, 0, 'gold').ok);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 120);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 40 * PT('gold', 'levelUp'));
 });
 
 test('dev_same_feature_one_slot', () => {
@@ -127,7 +130,7 @@ test('dev_same_feature_one_slot', () => {
   // 손 행동은 칸 0(진짜 게임 창)만 받는다 — 칸 1은 작은 창(Task 13)
   acts(w, 'levelUp', 2);
   Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 6);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 2 * PT('gold', 'levelUp'));
   assert.strictEqual(Dev.card(w, 'xp').pts, 0);
   assert.strictEqual(Dev.assign(w, 5, 'idle').ok, false);
 });
@@ -137,22 +140,22 @@ test('dev_wall_bonus', () => {
   Dev.assign(w, 0, 'stageSkip');
   acts(w, 'bossLose', 1);
   withFam({ 'ana.wall': 2 }, () => Dev.tick(w, 0, NOW, false));
-  assert.strictEqual(Dev.card(w, 'stageSkip').pts, 120);
+  assert.strictEqual(Dev.card(w, 'stageSkip').pts, 2 * PT('stageSkip', 'bossLose'));
 });
 
 test('dev_step_raise', () => {
   const w = world();
   Dev.assign(w, 0, 'gold');
-  assert.strictEqual(Dev.card(w, 'gold').need, 300);
-  w.dev.prog['gold:1'] = 299;
+  assert.strictEqual(Dev.card(w, 'gold').need, N1);
+  w.dev.prog['gold:1'] = N1 - 1;
   acts(w, 'goldEarn', 1);
   const ev = Dev.tick(w, 0, NOW, false);
   assert.deepStrictEqual(P(ev.filter(e => e.type === 'devDone').map(e => [e.id, e.step])), [['gold', 1]]);
   assert.strictEqual(w.mp2.owned.gold, 'dev');
   assert.strictEqual(w.dev.slots[0].p, 'gold', '같은 기능 다음 단계로 이어 간다');
   const c = Dev.card(w, 'gold');
-  assert.strictEqual(c.need, Math.round(300 * 1.8));
-  assert.deepStrictEqual(P(Dev.next(w, 'gold')), { key: 'gold:2', step: 2, need: Math.round(300 * 1.8) });
+  assert.strictEqual(c.need, Math.round(N1 * STEP));
+  assert.deepStrictEqual(P(Dev.next(w, 'gold')), { key: 'gold:2', step: 2, need: Math.round(N1 * STEP) });
   w.dev.prog['gold:2'] = c.need - 1;
   acts(w, 'goldEarn', 1);
   const ev2 = Dev.tick(w, 0, NOW, false);
@@ -179,11 +182,12 @@ test('dev_idle_and_logger', () => {
   Dev.assign(w, 0, 'gold');
   Dev.tick(w, 100, NOW, true);
   assert.strictEqual(Dev.card(w, 'gold').pts, 100 * Dev.CFG.idleRate);
-  assert.strictEqual(w.dev.stats.auto, 25);
+  const i100 = 100 * Dev.CFG.idleRate;
+  assert.ok(Math.abs(w.dev.stats.auto - i100) < 1e-9);
   Dev.tick(w, 100, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 25, '로거 없이 닫힌 창은 0');
+  assert.strictEqual(Dev.card(w, 'gold').pts, i100, '로거 없이 닫힌 창은 0');
   withFam({ logger: true }, () => Dev.tick(w, 100, NOW, false));
-  assert.strictEqual(Dev.card(w, 'gold').pts, 25 + 100 * Dev.CFG.idleRate * Dev.CFG.closedMul);
+  assert.ok(Math.abs(Dev.card(w, 'gold').pts - (i100 + 100 * Dev.CFG.idleRate * Dev.CFG.closedMul)) < 1e-9);
 });
 
 test('dev_queue_phase1_rejected', () => {

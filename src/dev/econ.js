@@ -79,6 +79,8 @@ G.Dev = G.Dev || {};
       r -= n * C.crashHit * fam(dev, 'rating.hit');
       hit = true;
     } else if (cr < dev.seen.crash) dev.seen.crash = cr;
+    // 과열 경고(게이지 warn 이상)도 첫 튕김으로 친다 — 게이지를 조심해서 한 번도 안 튕긴 사람도 품질 가지를 연다(Task 16 봇이 찾은 함정)
+    if (w.mp2 && G.MP && G.MP.CFG && typeof w.mp2.gauge === 'number' && w.mp2.gauge >= G.MP.CFG.warn) dev.flags.firstCrash = true;
     const min = sec / 60, bk = brokenCount(w);
     if (bk > 0) r -= bk * C.brokenHitMin * fam(dev, 'patch.rating') * min;
     else if (!hit && r < C.ratingAim) r = Math.min(C.ratingAim, r + C.recoverMin * fam(dev, 'rating.rec') * min);

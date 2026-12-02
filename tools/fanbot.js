@@ -26,6 +26,15 @@ const SPIRE_PER_SESSION = 10;   // 본 첨탑: 한 정리에 이만큼까지 오
 const SPIRE_TRY = 0.9;     // 진형 전투력이 권장의 이 배 이상일 때만 도전
 const QUEST_IDLE = 8;      // 의뢰 새로고침: 쉬는 영웅이 이만큼 이상일 때
 const MAT_GOLD = 0.1;      // 상점 재료(가루 · 강화석 · 장비)는 가진 골드의 이 몫 이하일 때만 산다
+const MANAGE_SEC = 600;    // 접속 중 정리 간격(초) — 접속 처음 + 이만큼마다 manage (devbot도 같은 정책)
+
+// 시각을 받지 않는 집계(레벨업 · 모집 · 각성 · 별 · 분해)는 실제 Date.now() 대신 봇의 가짜 시각으로. set(게임 시각)으로 민다
+function simClock(G) {
+  const Fan = G.Fan, count0 = Fan.count;
+  let simNow = 0;
+  Fan.count = (f, key, n = 1, now) => count0(f, key, n, now === undefined ? simNow : now);
+  return { set: t => { simNow = t; } };
+}
 
 function makePlayer(G, popts = {}) {
   const Fan = G.Fan, FD = G.FD, GR = FD.GEAR, DAY0 = popts.day0 || 0;
@@ -435,10 +444,7 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
   const rng = G.rng((seed * 7919 + 13) >>> 0);
   const day0 = new Date(2026, 11, 1).getTime();   // 현지 0시
   const P = makePlayer(G, { day0, noStage3, duelProbe, skip });
-  // 시각을 받지 않는 집계(레벨업 · 모집 · 각성 · 별 · 분해)는 실제 Date.now() 대신 봇의 가짜 시각으로
-  let simNow = 0;
-  const count0 = Fan.count;
-  Fan.count = (f, key, n = 1, now) => count0(f, key, n, now === undefined ? simNow : now);
+  const clock = simClock(G);
   const hours = SESSION_HOURS[sessionsPerDay] || SESSION_HOURS[3];
   const fan = Fan.newGame(seed, day0 + hours[0] * HOUR);
   // 판타지 규칙엔 게임 시각(가짜 실제 시각 + fan.clockOff). 봇은 배속이 없어 clockOff = 0 → 가짜 시각 그대로
@@ -458,11 +464,11 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
       const len = sessionMin ? sessionMin * 60 : rlen;
       fan.auto.speed = speed;
       const before = fan.best;
-      simNow = gt(t0);
+      clock.set(gt(t0));
       P.manage(fan, gt(t0), rng);
       // 접속 중: 1초씩 전투. 중간(10분마다)에 다시 정리한다 — 깬 보상으로 레벨 · 각성
       for (let s = 0; s < len; s++) {
-        simNow = gt(t0 + s * 1000);
+        clock.set(gt(t0 + s * 1000));
         const d0 = fan.cur.dia;
         const ev = Fan.tick(fan, speed, Fan.NO_MODS, gt(t0 + s * 1000));   // 시계처럼: 실제 1초 × 전투 속도
         if (fan.cur.dia > d0) P.tally.diaIn.clear = (P.tally.diaIn.clear || 0) + fan.cur.dia - d0;   // 전투 중 다이아 = 첫 클리어(정예 · 보스)
@@ -472,7 +478,7 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
           if (src && e.rewards) { P.tally.gold[src] += e.rewards.gold || 0; P.tally.xp[src] += e.rewards.xp || 0; }
         }
         if (fan.stats.stopped) break;
-        if (s % 600 === 599) P.manage(fan, gt(t0 + s * 1000), rng);
+        if (s % MANAGE_SEC === MANAGE_SEC - 1) P.manage(fan, gt(t0 + s * 1000), rng);
       }
       note(d);
       // 벽: 한 접속 내내 가장 멀리 깬 곳이 그대로였던 횟수(연속). 벽 = 그 다음 스테이지
@@ -546,7 +552,7 @@ function diaTable(runs) {
   return rows;
 }
 
-module.exports = { runFanBot, chapterTable, applyTune, makePlayer, diaTable, DIA_IN, DIA_OUT };
+module.exports = { runFanBot, chapterTable, applyTune, makePlayer, diaTable, DIA_IN, DIA_OUT, MANAGE_SEC, simClock };
 
 if (require.main === module) {
   const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : null; };

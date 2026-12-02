@@ -86,7 +86,7 @@ test('quality_testbot_rating', () => {
 test('quality_beta_and_feature', () => {
   const w = world({ 'qa.beta': 1 });
   w.dev.rating = 3.0;
-  w.dev.slots[0].p = 'gold'; w.dev.prog['gold:1'] = Dev.next(w, 'gold').need - 0.1;
+  w.dev.slots[0].p = 'gold'; w.dev.prog['gold:1'] = Dev.next(w, 'gold').need - Dev.CFG.idleRate / 2;
   Dev.tick(w, 1, NOW, true);
   assert.ok(w.mp2.owned.gold);
   assert.ok(Math.abs(w.dev.rating - 3.1) < 0.01, 'beta +0.1 ' + w.dev.rating);
