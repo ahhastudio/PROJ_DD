@@ -1,0 +1,34 @@
+'use strict';
+// ModPal 기능표 — 위험은 초당 게이지 %. 글 키 mp.f.<id> · mp.f.<id>.d
+G.MP = G.MP || {};
+G.MP.CFG = { decay: 2, haltMs: 60000, warn: 70 };
+G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
+{
+  const V = (id, cat, tier, steps, riskAt, hotkey, key) => ({ id, kind: 'value', key: key || id, cat, tier, steps, riskAt, hotkey });
+  const T = (id, cat, tier, risk, hotkey, extra) => Object.assign({ id, kind: 'toggle', key: id, cat, tier, risk, hotkey }, extra);
+  G.MP.FEATURES = [
+    { id: 'master', kind: 'master', key: null, cat: null, tier: 0, risk: 0, hotkey: 'Alt+Shift+M' },
+    V('gold', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+O'),
+    V('xp', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+X'),
+    V('idle', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+L'),
+    T('idleUncap', 'res', 2, .02, 'Alt+Shift+I'),
+    V('battleSpeed', 'res', 1, [2, 4, 8], [0, .02, .08], 'Alt+Shift+B'),
+    { id: 'questRush', kind: 'action', key: null, cat: 'res', tier: 1, lump: 10 },
+    V('enemyHp', 'fight', 2, [.75, .5, .25, .1], [.01, .03, .08, .15], 'Alt+Shift+E'),
+    T('godMode', 'fight', 4, .3, 'Alt+Shift+G', { pro: true }),
+    T('ultInstant', 'fight', 3, .15, 'Alt+Shift+U', { pro: true }),
+    { id: 'stageSkip', kind: 'action', key: null, cat: 'fight', tier: 4, pro: true, lump: 25 },
+    V('huntDmg', 'fight', 3, [2, 5, 10], [.02, .05, .1], 'Alt+Shift+H'),
+    T('ssr100', 'luck', 3, .2, 'Alt+Shift+S', { pro: true }),
+    { id: 'shards', kind: 'action', key: null, cat: 'luck', tier: 2, lump: 15, n: 10 },
+    V('modeCoin', 'grow', 2, [1.5, 2, 3], [.01, .02, .04], 'Alt+Shift+C'),
+    V('ksCost', 'grow', 3, [.75, .5, .25], [.01, .02, .04], 'Alt+Shift+K'),
+    V('feedCost', 'grow', 3, [.75, .5, .25], [.01, .02, .04], 'Alt+Shift+F'),
+    T('journalPremium', 'grow', 3, .05, 'Alt+Shift+J'),
+    { id: 'vipEdit', kind: 'edit', key: 'vipEdit', cat: 'show', tier: 2, min: 0, max: 15, riskPer: .004, hotkey: 'Alt+Shift+V' },
+    T('duelWin', 'show', 4, .1, 'Alt+Shift+D', { pro: true }),
+    T('duelTop', 'show', 2, 0, 'Alt+Shift+T', { cosmetic: true }),
+    T('whale', 'show', 2, 0, 'Alt+Shift+W', { cosmetic: true }),
+  ];
+  for (const f of G.MP.FEATURES) { f.labelKey = 'mp.f.' + f.id; f.descKey = 'mp.f.' + f.id + '.d'; }
+}
