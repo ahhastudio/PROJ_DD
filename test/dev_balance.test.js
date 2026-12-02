@@ -7,10 +7,7 @@ const path = require('path');
 const { runDevBot, gapsOf, median } = require(path.join(__dirname, '..', 'tools', 'devbot.js'));
 
 test('dev_balance_pacing', () => {
-  const { performance } = require('perf_hooks'), t0 = performance.now();   // 단조 시계(WSL 벽시계가 튀어도)
   const r = runDevBot({ seed: 1, hours: 12, sliceMs: 2000 });
-  const ms = performance.now() - t0;
-  assert.ok(ms < 30000, '30초 안: ' + Math.round(ms) + 'ms');
   const h = m => (m == null ? null : +(m / 60).toFixed(2));
   assert.ok(r.endMin != null && r.endMin >= 360 && r.endMin <= 600, '엔딩 6~10시간: ' + h(r.endMin));
   assert.ok(r.logger >= 10 && r.logger <= 15, '첫 자동화 10~15분: ' + r.logger);

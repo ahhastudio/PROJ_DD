@@ -38,8 +38,9 @@
   const devOff = world.dev && G.Dev && G.Dev.offline ? G.Dev.offline(world, away) : null;   // 개발 도구 돈 · 방치 분석(실제 시각, 상한 있음)
   G.Desktop.mount(document.getElementById('desktop'), world, save);
   if (G.DevInst && world.dev) G.DevInst.sync(world);   // 칸이 있는데 한 번도 안 연 작은 창이 있으면 연다
-  G.Xiu.checkUnlocks(world.xiu, []);
-  G.Ach.check(world);
+  // 수선 · 풍령야영을 숨긴 출시판에서는 그쪽 알림(해금 · 병목 · 발각 · 업적)을 띄우지 않는다(?legacy=1이면 그대로)
+  const xiuOn = () => !G.Desktop.isHidden('xiuxian');
+  if (xiuOn()) { G.Xiu.checkUnlocks(world.xiu, []); G.Ach.check(world); }
   G.GuideView.mount(document.getElementById('desktop'), world);
   // 오프라인 창 하나에 개발 도구 돈 · 분석 + (있으면) 수선 정산. 개발 도구 창 안의 띠는 닫을 때까지 남는다
   const devShown = devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1);
@@ -51,6 +52,7 @@
 
   G.Clock.start(world, events => {
     for (const e of events) {
+      if (!xiuOn() && (e.type === 'unlock' || e.type === 'detected' || e.type === 'bottleneck')) continue;
       if (e.type === 'unlock') G.Desktop.toast(G.XiuPanel.logText(e), 'unlock');
       else if (e.type === 'detected') G.Desktop.toast(G.t('log.detected'), 'bad');
       else if (e.type === 'bottleneck') G.Desktop.toast(G.XiuPanel.logText(e));
@@ -65,7 +67,7 @@
     if (G.MPView) G.MPView.onEvents(events, world);
     if (G.MPCrash) G.MPCrash.onEvents(events, world);
     if (G.DevView && world.dev) G.DevView.onEvents(events, world);
-    for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
+    if (xiuOn()) for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
     G.WM.renderAll();
     if (G.MPCrash) G.MPCrash.render(world);
     G.Desktop.render();
