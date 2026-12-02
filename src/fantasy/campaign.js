@@ -93,6 +93,8 @@ G.Fan = G.Fan || {};
     return i < 0 ? 0 : FD.stageList()[i].ch;
   };
 
+  // 게임 시각: 실제 시각 + 배속으로 앞선 만큼(fan.clockOff). 판타지 함수에 넘길 시각은 모두 이것(G.Clock.fanNow)
+  Fan.gameNow = (fan, realNow) => realNow + ((fan && fan.clockOff) || 0);
   // 현지 날짜 YYYY-MM-DD
   Fan.dayKey = now => {
     const d = new Date(now), p = n => String(n).padStart(2, '0');

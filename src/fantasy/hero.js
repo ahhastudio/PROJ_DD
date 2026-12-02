@@ -25,6 +25,7 @@ G.Fan = G.Fan || {};
       team: [null, null, null, null, null],
       best: '0-0', stage: '1-1',
       supplyAt: 0, day: 0, daily: {},
+      clockOff: 0,                                // 게임 시계: 배속만큼 실제보다 앞선 ms(앞으로만, clock.js)
       focus: {},                                  // 관심 명단: 진영별 영웅 5명
       auto: { ult: false, push: true, retryEvery: true },   // push: 이기면 다음으로 · retryEvery: 물러난 뒤 자동 재도전
       unlocked: {}, stats: {},

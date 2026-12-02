@@ -14,6 +14,9 @@ G.Clock = G.Clock || {};
   C.fanRunning = w => { const wins = w.wm && w.wm.wins; return !wins || !!(wins.fantasy && wins.fantasy.open); };
   // 판타지 mods: ModPal(world.mp2)이 돌려준다. ModPal이 없거나 꺼져 있으면 NO_MODS
   C.fanMods = (w, now) => (G.MP && w.mp2 ? G.MP.mods(w.mp2, now) : G.Fan.NO_MODS);
+  // 게임 시계: 판타지 함수에 넘길 시각(실제 + fan.clockOff) · 게임 배속(gameSpeed, 1 미만은 1)
+  C.fanNow = (w, realNow) => (w && w.fan ? G.Fan.gameNow(w.fan, realNow) : realNow);
+  C.gameMul = (w, now) => { const v = C.fanMods(w, now).mul('gameSpeed'); return v > 1 ? v : 1; };
   // 화면용: 승리 · 패배 창을 잠깐 보여 주는 동안 판타지 전투를 멈춘다(C.mono 기준) · 전투 사건 훅
   C.fanPauseUntil = 0;
   C.mono = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());   // 단조 시계(벽시계가 튀어도 안전)
@@ -37,8 +40,11 @@ G.Clock = G.Clock || {};
         const mods = C.fanMods(w, now);
         // 속도 ×1 · ×2(VIP면 ×3)는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
         const fanMul = w.fan.auto ? G.Fan.speedMul(w.fan, mods) : 1;
+        // 게임 배속: 도는 조각에서만 게임 시계가 (gm − 1) × ms 앞선다(멈춤 · 창 닫힘 · 오프라인이면 그대로 → ×1)
+        const gm = C.gameMul(w, now);
+        if (gm > 1) w.fan.clockOff = (w.fan.clockOff || 0) + (gm - 1) * ms;
         const b0 = G.Fan.battle(w.fan);
-        for (const e of G.Fan.tick(w.fan, sec * fanMul, mods, now)) events.push(e);
+        for (const e of G.Fan.tick(w.fan, sec * fanMul * gm, mods, C.fanNow(w, now))) events.push(e);
         const bt = b0 || G.Fan.battle(w.fan);
         if (bt && C.fanBattleHook && bt.ev.length) C.fanBattleHook(bt, bt.ev);
       }

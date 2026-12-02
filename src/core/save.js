@@ -231,9 +231,10 @@ G.Save = G.Save || {};
     if (!validKeepsake(f.keepsake)) return false;
     if (!validJournal(f.journal) || !validModeShop(f.modeShop)) return false;
     if (!fin(f.supplyAt) || !fin(f.rs) || !fin(f.seed)) return false;
+    // 게임 시계(옛 저장엔 없다 → 0): 유한수 ≥ 0
+    if (f.clockOff !== undefined && !(fin(f.clockOff) && f.clockOff >= 0)) return false;
     return true;
   };
-  S.validFan = validFan;
   const loadFan = (got, seed, now) => {
     let f = null;
     if (isObj(got)) {
@@ -249,6 +250,7 @@ G.Save = G.Save || {};
       if (!validJournal(f.journal)) f.journal = G.Fan.newJournal();   // 깨진 수첩 칸만 기본값
       if (!validModeShop(f.modeShop)) f.modeShop = G.Fan.newModeShop();   // 깨진 모드 상점 칸만 기본값
       if (!validKeepsake(f.keepsake)) f.keepsake = {};   // 깨진 애장 무기 칸만 기본값
+      if (!(fin(f.clockOff) && f.clockOff >= 0)) f.clockOff = 0;   // 깨진 게임 시계만 0
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
@@ -268,6 +270,8 @@ G.Save = G.Save || {};
     if (!(f.supplyAt > 0)) f.supplyAt = now;   // 처음부터 쌓이게
     return f;
   };
+  S.validFan = validFan;
+  S.loadFan = loadFan;
 
   const clone = x => JSON.parse(JSON.stringify(x));
   // ModPal 칸(world.mp2) 검증 — 출처 칸(src.<id>)은 여기서 보지 않는다(loadMP가 그 칸만 따로 고친다)
