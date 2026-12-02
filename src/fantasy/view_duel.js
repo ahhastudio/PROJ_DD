@@ -25,8 +25,8 @@ G.FanDuelView = G.FanDuelView || {};
   let boardC = { key: null, v: null };
   DU.board = (fan, now = Date.now()) => {
     Fan.duelRoll(fan, now);
-    const k = JSON.stringify([G.lang, Fan.dayKey(now), fan.duel && fan.duel.rating]);
-    if (boardC.key !== k) boardC = { key: k, v: Fan.duelBoard(fan, now) };
+    const w = G.FanView.world, md = w ? G.Clock.fanMods(w, now) : undefined, k = JSON.stringify([G.lang, Fan.dayKey(now), fan.duel && fan.duel.rating, !!(md && md.flag('duelTop'))]);
+    if (boardC.key !== k) boardC = { key: k, v: Fan.duelBoard(fan, now, md) };
     return boardC.v;
   };
 

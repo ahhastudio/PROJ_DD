@@ -236,3 +236,21 @@ test('duel_win_flag', () => {
   const c = mkLoss();
   assert.equal(Fan.duelFinish(c.f, c.bt, MON).win, false);
 });
+
+test('duel_top_cosmetic', () => {
+  const T = { flag: k => k === 'duelTop', mul: () => 1 };
+  const f = mk(); Fan.duelRoll(f, MON); f.duel.rating = 1000;
+  const real = Fan.duelBoard(f, MON), top = Fan.duelBoard(f, MON, T), none = Fan.duelBoard(f, MON, Fan.NO_MODS);
+  assert.deepEqual(P(none), P(real));
+  assert.ok(real.rank > 1 && !real.fake);
+  assert.equal(top.rank, 1); assert.equal(top.fake, true);
+  assert.ok(top.top[0].me);
+  assert.equal(top.top[0].rating, top.top[1].rating + 17);
+  assert.equal(f.duel.rating, 1000);
+  // 주간 정산은 진짜 순위
+  const g = mk(); Fan.duelRoll(g, MON); g.duel.rating = 1000;
+  Fan.duelBoard(g, MON, T);
+  Fan.duelRoll(g, at(2026, 12, 14));
+  const m = g.mail.list.filter(x => x.key === 'duelWeek')[0];
+  assert.ok(m.vars.rank > 1);
+});
