@@ -1,6 +1,6 @@
 'use strict';
 // ModPal 기능표 — 위험은 초당 게이지 %. 글 키 mp.f.<id> · mp.f.<id>.d
-// 단축키 Alt+Shift+글자: 크롬이 쓰는 Alt+Shift+I(의견 보내기) · T(도구 모음)는 피한다
+// 단축키 Alt+Shift+글자: 크롬이 쓰는 Alt+Shift+I(의견 보내기) · T(도구 모음) · B(북마크 바)는 피한다
 G.MP = G.MP || {};
 G.MP.CFG = { decay: 2, haltMs: 60000, warn: 70 };
 G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
@@ -13,7 +13,7 @@ G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
     V('xp', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+X'),
     V('idle', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+L'),
     T('idleUncap', 'res', 2, .02, 'Alt+Shift+N'),
-    V('battleSpeed', 'res', 1, [2, 4, 8], [0, .02, .08], 'Alt+Shift+B'),
+    V('battleSpeed', 'res', 1, [2, 4, 8], [0, .02, .08], 'Alt+Shift+P'),
     { id: 'questRush', kind: 'action', key: null, cat: 'res', tier: 1, lump: 10 },
     V('enemyHp', 'fight', 2, [.75, .5, .25, .1], [.01, .03, .08, .15], 'Alt+Shift+E'),
     T('godMode', 'fight', 4, .3, 'Alt+Shift+G', { pro: true }),

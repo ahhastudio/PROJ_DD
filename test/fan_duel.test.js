@@ -255,7 +255,7 @@ test('duel_top_cosmetic', () => {
   assert.ok(m.vars.rank > 1);
 });
 
-test('duel_top_cosmetic', () => {
+test('duel_top_cosmetic_rank_61', () => {
   const T = { flag: k => k === 'duelTop', mul: () => 1 };
   const f = mk(); Fan.duelRoll(f, MON); f.duel.rating = 0;
   const real = Fan.duelBoard(f, MON);
