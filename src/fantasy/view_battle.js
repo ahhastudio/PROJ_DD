@@ -188,18 +188,22 @@ G.FanBattleView = G.FanBattleView || {};
   };
 
   const text = (g, s, x, y, px, color, alpha) => {
-    g.save(); g.globalAlpha = Math.max(0, alpha); g.font = '900 ' + px + 'px NanumSquare, "Malgun Gothic", system-ui, sans-serif';
-    g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, px / 4.5); g.strokeStyle = '#2a1630';
+    g.save(); g.globalAlpha = Math.max(0, alpha); g.font = px + 'px Jua, NanumSquare, "Malgun Gothic", system-ui, sans-serif';   // 둥근 제목 글꼴(css --fd)
+    g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, px / 4); g.strokeStyle = '#1c2b5e';
     g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y); g.restore();
   };
 
   const bars = (g, u, x, y, size, dpr) => {
-    const w = size * 0.62, hh = 6 * dpr, x0 = x - w / 2;
-    g.fillStyle = 'rgba(30,16,40,.75)'; g.fillRect(x0 - dpr, y - dpr, w + 2 * dpr, hh + 2 * dpr + (u.side === 'a' ? 4 * dpr : 0));
+    const w = size * 0.62, hh = 6 * dpr, x0 = x - w / 2, ally = u.side === 'a', th = hh + (ally ? 4 * dpr : 0);
+    const rr = (x1, y1, ww, hh2, r) => { g.beginPath(); g.roundRect ? g.roundRect(x1, y1, ww, hh2, r) : g.rect(x1, y1, ww, hh2); };
+    g.fillStyle = '#1c2b5e'; rr(x0 - 1.5 * dpr, y - 1.5 * dpr, w + 3 * dpr, th + 3 * dpr, 3.5 * dpr); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.18)'; rr(x0, y, w, hh, 2 * dpr); g.fill();
     const r = Math.max(0, u.hp / u.maxHp);
-    g.fillStyle = u.side === 'a' ? (r > 0.3 ? '#5be36b' : '#ffb03a') : '#ff4d5e';
-    g.fillRect(x0, y, w * r, hh);
-    if (u.side === 'a') { g.fillStyle = u.energy >= 1000 ? '#ffe14a' : '#46b8ff'; g.fillRect(x0, y + hh + dpr, w * Math.min(1, u.energy / 1000), 3 * dpr); }
+    if (r > 0) {
+      g.fillStyle = ally ? (r > 0.3 ? '#4fd864' : '#ffb03a') : '#ff4d63'; rr(x0, y, w * r, hh, 2 * dpr); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x0 + dpr, y + dpr, Math.max(0, w * r - 2 * dpr), 1.5 * dpr);
+    }
+    if (ally) { g.fillStyle = u.energy >= 1000 ? '#ffe14a' : '#46b8ff'; rr(x0, y + hh + dpr, w * Math.min(1, u.energy / 1000), 3 * dpr, 1.5 * dpr); g.fill(); }
     // 상태 점: 이로운 파랑 · 해로운 빨강(최대 4)
     const sts = u.st.slice(0, 4);
     sts.forEach((s, i) => { g.fillStyle = G.FB.DEBUFF.has(s.fx) ? '#ff5a7a' : '#5ac8ff'; g.beginPath(); g.arc(x0 + 4 * dpr + i * 8 * dpr, y - 5 * dpr, 3 * dpr, 0, 7); g.fill(); });
@@ -301,7 +305,7 @@ G.FanBattleView = G.FanBattleView || {};
   const buildPortraits = (V, el, bt, liveOf) => {
     if (!bt) { el.replaceChildren(); return; }
     el.replaceChildren(...bt.allies.map((u, i) => h('button.fan-pt', {
-      style: { '--fc': FD.FACTION_META[u.faction].color }, title: V.heroName(u.ref),
+      style: { '--fc': FD.FACTION_META[u.faction].color, '--rc': V.RAR_COLOR[(FD.HERO[u.ref] || {}).rarity] || null }, title: V.heroName(u.ref),
       onpointerdown: e => {
         e.preventDefault();
         const live = liveOf();

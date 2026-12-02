@@ -45,7 +45,7 @@ G.FanHeroView = G.FanHeroView || {};
     const up = G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id);
     const slot = fan.team.indexOf(id);
     const bd = G.Fan.isBonded(fan, id);   // 유대 칸: 공유 레벨을 보여 주고 표시
-    return h('button.fan-hcard' + (opts.on ? '.on' : '') + (opts.dim ? '.dim' : ''), { style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[d.rarity] }, onclick: opts.onclick },
+    return h('button.fan-hcard.r-' + d.rarity + (opts.on ? '.on' : '') + (opts.dim ? '.dim' : ''), { style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[d.rarity] }, onclick: opts.onclick },
       V.portrait(id, 62),
       h('span.rar', null, G.t('fan.rar.' + d.rarity)),
       h('span.lv' + (bd ? '.bd' : ''), bd ? { title: G.t('fan.ui.bonded') } : null, (bd ? '∞ ' : '') + 'Lv' + G.Fan.levelOf(fan, id)),
