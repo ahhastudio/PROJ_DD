@@ -10,6 +10,7 @@ G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
   const T = (id, cat, tier, risk, hotkey, extra) => Object.assign({ id, kind: 'toggle', key: id, cat, tier, risk, hotkey }, extra);
   G.MP.FEATURES = [
     { id: 'master', kind: 'master', key: null, cat: null, tier: 0, risk: 0, hotkey: 'Alt+Shift+M' },
+    V('gameSpeed', 'res', 0, [1.25, 1.5, 2, 3, 4, 6, 8], [0, 0, .003, .006, .01, .02, .03], 'Alt+Shift+Z'),
     V('gold', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+O'),
     V('xp', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+X'),
     V('idle', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+L'),

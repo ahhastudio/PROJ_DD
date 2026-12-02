@@ -1672,6 +1672,8 @@
     "mp.f.gold.d": "Earn more gold",
     "mp.f.xp": "XP multiplier",
     "mp.f.xp.d": "Earn more XP",
+    "mp.f.gameSpeed": "Game speed",
+    "mp.f.gameSpeed.d": "Run the game clock faster (fantasy time runs ahead)",
     "mp.f.idle": "Idle reward multiplier",
     "mp.f.idle.d": "Supply chest fills with more",
     "mp.f.idleUncap": "Remove idle cap",

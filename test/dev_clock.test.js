@@ -1,22 +1,27 @@
 'use strict';
 // 판타지 게임 시계(fan.clockOff): 배속(gameSpeed)만큼 게임 시각이 실제보다 앞선다. 앞으로만.
 const test = require('node:test'), assert = require('node:assert');
-const { loadAll, mk } = require('./helpers');
+const { loadAll } = require('./helpers');
 const G = loadAll();
-const { MUL } = mk(G);
 const NOW = new Date(2026, 11, 2, 12).getTime();
 const SL = 250;
 const clone = x => JSON.parse(JSON.stringify(x));
 const steps = (w, n, t0) => { for (let i = 0; i < n; i++) G.Clock.step(w, SL, t0 + i * SL); };
 const noOff = f => { const o = clone(f); delete o.clockOff; return JSON.stringify(o); };
-// 판타지 mods를 잠깐 바꿔 끼운다(gameSpeed 기능은 아직 기능표에 없다)
-const withMods = (mods, fn) => { const orig = G.Clock.fanMods; G.Clock.fanMods = () => mods; try { return fn(); } finally { G.Clock.fanMods = orig; } };
+// 진짜 기능: 그 세계에서 gameSpeed를 풀고 v배로 맞춰 켠 채 fn을 돌린 뒤 끈다
+const withSpeed = (w, v, fn) => {
+  const mp = w.mp2, f = G.MP.feat('gameSpeed');
+  mp.owned.gameSpeed = 'test'; mp.caps.gameSpeed = f.steps.length - 1;
+  G.MP.setValue(mp, 'gameSpeed', v);
+  mp.on.master = true; mp.on.gameSpeed = true;
+  try { return fn(); } finally { mp.on.gameSpeed = false; }
+};
 
 test('fclock_speed1_identical', () => {
   const a = G.Save.newWorld(7, NOW), b = G.Save.newWorld(7, NOW), c = G.Save.newWorld(7, NOW);
   delete a.fan.clockOff;
   assert.strictEqual(b.fan.clockOff, 0, 'newState에 clockOff:0');
-  c.mp2.owned.gameSpeed = 'test'; c.mp2.on.gameSpeed = false;   // 소유 · 꺼짐
+  G.MP.unlock(c.mp2, 'gameSpeed', 'test'); c.mp2.on.gameSpeed = false;   // 소유 · 꺼짐
   steps(a, 600, NOW); steps(b, 600, NOW); steps(c, 600, NOW);
   assert.strictEqual(noOff(b.fan), noOff(a.fan));
   assert.strictEqual(noOff(c.fan), noOff(a.fan));
@@ -29,7 +34,7 @@ test('fclock_speed1_identical', () => {
 test('fclock_speed_advances_game_time', () => {
   const w = G.Save.newWorld(7, NOW);
   assert.strictEqual(w.fan.supplyAt, NOW);
-  withMods(MUL('gameSpeed', 4), () => {
+  withSpeed(w, 4, () => {
     assert.strictEqual(G.Clock.gameMul(w, NOW), 4);
     steps(w, 240, NOW);                                   // 실제 60초
   });
@@ -40,7 +45,7 @@ test('fclock_speed_advances_game_time', () => {
   assert.strictEqual(G.Fan.supplyPending(w.fan, G.Clock.fanNow(w, T)).sec, 240);
   // 튕김 멈춤은 실제 시각: 실제 5초 멈춤 = 배속이 켜져 있어도 실제 5초
   w.mp2.haltUntil = T + 5000;
-  withMods(MUL('gameSpeed', 4), () => steps(w, 40, T));    // 실제 10초, 앞 5초는 멈춤
+  withSpeed(w, 4, () => steps(w, 40, T));    // 실제 10초, 앞 5초는 멈춤
   assert.strictEqual(w.mp2.haltUntil, T + 5000, 'haltUntil은 늘지 않는다');
   assert.strictEqual(w.fan.clockOff, 180000 + 3 * 5000, '멈춘 5초 동안은 clockOff 그대로');
 });
@@ -50,7 +55,7 @@ test('fclock_forward_only', () => {
   const w = G.Save.newWorld(7, T0);
   w.fan.unlocked.quests = true;
   const day0 = G.Fan.dayKey(T0);
-  withMods(MUL('gameSpeed', 8), () => steps(w, 240, T0));   // 실제 60초 → 게임 480초 → 다음 날 00:06
+  withSpeed(w, 8, () => steps(w, 240, T0));   // 실제 60초 → 게임 480초 → 다음 날 00:06
   const T1 = T0 + 60000, off = w.fan.clockOff;
   assert.strictEqual(off, 7 * 60000);
   const day1 = G.Fan.dayKey(G.Clock.fanNow(w, T1));
@@ -80,20 +85,20 @@ test('fclock_forward_only', () => {
 
 test('fclock_not_running_no_gain', () => {
   const C = G.Clock;
-  withMods(MUL('gameSpeed', 4), () => {
+  {
     const w1 = G.Save.newWorld(7, NOW);
     w1.wm = { wins: { xiuxian: { open: true }, fantasy: { open: false } } };
-    steps(w1, 40, NOW);
+    withSpeed(w1, 4, () => steps(w1, 40, NOW));
     assert.strictEqual(w1.fan.clockOff, 0, '창 닫힘');
     const w2 = G.Save.newWorld(7, NOW), pu = C.fanPauseUntil;
     C.fanPauseUntil = C.mono() + 1e9;
-    try { steps(w2, 40, NOW); } finally { C.fanPauseUntil = pu; }
+    try { withSpeed(w2, 4, () => steps(w2, 40, NOW)); } finally { C.fanPauseUntil = pu; }
     assert.strictEqual(w2.fan.clockOff, 0, '화면 멈춤');
     const w3 = G.Save.newWorld(7, NOW);
     w3.mp2.haltUntil = NOW + 60000;
-    steps(w3, 40, NOW);
+    withSpeed(w3, 4, () => steps(w3, 40, NOW));
     assert.strictEqual(w3.fan.clockOff, 0, '튕김');
-  });
+  }
 });
 
 test('fclock_catchup_respects_halt', () => {
@@ -102,7 +107,7 @@ test('fclock_catchup_respects_halt', () => {
   w.mp2.haltUntil = NOW + 60000;
   const f0 = JSON.stringify(w.fan);
   G.Clock.catchingUp = true;
-  try { withMods(MUL('gameSpeed', 4), () => G.Clock.step(w, 30000, NOW)); } finally { G.Clock.catchingUp = false; }
+  try { withSpeed(w, 4, () => G.Clock.step(w, 30000, NOW)); } finally { G.Clock.catchingUp = false; }
   assert.strictEqual(w.fan.clockOff, 0);
   assert.strictEqual(JSON.stringify(w.fan), f0);
 });

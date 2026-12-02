@@ -34,6 +34,10 @@ G.MP = G.MP || {};
     mp.caps[id] = c;
     mp.stepSrc = mp.stepSrc || {};
     mp.stepSrc[id + ':' + c] = srcName(source);
+    // 켜진 채 단계를 올리면 새 단계 위험 × lumpSec를 한 번 얹는다(켰다 끄기 꼼수 방지와 같은 규칙)
+    if (mp.on && mp.on.master && mp.on[id] && f.riskAt[c] > 0 && G.Overload.bump(mp, f.riskAt[c] * CFG().lumpSec, Date.now(), CFG()) === 'crash') {
+      for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
+    }
     return true;
   };
   MP.addSource = src => { MP.SOURCES[src.id] = src; };

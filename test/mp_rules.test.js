@@ -74,3 +74,31 @@ test('mp_hotkeys_unique', () => {
   assert.strictEqual(G.MP.matchHotkey({ code: 'KeyM', altKey: true, shiftKey: false }), null);
   assert.strictEqual(G.MP.matchHotkey({ code: 'KeyM', altKey: true, shiftKey: true }), 'master');
 });
+
+test('mp_game_speed_mods', () => {
+  const f = G.MP.feat('gameSpeed');
+  assert.strictEqual(G.MP.FEATURES[1].id, 'gameSpeed', '기능표 master 다음');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(f.steps)), [1.25, 1.5, 2, 3, 4, 6, 8]);
+  assert.strictEqual(f.hotkey, 'Alt+Shift+Z');
+  const mp = G.MP.newState();
+  assert.ok(G.MP.unlock(mp, 'gameSpeed', 't'));
+  on(mp, 'master'); on(mp, 'gameSpeed');
+  assert.strictEqual(G.MP.mods(mp, 0).mul('gameSpeed'), 1.25);
+  mp.caps.gameSpeed = 3; assert.strictEqual(G.MP.setValue(mp, 'gameSpeed', 3), 3);
+  assert.strictEqual(G.MP.mods(mp, 0).mul('gameSpeed'), 3);
+  assert.strictEqual(G.Clock.gameMul({ mp2: mp, fan: {} }, 0), 3);
+  on(mp, 'gameSpeed');
+  assert.strictEqual(G.MP.mods(mp, 0).mul('gameSpeed'), 1);
+  assert.ok(G.t('mp.f.gameSpeed') !== 'mp.f.gameSpeed' && G.t('mp.f.gameSpeed.d') !== 'mp.f.gameSpeed.d');
+});
+test('mp_raise_while_on_lumps', () => {
+  const mp = G.MP.newState();
+  G.MP.unlock(mp, 'gameSpeed', 't'); mp.caps.gameSpeed = 4; G.MP.setValue(mp, 'gameSpeed', 4);   // 단계 ×4
+  on(mp, 'master'); on(mp, 'gameSpeed');
+  mp.gauge = 0;
+  assert.ok(G.MP.raise(mp, 'gameSpeed', 't'));            // ×6 단계 열림: 새 단계 위험 .02 × 30
+  assert.ok(Math.abs(mp.gauge - 0.02 * 30) < 1e-9, 'gauge ' + mp.gauge);
+  // 꺼져 있으면 덩어리 없음
+  const m2 = G.MP.newState(); G.MP.unlock(m2, 'gameSpeed', 't'); on(m2, 'master');
+  assert.ok(G.MP.raise(m2, 'gameSpeed', 't')); assert.strictEqual(m2.gauge, 0);
+});
