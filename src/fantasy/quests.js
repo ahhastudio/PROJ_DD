@@ -129,6 +129,16 @@ G.Fan = G.Fan || {};
 
   Fan.questDone = (q, now) => q.startedAt != null && now >= q.startedAt + q.hours * 3600000;
 
+  // 시작했고 아직 안 끝난 의뢰를 모두 끝난 것으로 당긴다(받기는 평소대로). 당긴 개수
+  Fan.questRush = (fan, now) => {
+    let n = 0;
+    for (const q of (fan.quests && fan.quests.list) || []) {
+      if (q.startedAt == null || Fan.questDone(q, now)) continue;
+      q.startedAt = now - q.hours * 3600000; n++;
+    }
+    return n;
+  };
+
   Fan.questClaim = (fan, qid, now) => {
     const qs = ensure(fan), q = find(fan, qid);
     if (!q || !Fan.questDone(q, now)) return null;

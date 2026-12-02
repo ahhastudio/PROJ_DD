@@ -44,6 +44,8 @@ G.Fan = G.Fan || {};
 
   Fan.battle = fan => LIVE.get(fan) || null;
   // UI: 멈춘 진행을 다시 시작하거나 진형을 바꾼 뒤 전투를 새로 건다
+  // 진행 중인 캠페인 전투를 버린다(다음 틱에 새로 연다) — 멈춤 상태는 건드리지 않는다
+  Fan.dropBattle = fan => { LIVE.delete(fan); };
   Fan.restart = fan => { fan.stats.stopped = false; LIVE.delete(fan); };
 
   // 앞(아직 안 깬 첫 스테이지). 다 깼으면 null

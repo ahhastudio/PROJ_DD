@@ -132,6 +132,35 @@ G.MP = G.MP || {};
     if (src && src.tick) { const r = src.tick(w, srcState(mp, src), sec, now, !!running); if (r) events.push(...[].concat(r)); }
     return events;
   };
+  // 한 번 쓰는 기능. 효과는 G.Fan 공개 함수로만. 효과 뒤 덩어리만큼 게이지 — 튕겨도 효과는 이미 들어갔다
+  MP.act = (w, id, arg, now) => {
+    const mp = w && w.mp2, f = feat(id), no = key => ({ ok: false, why: { key } });
+    if (!mp || !f || f.kind !== 'action') return no('mp.why.unknown');
+    if (!owns(mp, id)) return no('mp.why.notOwned');
+    if (!mp.on.master) return no('mp.why.masterOff');
+    if (MP.halted(mp, now)) return no('mp.why.halted');
+    if (!w.fan || !G.Clock.fanRunning(w)) return no('mp.why.noGame');
+    const fan = w.fan;
+    let out = {};
+    if (id === 'shards') {
+      if (typeof arg !== 'string' || !fan.heroes[arg]) return no('mp.why.noHero');
+      G.Fan.addCopy(fan, arg, f.n);
+    } else if (id === 'stageSkip') {
+      const r = G.Fan.skipStage(fan, now);
+      if (!r) return no('mp.why.noSkip');
+      out = r;
+    } else if (id === 'questRush') {
+      const n = G.Fan.questRush(fan, now);
+      if (!n) return no('mp.why.noQuest');
+      out = { n };
+    } else return no('mp.why.unknown');
+    const events = [];
+    if (G.Overload.bump(mp, f.lump, now, CFG()) === 'crash') {
+      for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
+      events.push({ type: 'mpCrash' });
+    }
+    return { ok: true, out, events };
+  };
   MP.matchHotkey = e => {
     if (!e || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return null;
     for (const f of MP.FEATURES) if (f.hotkey && e.code === 'Key' + f.hotkey.slice(-1)) return f.id;

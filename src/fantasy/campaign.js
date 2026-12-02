@@ -67,6 +67,16 @@ G.Fan = G.Fan || {};
     return { rewards, unlocks };
   };
 
+  // 앞(아직 안 깬 첫 스테이지)에 서 있을 때만: 평소 첫 클리어 그대로 처리하고 다음으로 넘어간다. 아니면 null
+  Fan.skipStage = (fan, now) => {
+    const i = FD.stageIndex(fan.stage);
+    if (i < 0 || i !== FD.stageIndex(fan.best) + 1) return null;
+    const r = Fan.clearStage(fan, fan.stage, now);
+    fan.stage = Fan.nextStage(fan.stage) || fan.stage;
+    if (Fan.dropBattle) Fan.dropBattle(fan);
+    return { stage: fan.best, rewards: r.rewards, unlocks: r.unlocks };
+  };
+
   // 깬 곳까지의 해금을 모두 연다(사건 없음) — 해금이 새로 생기기 전의 저장을 불러올 때
   Fan.syncUnlocks = fan => {
     const i = FD.stageIndex(fan.best);
