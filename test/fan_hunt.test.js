@@ -233,3 +233,34 @@ test('save_compat_hunt', () => {
   g.hunt = { week: '2026-12-07', boss: 'dusk_moth', lv: 90, day: '2026-12-08', used: 1, best: { dmg: 500, tier: 2 }, pending: { seed: 123, week: '2026-12-07', day: '2026-12-08' } };
   assert.deepEqual(P(G.Save.deserialize(ser(g), MON).fan.hunt), g.hunt);
 });
+
+test('hunt_resume_uses_start_team', () => {
+  const f = fresh();
+  const team0 = f.team.slice();
+  const bt = Fan.huntBattle(f, 0, MON);
+  assert.deepEqual(P(f.hunt.pending.team), team0);
+  const xs = G.Xiu.newState(1);
+  const g = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: f }), MON).fan;
+  assert.deepEqual(P(g.hunt.pending.team), team0);
+  g.team = [team0[0], null, null, null, null];   // 팀을 바꿔도
+  const bt2 = Fan.huntResume(g, MON);
+  assert.ok(bt2);
+  assert.deepEqual(bt2.allies.map(a => a.ref).sort(), team0.slice().sort());
+  assert.equal(bt2.allies.length, bt.allies.length);
+});
+
+test('hunt_resume_old_pending_without_team_dropped', () => {
+  const f = fresh(); Fan.huntBattle(f, 0, MON);
+  delete f.hunt.pending.team;
+  const xs = G.Xiu.newState(1);
+  const g = G.Save.deserialize(G.Save.serialize({ xiu: xs, tr: G.TR.newState(), fan: f }), MON).fan;
+  assert.equal(Fan.huntResume(g, MON), null);
+  assert.equal(g.hunt.pending, null);
+});
+
+test('hunt_resume_refuses_other_day', () => {
+  const f0 = fresh(); Fan.huntBattle(f0, 0, MON);
+  const f = G.Save.deserialize(G.Save.serialize({ xiu: G.Xiu.newState(1), tr: G.TR.newState(), fan: f0 }), MON).fan;
+  assert.equal(Fan.huntResume(f, MON + 86400000), null);
+  assert.equal(f.hunt.pending, null);
+});

@@ -254,3 +254,12 @@ test('uniqueness: hero names do not reuse known hero names of that game', () => 
     'aurelia', 'nevanthi', 'eorin', 'hildwin', 'kregor', 'saurus', 'zohra', 'ainz', 'albedo'];
   for (const n of famous) assert.ok(!new RegExp('\\b' + n + '\\b').test(names), n);
 });
+
+test('uniqueness: no Trial / Raid words in fantasy text; boon and charm names differ', () => {
+  for (const l of ['ko', 'en', 'zh']) for (const [k, v] of Object.entries(G.LANG[l])) {
+    if (k.startsWith('fan.')) assert.ok(!/\b(trials?|raid\w*)\b/i.test(v), l + ':' + k + '=' + v);
+  }
+  for (const l of ['ko', 'en', 'zh']) for (const b of FD.BOONS) for (const c of FD.CHARMS) {
+    assert.notEqual(G.LANG[l]['fan.boon.' + b.id], G.LANG[l]['fan.cm.' + c.id], l + ':' + b.id + '/' + c.id);
+  }
+});

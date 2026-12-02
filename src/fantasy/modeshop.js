@@ -33,13 +33,15 @@ G.Fan = G.Fan || {};
   };
   const eggOk = fan => !!Fan.familiarGrant && FD.FAMILIARS.some(d => !(fan.familiar && fan.familiar.own[d.id]));
 
+  const charmOk = fan => !(fan.charms && fan.charms.inv.length >= Fan.CHARM.bag);
+
   Fan.modeShopList = (fan, mode, now = Date.now()) => {
     const S = Fan.MODE_SHOP[mode];
     if (!S) return [];
     const s = roll(fan, now);
     return S.items.map(it => {
       const n = s.bought[mode + '.' + it.id] || 0;
-      return { id: it.id, give: Object.assign({}, it.give), price: it.price, cur: S.cur, week: it.week, left: Math.max(0, it.week - n), avail: it.give.egg ? eggOk(fan) : true };
+      return { id: it.id, give: Object.assign({}, it.give), price: it.price, cur: S.cur, week: it.week, left: Math.max(0, it.week - n), avail: it.give.egg ? eggOk(fan) : it.give.charm ? charmOk(fan) : true };
     });
   };
 
@@ -49,6 +51,7 @@ G.Fan = G.Fan || {};
     const s = roll(fan, now), key = mode + '.' + id, n = s.bought[key] || 0;
     if (n >= it.week || !((fan.cur[S.cur] || 0) >= it.price)) return false;
     if (it.give.egg && !eggOk(fan)) return false;   // 다 가졌으면 코인을 받지 않는다
+    if (it.give.charm && !charmOk(fan)) return false;   // 가방이 꽉 차면 코인을 받지 않는다
     fan.cur[S.cur] -= it.price;
     s.bought[key] = n + 1;
     if (it.give.charm) Fan.charmGain(fan);

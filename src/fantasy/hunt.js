@@ -6,7 +6,7 @@
 //   시작하면 pending = {seed, week, day}을 적어 두어 새로 고침 뒤에도 같은 시드로 이어서(huntResume · 횟수 안 씀) 한다.
 //   하루 · 주 열쇠는 글자 비교(앞으로만) — 시계가 뒤로 가도 아무것도 비우지 않는다. 시드는 fan.seed + 주 · 날 · 사용 횟수(fan.rs 안 씀).
 //   주가 바뀌는 순간 싸우던 판: 보상 · 기록은 bt.hunt(시작한 마수 · 주) 기준. 새 주 기록은 건드리지 않는다.
-// 상태: fan.hunt = { week, boss, lv, day, used, best:{dmg, tier}, pending:null|{seed, week, day} }
+// 상태: fan.hunt = { week, boss, lv, day, used, best:{dmg, tier}, pending:null|{seed, week, day, team:[5]} }  (이어하기는 시작 때의 팀으로)
 G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
@@ -62,9 +62,9 @@ G.Fan = G.Fan || {};
   };
 
   // 마수 한 마리(pos 0) 대 진형. 체력만 hpMul배
-  const build = (fan, seed, mods) => {
+  const build = (fan, seed, mods, team) => {
     const h = hs(fan), foe = { mon: h.boss, lv: h.lv, tier: 'boss', pos: 0, faction: FD.BASE_FACTIONS[FD.HUNT_KEYS.indexOf(h.boss) % 4] };
-    const sp = G.FB.setupSpecs(fan, fan.team, [foe], { mods });
+    const sp = G.FB.setupSpecs(fan, team || fan.team, [foe], { mods });
     if (!sp.allies.length) return null;
     sp.foes[0].stats = Object.assign({}, sp.foes[0].stats, { hp: maxHpOf(h.boss, h.lv) });
     const bt = G.FB.create(sp.allies, sp.foes, seed, sp.opts);
@@ -79,10 +79,10 @@ G.Fan = G.Fan || {};
     const h = hs(fan);
     if (!h.boss || h.used >= Fan.HUNT.daily) return null;
     const sd = Number.isInteger(seed) ? seed >>> 0 : seedOf(fan, 'hunt', h.week, h.day, h.used);
-    const bt = build(fan, sd, mods);
+    const bt = build(fan, sd, mods, fan.team);
     if (!bt) return null;
     h.used++;
-    h.pending = { seed: sd, week: h.week, day: h.day };
+    h.pending = { seed: sd, week: h.week, day: h.day, team: fan.team.slice() };
     return bt;
   };
 
@@ -91,7 +91,9 @@ G.Fan = G.Fan || {};
     Fan.huntRoll(fan, now);
     const h = hs(fan);
     if (Fan.sideLive(fan) || !h.pending || h.pending.week !== h.week || !h.boss) return null;
-    return build(fan, h.pending.seed, mods);
+    // 다른 날의 pending, 또는 시작 팀이 없는 옛 pending은 버린다(그 시도는 이미 횟수를 썼다. 피해 0으로 끝난 셈)
+    if (h.pending.day !== h.day || !Array.isArray(h.pending.team)) { h.pending = null; return null; }
+    return build(fan, h.pending.seed, mods, h.pending.team);
   };
 
   // 끝난 전투 또는 그만하기(끝나지 않은 bt도 지금까지 피해로) → { dmg, tier, rewards }

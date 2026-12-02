@@ -253,3 +253,14 @@ test('save_compat_journal_shop', () => {
   const s3 = G.Save.deserialize(ser(g), MON);
   assert.deepEqual(P(s3.fan.journal), g.journal); assert.deepEqual(P(s3.fan.modeShop), g.modeShop);
 });
+
+test('modeshop_charm_full_bag_refused', () => {
+  const f = mk(); f.cur.coin = 5000;
+  for (let i = 0; i < Fan.CHARM.bag; i++) assert.ok(Fan.charmGain(f));
+  const before = JSON.stringify(f.cur), inv = f.charms.inv.length;
+  assert.equal(Fan.modeShopList(f, 'delve', MON).find(i => i.id === 'charm').avail, false);
+  assert.equal(Fan.modeShopBuy(f, 'delve', 'charm', MON), false);
+  assert.equal(JSON.stringify(f.cur), before);
+  assert.equal(f.charms.inv.length, inv);
+  assert.equal(f.modeShop.bought['delve.charm'] || 0, 0);
+});

@@ -49,7 +49,8 @@ G.Save = G.Save || {};
   // 거대 마수 사냥 칸(옛 저장엔 없다 → 기본값). 깨졌으면 loadFan이 이 칸만 기본값으로
   const validHunt = h => isObj(h) && typeof h.week === 'string' && (h.boss === '' || G.FD.HUNT_KEYS.includes(h.boss)) && Number.isInteger(h.lv) && h.lv >= 0 &&
     typeof h.day === 'string' && Number.isInteger(h.used) && h.used >= 0 && isObj(h.best) && fin(h.best.dmg) && h.best.dmg >= 0 && Number.isInteger(h.best.tier) && h.best.tier >= 0 && h.best.tier <= G.Fan.HUNT.tiers.length &&
-    (h.pending === null || (isObj(h.pending) && fin(h.pending.seed) && typeof h.pending.week === 'string' && typeof h.pending.day === 'string'));
+    (h.pending === null || (isObj(h.pending) && fin(h.pending.seed) && typeof h.pending.week === 'string' && typeof h.pending.day === 'string' &&
+      (h.pending.team === undefined || (Array.isArray(h.pending.team) && h.pending.team.length === 5 && h.pending.team.every(x => x === null || (typeof x === 'string' && G.FD.HERO[x]))))));
   // 결투장 칸(옛 저장엔 없다 → 기본값). 깨졌으면 loadFan이 이 칸만 기본값으로
   const validDuel = u => isObj(u) && typeof u.day === 'string' && typeof u.week === 'string' && Number.isInteger(u.used) && u.used >= 0 && Number.isInteger(u.refresh) && u.refresh >= 0 &&
     Number.isInteger(u.rating) && u.rating >= 0 && Number.isInteger(u.wins) && u.wins >= 0 &&
