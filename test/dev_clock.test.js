@@ -192,3 +192,37 @@ test('mp_act_uses_game_now', () => {
   assert.ok(G.Fan.questDone(q, g));
 });
 
+
+// I2: 잠자기 · 탭 멈춤에서 깨어나면(실제 간격 > 따라잡기 상한) 새로고침과 같게: 상한까지만 따라잡고(판타지 ×1) 나머지는 Dev.offline
+test('clock_resume_after_sleep_settles_dev_offline', () => {
+  const H = 3600000, GAP = 8 * H, CAP = G.Clock.MAX_CATCHUP_MS;
+  const mk = () => { const w = G.Save.newWorld(7, NOW); w.dev = G.Dev.newState(); w.dev.users = 1 / G.Dev.CFG.price0; return w; };
+  const a = mk(), b = mk(), c = mk();
+  const ev = G.Clock.advance(a, NOW, NOW + GAP);
+  // 기준: 상한만큼 따라잡기 + 나머지 시간 오프라인 정산(새로고침과 같은 규칙) — 두 번 세지 않는다
+  G.Clock.step(b, CAP, NOW);
+  const off = G.Dev.offline(b, GAP - CAP);
+  assert.ok(off && off.money > 0);
+  assert.ok(Math.abs(a.dev.money - b.dev.money) < 1e-6, a.dev.money + ' vs ' + b.dev.money);
+  // 예전 동작(상한만 따라잡고 나머지는 버림)보다 오프라인 수입만큼 많다
+  G.Clock.step(c, CAP, NOW);
+  assert.ok(a.dev.money - c.dev.money > 0.99 * off.money);
+  const e = ev.find(x => x.type === 'resumeOffline');
+  assert.ok(e && e.dev && Math.abs(e.dev.money - off.money) < 1e-6, 'offline result reported for the window');
+  // 짧은 간격(상한 이하)은 예전처럼 따라잡기만 — 오프라인 정산 없음
+  const d = mk();
+  const ev2 = G.Clock.advance(d, NOW, NOW + 5 * 60000);
+  assert.ok(!ev2.some(x => x.type === 'resumeOffline'));
+});
+
+test('clock_resume_catchup_runs_fantasy_x1', () => {
+  const w = G.Save.newWorld(7, NOW);
+  withSpeed(w, 4, () => {
+    assert.strictEqual(G.Clock.gameMul(w, NOW), 4);
+    G.Clock.advance(w, NOW, NOW + 3 * 3600000);
+  });
+  assert.strictEqual(w.fan.clockOff, 0, 'catch-up of an offline gap does not run game speed');
+  // 평소 틱(짧은 간격)은 여전히 배속
+  withSpeed(w, 4, () => G.Clock.advance(w, NOW, NOW + 1000));
+  assert.strictEqual(w.fan.clockOff, 3000);
+});

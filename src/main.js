@@ -54,6 +54,11 @@
       if (e.type === 'unlock') G.Desktop.toast(G.XiuPanel.logText(e), 'unlock');
       else if (e.type === 'detected') G.Desktop.toast(G.t('log.detected'), 'bad');
       else if (e.type === 'bottleneck') G.Desktop.toast(G.XiuPanel.logText(e));
+      else if (e.type === 'resumeOffline') {   // 잠자기 · 탭 멈춤에서 깸: 새로고침과 같은 오프라인 정산 창
+        const d = e.dev && G.DevView && (e.dev.money >= 0.01 || e.dev.pts >= 1) ? e.dev : null;
+        if (d) G.DevView.showOffline(d);
+        if (e.off || d) G.OfflineView.show(document.getElementById('desktop'), e.off, d);
+      }
     }
     G.XiuView.onEvents(events, world);
     G.FanView.onEvents(events, world);

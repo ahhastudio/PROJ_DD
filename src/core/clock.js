@@ -41,7 +41,7 @@ G.Clock = G.Clock || {};
         // 속도 ×1 · ×2(VIP면 ×3)는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
         const fanMul = w.fan.auto ? G.Fan.speedMul(w.fan, mods) : 1;
         // 게임 배속: 도는 조각에서만 게임 시계가 (gm − 1) × ms 앞선다(멈춤 · 창 닫힘 · 오프라인이면 그대로 → ×1)
-        const gm = C.gameMul(w, now);
+        const gm = C.offlineX1 ? 1 : C.gameMul(w, now);   // 깨어남 따라잡기(실은 오프라인 시간)는 ×1
         if (gm > 1) w.fan.clockOff = (w.fan.clockOff || 0) + (gm - 1) * ms;
         const b0 = G.Fan.battle(w.fan);
         for (const e of G.Fan.tick(w.fan, sec * fanMul * gm, mods, C.fanNow(w, now))) events.push(e);
@@ -55,15 +55,32 @@ G.Clock = G.Clock || {};
     return events;
   };
 
+  // 한 번의 시계 틱: last → now(실제 ms). 간격이 따라잡기 상한(10분)을 넘으면 잠자기 · 탭 멈춤에서 깬 것 →
+  //   새로고침과 같게: 상한만큼만 따라잡고(판타지는 배속 없이 ×1) 나머지 시간은 오프라인 정산(수선 G.Offline.apply ·
+  //   개발 도구 G.Dev.offline, 각자 상한). 따라잡은 몫은 정산에서 빼므로 두 번 세지 않는다. 결과는 resumeOffline 사건
+  C.advance = (w, last, now) => {
+    const gap = now - last;
+    C.catchingUp = gap > 1000;
+    let ev;
+    try {
+      if (!(gap > C.MAX_CATCHUP_MS)) return (ev = C.step(w, gap * C.TIME_MUL, last));
+      C.offlineX1 = true;
+      try { ev = C.step(w, C.MAX_CATCHUP_MS, last); } finally { C.offlineX1 = false; }
+    } finally { C.catchingUp = false; }
+    const rest = gap - C.MAX_CATCHUP_MS;
+    const off = G.Offline ? G.Offline.apply(w, rest) : null;
+    const dev = w.dev && G.Dev && G.Dev.offline ? G.Dev.offline(w, rest) : null;
+    if (off || dev) ev.push({ type: 'resumeOffline', off, dev });
+    return ev;
+  };
+
   // 브라우저: requestAnimationFrame이 아니라 setInterval + 시각 차이 → 창을 최소화해도 계속 돈다
   C.start = (w, onFrame) => {
     let last = Date.now();
     C.stop();
     C.timer = setInterval(() => {
       const now = Date.now();
-      C.catchingUp = now - last > 1000;
-      const ev = C.step(w, (now - last) * C.TIME_MUL, last);
-      C.catchingUp = false;
+      const ev = C.advance(w, last, now);
       last = now;
       if (onFrame) onFrame(ev, now);
     }, C.SLICE_MS);
