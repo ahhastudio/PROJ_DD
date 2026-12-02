@@ -1711,6 +1711,22 @@
     "mp.f.duelTop.d": "순위표에 내 이름을 맨 위로 (보이기만)",
     "mp.f.whale": "큰손 연출",
     "mp.f.whale.d": "서버 최고 후원자처럼 보입니다 (보이기만)",
+    "dev.gate.spdNode": "개발 도구에서 클럭 조작 Lv {lv}을 먼저 사세요",
+    "dev.gate.recruit": "게임에서 모집이 열려야 분석할 수 있어요",
+    "dev.gate.duel": "게임에서 결투장이 열려야 분석할 수 있어요",
+    "dev.gate.quests": "게임에서 의뢰가 열려야 분석할 수 있어요",
+    "dev.gate.hunt": "게임에서 사냥이 열려야 분석할 수 있어요",
+    "dev.gate.delve": "게임에서 탐사가 열려야 분석할 수 있어요",
+    "dev.gate.keepsake": "게임에서 애장품이 열려야 분석할 수 있어요",
+    "dev.gate.familiar": "게임에서 사역마가 열려야 분석할 수 있어요",
+    "dev.gate.journal": "게임에서 수첩이 열려야 분석할 수 있어요",
+    "dev.why.slot": "그런 개발 칸이 없어요",
+    "dev.why.unknown": "모르는 요청이에요",
+    "dev.why.done": "이미 끝 단계까지 배포했어요",
+    "dev.why.busy": "다른 칸이 이미 개발 중이에요",
+    "dev.why.noQueue": "아직 작업 대기열이 없어요",
+    "dev.why.queueFull": "작업 대기열이 가득 찼어요",
+    "dev.why.queued": "이미 대기열에 있어요",
   });
   G.LANG.ko = L;
 })();

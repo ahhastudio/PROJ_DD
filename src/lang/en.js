@@ -1712,6 +1712,22 @@
     "mp.f.duelTop.d": "Your name tops the board (display only)",
     "mp.f.whale": "Whale mode",
     "mp.f.whale.d": "Look like the server's top spender (display only)",
+    "dev.gate.spdNode": "Buy Overclock Lv {lv} in the dev tools first",
+    "dev.gate.recruit": "Unlock Recruit in the game first",
+    "dev.gate.duel": "Unlock the Arena in the game first",
+    "dev.gate.quests": "Unlock Quests in the game first",
+    "dev.gate.hunt": "Unlock the Hunt in the game first",
+    "dev.gate.delve": "Unlock the Delve in the game first",
+    "dev.gate.keepsake": "Unlock Keepsakes in the game first",
+    "dev.gate.familiar": "Unlock Familiars in the game first",
+    "dev.gate.journal": "Unlock the Journal in the game first",
+    "dev.why.slot": "No such dev slot",
+    "dev.why.unknown": "Unknown request",
+    "dev.why.done": "Already shipped at the top step",
+    "dev.why.busy": "Another slot is already on it",
+    "dev.why.noQueue": "No work queue yet",
+    "dev.why.queueFull": "The work queue is full",
+    "dev.why.queued": "Already in the queue",
   });
   G.LANG.en = L;
 })();
