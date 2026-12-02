@@ -8,10 +8,10 @@ G.GuideView = G.GuideView || {};
     V.el = h('div.guide', null, h('div.guide-tag', { text: '✦' }), h('p.guide-text'), h('button.guide-skip', { onclick: () => { G.Guide.skip(w); V.render(w); G.Desktop.save(); } }));
     root.append(V.el); V.render(w);
   };
-  // 작업 표시줄 가운데 빈 곳(작업 단추 오른쪽 ~ 알림 영역 왼쪽)에 붙인다 — 어느 창의 제목줄 · 단추도 가리지 않게
+  // 안내 띠 자리
   V.reflow = () => {
-    const D = G.Desktop, last = D && D.el && D.el.tasks.lastElementChild;
-    if (V.el) V.el.style.left = G.WM.isMobile() ? '' : Math.max(48, last ? Math.round(last.getBoundingClientRect().right) + 12 : 48) + 'px';
+    // 테마마다 CSS가 자리를 정한다(타일: 작업 표시줄 위 왼쪽 · 도크: 독 위 가운데)
+    if (V.el) V.el.style.left = '';
   };
   V.render = w => {
     if (!V.el) return;

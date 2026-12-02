@@ -23,6 +23,10 @@ G.Desktop = G.Desktop || {};
     for (const id in wins) if (DK.isHidden(id) && wins[id].open) G.WM.close(world.wm, id);
   };
 
+  // 테마: 타일(윈도우풍 · 아래 가운데 작업 표시줄) / 도크(맥풍 · 위 메뉴 막대 + 아래 독). 로고 · 이름 · 실제 그림은 쓰지 않는다.
+  DK.theme = () => (DK.world && DK.world.settings && DK.world.settings.theme) || 'tile';
+  const pinned = () => DK.visibleIcons().filter(ic => ic.ready && G.WM.apps[ic.id]);
+
   DK.mount = (root, world, save) => {
     DK.world = world; DK.save = save;
     root.replaceChildren();
@@ -31,21 +35,39 @@ G.Desktop = G.Desktop || {};
     const icons = h('div.desk-icons');
     const wins = h('div.desk-wins');
     const toasts = h('div.toasts');
-    const bar = h('footer.taskbar',
-      null,
-      h('button.start', { title: 'Start' }, G.Assets.iconEl('desk_start', '☯')),
-      h('div.tasks'),
-      h('div.tray', null,
-        h('span.mp', { title: '' }),
-        h('select.lang', { 'aria-label': 'language', onchange: e => DK.setLang(e.target.value) },
-          h('option', { value: 'ko', text: '한국어' }), h('option', { value: 'en', text: 'EN' }), h('option', { value: 'zh', text: '中文' })),
-        h('span.clock')));
-    root.append(wall, icons, wins, toasts, bar);
-    DK.el = { root, icons, wins, toasts, bar, tasks: bar.querySelector('.tasks'), mp: bar.querySelector('.mp'), clock: bar.querySelector('.clock'), lang: bar.querySelector('.lang') };
+    const tray = h('div.tray', null,
+      h('span.mp', { title: '' }),
+      h('select.lang', { 'aria-label': 'language', onchange: e => DK.setLang(e.target.value) },
+        h('option', { value: 'ko', text: '한국어' }), h('option', { value: 'en', text: 'EN' }), h('option', { value: 'zh', text: '中文' })),
+      h('span.clock'));
+    const bar = h('footer.taskbar', null,
+      h('button.start', { title: G.t('desk.menu'), onclick: e => { e.stopPropagation(); DK.toggleStart(); } }, G.Assets.iconEl('desk_start', '☯')),
+      h('div.tasks'), tray);
+    const menubar = h('header.menubar', null,
+      h('button.mb-logo', { title: G.t('desk.menu'), onclick: e => { e.stopPropagation(); DK.toggleStart(); } }, '◆'),
+      h('b.mb-app'), h('span.mb-menus'), h('span.mb-right'));
+    const start = h('div.startmenu', { hidden: true, onclick: e => e.stopPropagation() });
+    document.addEventListener('click', () => { if (!start.hidden) DK.toggleStart(false); });
+    root.append(wall, icons, wins, toasts, menubar, bar, start);
+    DK.el = { root, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
+      mbApp: menubar.querySelector('.mb-app'), mbMenus: menubar.querySelector('.mb-menus'), mbRight: menubar.querySelector('.mb-right') };
     DK.el.lang.value = G.lang;
     G.WM.mountDOM(wins, world, () => { DK.renderTasks(); save(); });
+    if (typeof matchMedia !== 'undefined') matchMedia('(max-width: 760px)').addEventListener('change', () => DK.applyTheme());
+    DK.applyTheme();
+  };
+
+  // 테마 적용: 바탕 class · 트레이 자리(도크 + 넓은 화면이면 메뉴 막대 오른쪽) · 단추 다시 그림
+  DK.applyTheme = () => {
+    const t = DK.theme(), root = DK.el.root;
+    for (const x of G.Save.THEMES) root.classList.toggle('theme-' + x, x === t);
+    const inBar = t === 'dock' && !G.WM.isMobile();
+    (inBar ? DK.el.mbRight : DK.el.bar).append(DK.el.tray);
+    DK.el.mbMenus.replaceChildren(...['file', 'edit', 'view', 'window', 'help'].map(k => h('span', { text: G.t('desk.m.' + k) })));
+    DK.toggleStart(false);
     DK.renderIcons(); DK.renderTasks(); DK.render();
   };
+  DK.setTheme = t => { DK.world.settings.theme = G.Save.THEMES.includes(t) ? t : 'tile'; DK.applyTheme(); DK.save(); };
 
   DK.renderIcons = () => {
     DK.el.icons.replaceChildren(...DK.visibleIcons().map(ic => h('button.desk-icon.di-' + ic.id + (ic.ready ? '' : '.soon'), {
@@ -54,37 +76,67 @@ G.Desktop = G.Desktop || {};
   };
   DK.launch = ic => { if (ic.ready) G.WM.openApp(ic.id); else DK.toast(G.t('app.soonMsg')); };
 
+  // 시작 메뉴(타일) · 로고 메뉴(도크): 고정 앱 · 설정 · 사용자 줄
+  DK.toggleStart = force => {
+    const el = DK.el.start, open = force != null ? force : el.hidden;
+    el.hidden = !open;
+    if (!open) return;
+    const go = id => { DK.toggleStart(false); G.WM.openApp(id); };
+    const appBtn = (id, icon, glyph, label) => h('button.sm-app.tk-' + id, { onclick: () => go(id) }, G.Assets.iconEl(icon, glyph), h('span', { text: label }));
+    el.replaceChildren(
+      h('div.sm-h', { text: G.t('desk.pinned') }),
+      h('div.sm-grid', null, ...pinned().map(ic => appBtn(ic.id, ic.img, ic.glyph, G.t(ic.labelKey))),
+        appBtn('settings', null, '⚙', G.t('set.title'))),
+      h('div.sm-foot', null, h('span.sm-user', null, h('i', { text: '◆' }), G.t('desk.user')),
+        h('button.sm-power', { title: G.t('desk.power'), onclick: () => { DK.toggleStart(false); DK.toast(G.t('desk.powerMsg')); } }, h('i'))));
+  };
+
+  const appTitle = id => G.WM.apps[id].title ? G.WM.apps[id].title(DK.world) : G.t(G.WM.apps[id].titleKey);
   DK.renderTasks = () => {
     const st = DK.world.wm, top = G.WM.top(st);
     const open = Object.keys(st.wins).filter(id => st.wins[id].open && G.WM.apps[id]);
     const solo = open.filter(id => !G.WM.apps[id].group), groups = {};
     for (const id of open) { const g = G.WM.apps[id].group; if (g) (groups[g] = groups[g] || []).push(id); }
+    const press = id => { const w = st.wins[id]; if (!w || !w.open) G.WM.openApp(id); else if (id === top && !w.min) G.WM.minimize(st, id); else G.WM.focus(st, id); G.WM.sync(); DK.renderTasks(); };
     // 묶음 창(다중 실행기 작은 창들)은 단추 하나: 누르면 모두 내리기 / 모두 올리기
     const groupBtn = (g, ids) => {
       const shown = ids.filter(id => !st.wins[id].min);
-      return h('button.task.grp' + (shown.length ? '.on' : '.min'), {
+      return h('button.task.grp.open' + (shown.length ? '.on' : '.min'), { title: G.t('dev.inst.group', { n: ids.length }),
         onclick: () => { for (const id of ids) { if (shown.length) G.WM.minimize(st, id); else G.WM.focus(st, id); } G.WM.sync(); DK.renderTasks(); },
       }, G.Assets.iconEl(G.WM.apps[ids[0]].icon, G.WM.apps[ids[0]].glyph), h('span', { text: G.t('dev.inst.group', { n: ids.length }) }));
     };
-    DK.el.tasks.replaceChildren(...solo.map(id =>
-      h('button.task' + (id === top ? '.on' : '') + (st.wins[id].min ? '.min' : ''), {
-        onclick: () => { if (id === top) G.WM.minimize(st, id); else G.WM.focus(st, id); G.WM.sync(); DK.renderTasks(); },
-      }, G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: G.WM.apps[id].title ? G.WM.apps[id].title(DK.world) : G.t(G.WM.apps[id].titleKey) }))),
-    ...Object.keys(groups).map(g => groupBtn(g, groups[g])));
-    if (G.GuideView && G.GuideView.reflow) G.GuideView.reflow();   // 안내 띠는 작업 단추 오른쪽부터
+    const btn = id => {
+      const w = st.wins[id], isOpen = !!(w && w.open);
+      return h('button.task.tk-' + id + (isOpen ? '.open' : '') + (isOpen && id === top && !w.min ? '.on' : '') + (isOpen && w.min ? '.min' : ''), { title: appTitle(id), onclick: () => press(id) },
+        G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: appTitle(id) }));
+    };
+    // 넓은 화면: 고정 앱(늘 보임) + 고정 밖 실행 중 앱. 휴대폰: 지금처럼 열린 창만(글자 단추)
+    const ids = G.WM.isMobile() ? solo : [...pinned().map(ic => ic.id), ...solo.filter(id => !pinned().some(ic => ic.id === id))];
+    DK.el.tasks.replaceChildren(...ids.map(btn), ...Object.keys(groups).map(g => groupBtn(g, groups[g])));
+    DK.el.mbApp.textContent = top && st.wins[top] && st.wins[top].open && !st.wins[top].min && G.WM.apps[top] ? appTitle(top) : G.t('desk.finder');
+    if (G.GuideView && G.GuideView.reflow) G.GuideView.reflow();
   };
 
   DK.render = () => {
     DK.el.mp.textContent = G.fmt(Math.floor(DK.world.tr.mp)) + ' MP';
     DK.el.mp.title = G.t('tr.mp');
-    const d = new Date(); DK.el.clock.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const d = new Date(), loc = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN' }[G.lang] || 'ko-KR';
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    let txt;
+    if (DK.theme() === 'dock') {
+      try { txt = d.toLocaleString(loc, { month: 'short', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { txt = hm; }
+      if (DK.el.clock.textContent !== txt) DK.el.clock.textContent = txt;
+    } else {
+      const ymd = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      if (DK.el.clock.dataset.k !== hm + ymd) { DK.el.clock.dataset.k = hm + ymd; DK.el.clock.replaceChildren(h('b', { text: hm }), h('small', { text: ymd })); }
+    }
   };
 
   DK.setLang = l => {
     G.setLang(l); DK.world.lang = l; DK.el.lang.value = l;
     document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[l] || l;
     document.title = G.t('dev.title');
-    DK.renderIcons(); DK.renderTasks(); G.WM.sync();
+    DK.applyTheme(); G.WM.sync();
     // 떠 있는 알림 중 글 키가 있는 것(첫 실행 안내 등)도 새 언어로
     for (const t of DK.el.toasts.children) if (t.dataset && t.dataset.key) t.textContent = G.t(t.dataset.key);
     for (const id in G.WM.els) { const app = G.WM.apps[id]; if (app.relabel) app.relabel(DK.world); }

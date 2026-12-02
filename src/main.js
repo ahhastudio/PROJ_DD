@@ -46,7 +46,6 @@
   const devShown = devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1);
   if (devShown) G.DevView.showOffline(devOff);
   if (off || devShown) G.OfflineView.show(document.getElementById('desktop'), off, devShown ? devOff : null);
-  document.querySelector('.start').addEventListener('click', () => G.WM.openApp('settings'));
   // 첫 실행 안내: 띄우는 순간의 언어로 쓰고(G.t를 그때 부른다), 떠 있는 동안 언어를 바꾸면 따라 바뀐다
   if (first) setTimeout(() => { const k = G.WM.isMobile() ? 'app.hintTap' : 'app.hint'; G.Desktop.toast(G.t(k), null, k); }, 600);
 

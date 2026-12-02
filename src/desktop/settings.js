@@ -14,6 +14,8 @@ G.SettingsView = G.SettingsView || {};
       row(G.t('set.sfx'), chk('sound')), row(G.t('set.bgm'), chk('bgm')),
       row(G.t('set.volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: st.volume, oninput: e => { st.volume = +e.target.value; G.Sfx.apply(); }, onchange: () => save() })),
       row(G.t('set.particles'), chk('particles')),
+      h('h4', { text: G.t('set.theme') }),
+      h('div.set-langs', null, ...G.Save.THEMES.map(t => h('button' + (G.Desktop.theme() === t ? '.on' : ''), { onclick: () => { G.Desktop.setTheme(t); V.build(w); } }, G.t('set.theme.' + t)))),
       h('h4', { text: G.t('set.lang') }),
       h('div.set-langs', null, ...[['ko', '한국어'], ['en', 'English'], ['zh', '中文']].map(([l, n]) => h('button' + (G.lang === l ? '.on' : ''), { onclick: () => { G.Desktop.setLang(l); V.build(w); } }, n))),
       h('h4', { text: G.t('set.save') }),

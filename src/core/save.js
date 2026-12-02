@@ -12,7 +12,8 @@ G.Save = G.Save || {};
     return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings(), mp2: G.MP ? G.MP.newState() : undefined, dev: G.Dev ? G.Dev.newState() : undefined };
   };
 
-  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true });
+  S.THEMES = ['tile', 'dock'];   // 바탕화면 테마: 타일(윈도우풍) · 도크(맥풍)
+  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true, theme: 'tile' });
   S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
@@ -424,7 +425,7 @@ G.Save = G.Save || {};
       wm: isObj(o.wm) ? o.wm : {},
       lang: typeof o.lang === 'string' ? o.lang : 'ko',
       ach: isObj(o.ach) ? o.ach : {}, seen: isObj(o.seen) ? o.seen : {}, tut: Number.isInteger(o.tut) ? o.tut : 0,
-      settings: Object.assign(S.defaultSettings(), isObj(o.settings) ? o.settings : {}),
+      settings: (st => { if (!S.THEMES.includes(st.theme)) st.theme = 'tile'; return st; })(Object.assign(S.defaultSettings(), isObj(o.settings) ? o.settings : {})),
       help: isObj(o.help) ? o.help : {}, achSeen: Number.isInteger(o.achSeen) ? o.achSeen : 0,
       savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
