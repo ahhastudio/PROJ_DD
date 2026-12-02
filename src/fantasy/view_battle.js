@@ -360,6 +360,7 @@ G.FanBattleView = G.FanBattleView || {};
 
   // ── 스테이지 선택: 장 목록(B.page = 'ch') → 스테이지 칸(B.page = 장 번호). 깬 곳은 눌러 거기서 반복, 앞은 도전 ──
   B.page = null;
+  B.home = () => { B.page = null; };
   const head = (V, title, back, backLabel) => h('div.fan-sthead', null,
     h('button.fan-btn.b.sm', { onclick: back }, V.icon('back'), backLabel || null), h('b', null, title));
   const chapterList = (V, fan, L, bi, fi) => {

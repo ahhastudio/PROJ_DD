@@ -120,6 +120,8 @@ G.FanView = G.FanView || {};
   // 진영 표시(색 동그라미 + 첫 글자)
   V.facDot = f => h('span.fan-fac', { style: { background: G.FD.FACTION_META[f].color }, title: V.facName(f) }, V.facName(f).slice(0, 1));
   V.stars = n => h('span.fan-stars', null, ...Array.from({ length: n }, () => V.icon('star')));
+  // 각성 단계 = 색 있는 별(이름은 말풍선). cls: 'sm'이면 작은 카드용
+  V.tierStars = (tier, cls) => { const L = G.FD.tierLook(tier); return h('span.fan-tstars.tb-' + L.band + (cls ? '.' + cls : ''), { title: G.t('fan.step.' + G.FD.TIERS[tier].id) }, ...Array.from({ length: L.n }, () => V.icon('star'))); };
 
   // 장비 한 칸 그림
   V.gearEl = (it, opts = {}) => {
@@ -197,6 +199,8 @@ G.FanView = G.FanView || {};
   };
 
   V.goto = tab => { V.tab = tab; V.sig = {}; V.render(V.world); };
+  // 아래 탭을 누르면 언제나 그 탭의 기본 화면(하위 화면 · 상세는 닫는다). 화면 안의 이동(V.goto)은 그대로
+  V.navTo = t => { const m = t.mod(); if (m && m.home) m.home(V); V.goto(t.id); };
 
   const renderTop = (w) => {
     const fan = w.fan;
@@ -245,7 +249,7 @@ G.FanView = G.FanView || {};
     const navSig = G.lang + V.tab + JSON.stringify(d) + !!w.fan.unlocked.recruit;
     if (V.sig.nav !== navSig) {
       V.sig.nav = navSig;
-      V.nav.replaceChildren(...TABS.map(t => h('button.fan-tab' + (t.id === V.tab ? '.on' : '') + (d[t.id] && t.id !== V.tab ? '.dot' : ''), { onclick: () => V.goto(t.id) },
+      V.nav.replaceChildren(...TABS.map(t => h('button.fan-tab' + (t.id === V.tab ? '.on' : '') + (d[t.id] && t.id !== V.tab ? '.dot' : ''), { onclick: () => V.navTo(t) },
         V.icon(t.icon), h('span', null, G.t('fan.ui.tab.' + t.id)))));
     }
     for (const t of TABS) V.panes[t.id].hidden = t.id !== V.tab;

@@ -99,6 +99,14 @@ G.FD = G.FD || {};
     { id: 'star5',      cap: 240, copies: 2, star: 5 },
   ];
 
+  // 화면용 별 표시: 앞 8단계는 두 단계씩 한 색(b0 회색 · b1 초록 · b2 파랑 · b3 보라)에 별 1~2개, 정점은 금색 별 3개, ★1~5는 붉은 별 1~5개
+  FD.tierLook = i => {
+    const t = FD.TIERS[i] || FD.TIERS[0];
+    if (t.star) return { band: 'star', n: t.star };
+    if (t.id === 'apex') return { band: 'apex', n: 3 };
+    return { band: 'b' + Math.floor(i / 2), n: (i % 2) + 1 };
+  };
+
   // 스킬: 레벨 1 · 11 · 41 · 61에 하나씩 열리고, 20레벨마다 스킬 레벨 +1
   FD.SKILL_UNLOCK = [1, 11, 41, 61];
   FD.SKILL_LV_STEP = 20;

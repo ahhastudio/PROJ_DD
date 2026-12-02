@@ -94,6 +94,15 @@ G.FanAdv = G.FanAdv || {};
     if (bk && A.screens[bk.page]) { A.open(V, bk.page, bk.arg, from); return; }
     if (from) V.goto(from); else { A.forget(); V.dirty(); }
   };
+  // 탭으로 다시 들어오면 모험 첫 화면. 싸우는 중(곁전투 · 첨탑)이면 그 화면을 지킨다(전투를 잃지 않게)
+  A.home = V => {
+    if (!A.page) return;
+    const fan = V.world && V.world.fan;
+    if (fan && (G.Fan.sideLive(fan) || G.Fan.spireLive(fan))) return;
+    const m = A.screens[A.page];
+    if (m && m.leave) m.leave(V);
+    A.page = null; A.arg = null; A.from = null; A.backTo = null; A.forget();
+  };
   // 모드 화면 머리의 상점 버튼(뒤로 가면 그 모드 화면)
   A.shopBtn = (V, mode) => h('button.fan-btn.y.sm.fan-msbtn', { title: G.t('fan.ms.' + mode), onclick: () => A.open(V, 'modeShop', mode, A.from, { page: A.page, arg: A.arg }) }, V.icon('stall'));
   // 화면 머리: 뒤로 · 제목 · (오른쪽 덧붙임)

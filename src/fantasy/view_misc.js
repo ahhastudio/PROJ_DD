@@ -196,6 +196,7 @@ G.FanMisc = G.FanMisc || {};
   // ── 가방 탭 ──
   const BG = { sel: new Set(), mode: false };
   M.bag = {
+    home: () => { BG.mode = false; BG.sel.clear(); },
     mount: (V, pane) => { BG.el = h('div.fan-scroll'); pane.append(BG.el); },
     render: (V, w) => {
       const fan = w.fan;

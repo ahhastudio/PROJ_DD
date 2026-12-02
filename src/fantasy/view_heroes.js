@@ -8,6 +8,7 @@ G.FanHeroView = G.FanHeroView || {};
   HV.st = { mode: 'list', sel: null, sort: 'power', fac: 'all', role: 'all', slot: null };
   const RAR_ORDER = { r: 0, sr: 1, ssr: 2, wanderer: 3 };
 
+  HV.home = () => { Object.assign(HV.st, { mode: 'list', sel: null, slot: null }); };
   HV.open = (V, mode, sel) => { Object.assign(HV.st, { mode, sel: sel || null, slot: null }); V.goto('heroes'); };
 
   HV.mount = (V, pane) => { HV.el = h('div.fan-scroll'); pane.append(HV.el); };
@@ -48,7 +49,7 @@ G.FanHeroView = G.FanHeroView || {};
       V.portrait(id, 62),
       h('span.rar', null, G.t('fan.rar.' + d.rarity)),
       h('span.lv' + (bd ? '.bd' : ''), bd ? { title: G.t('fan.ui.bonded') } : null, (bd ? '∞ ' : '') + 'Lv' + G.Fan.levelOf(fan, id)),
-      hs.star ? h('span.st', null, '★' + hs.star) : hs.tier ? h('span.st', null, '+' + hs.tier) : null,
+      h('span.st', null, V.tierStars(hs.tier, 'sm')),
       slot >= 0 && opts.team !== false ? h('span.tm', null, String(slot + 1)) : null,
       up && opts.up !== false ? h('span.upd', null, V.icon('up')) : null,
       h('span.nm', null, V.shortName(id)));

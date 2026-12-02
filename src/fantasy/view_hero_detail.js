@@ -41,7 +41,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
         V.heroCv(id, 150),
         h('div.info', null,
           h('div.chips', null, h('span.c', { style: { background: meta.color } }, V.facName(d.faction)), h('span.c', null, G.t('fan.role.' + d.role)), h('span.c', null, G.t('fan.type.' + d.type))),
-          h('div.tier', null, G.t('fan.step.' + tier.id), hs.star ? V.stars(hs.star) : null),
+          h('div.tier', null, V.tierStars(hs.tier), h('span.tname', null, G.t('fan.step.' + tier.id))),
           h('div.pw', null, '⚡ ' + V.fmt(G.Fan.power(fan, id))),
           h('div.bio', null, G.t('fan.bio.' + id)))),
       h('div.fan-stats4', null, ...['hp', 'atk', 'def', 'spd'].map(k => h('div', null, h('span', null, G.t('fan.ui.st.' + k)), h('b', null, V.fmt(s[k]))))),
@@ -124,7 +124,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     if (need == null) return h('div.fan-card', null, h('div.fan-h', null, G.t('fan.awaken'), h('span.grow'), h('span.fan-sub', null, G.t('fan.ui.maxTier'))));
     const next = FD.TIERS[hs.tier + 1];
     return h('div.fan-card', null,
-      h('div.fan-h', null, G.t('fan.awaken'), h('span.grow'), h('span.fan-sub', null, G.t('fan.step.' + FD.TIERS[hs.tier].id) + ' → ' + G.t('fan.step.' + next.id))),
+      h('div.fan-h', null, G.t('fan.awaken'), h('span.grow'), h('span.fan-sub.tnext', null, V.tierStars(hs.tier), ' → ', V.tierStars(hs.tier + 1))),
       h('div.fan-row', null,
         h('div.fan-copies', null, V.portrait(id, 30), h('div.fan-prog' + (hs.copies >= need ? '.full' : ''), null, h('i', { style: { width: Math.min(100, 100 * hs.copies / need) + '%' } }), h('em', null, G.t('fan.ui.copies', { n: hs.copies, need })))),
         // 장수가 모자라도 누를 수는 있다(흐리게) → 알림 + 가짜 결제 팝업(하루 한도 · 다시 보지 않기는 규칙이 지킨다)
