@@ -150,6 +150,8 @@ G.MP = G.MP || {};
     return 0;
   };
   const risky = (mp, t, f) => featRate(mp, f) * (t && f.id === 'gameSpeed' ? t.spdMul : 1);
+  // 기능 하나가 게이지를 초당 채우는 양(켜져 있다고 보고, 품질 조율 반영) — 개발 도구 「위험 표」용
+  MP.riskOf = (mp, id, t) => { const f = feat(id); return f && f.kind !== 'master' && f.kind !== 'action' ? risky(mp, t, f) * (t ? t.rateMul : 1) : 0; };
   MP.rate = (mp, t) => {
     if (!mp.on.master) return 0;
     let r = 0;

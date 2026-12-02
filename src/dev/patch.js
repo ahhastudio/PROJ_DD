@@ -21,9 +21,10 @@ G.Dev = G.Dev || {};
   };
   const brokenIds = mp => Object.keys((mp && mp.broken) || {}).filter(k => mp.broken[k] === true);
 
-  // pt.autofix: 깨진 기능마다 초당 fix.idle × idleRate가 저절로 들어간다(칸이 없어도). 끝나면 수리 완성
+  // pt.autofix: 깨진 기능마다 초당 fix.idle × autofixRate × devRate가 저절로 들어간다(칸이 없어도). 끝나면 수리 완성
+  Dev.autofixRate = dev => num(fam(dev, 'fix.idle'), 0) * num(CFG().autofixRate, 0) * num(CFG().devRate, 1);
   const autofix = (w, sec, ev) => {
-    const dev = w.dev, mp = w.mp2, rate = num(fam(dev, 'fix.idle'), 0) * CFG().idleRate;
+    const dev = w.dev, mp = w.mp2, rate = Dev.autofixRate(dev);
     if (!(rate > 0) || !(sec > 0) || !mp) return;
     dev.prog = dev.prog || {};
     for (const id of brokenIds(mp)) {
@@ -38,17 +39,31 @@ G.Dev = G.Dev || {};
   };
   Dev.autofix = autofix;
 
+  // 다음 패치가 깨뜨릴 기능(시드 굴림 그대로 — 지금 가진 기능 기준이라 그 사이에 배포하면 바뀔 수 있다). 상태는 바꾸지 않는다
+  const picks = w => {
+    const dev = w.dev, mp = w.mp2, st = dev.patch || { n: 0 };
+    const stage = Math.max(1, Math.min(CFG().patchMin.length - 1, dev.stage | 0));
+    const rng = G.rng(((num(dev.seed, 1) | 0) + num(st.n, 0) * 7919 + 1) >>> 0);
+    const broken = (mp && mp.broken) || {};
+    const pool = Object.keys((mp && mp.owned) || {}).filter(id => id !== 'master' && broken[id] !== true && G.MP.feat(id));
+    const want = Math.min(CFG().patchBreak[stage], pool.length), p = fam(dev, 'patch.break'), ids = [];
+    for (let i = 0; i < want; i++) {
+      const id = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
+      if (rng.next() < p) ids.push(id);
+    }
+    return ids;
+  };
+  // 버전 비교기(pt.diff 깃발): 다음 패치 미리 보기 { in: 남은 접속 초, ids: 깨질 기능 } — 깃발이 없거나 패치가 아직 없으면 null
+  Dev.patchPreview = w => {
+    const dev = w && w.dev, mp = w && w.mp2;
+    if (!dev || !mp || !G.MP || !fam(dev, 'diff') || !((dev.stage | 0) >= 1) || !dev.patch || !(dev.patch.nextAt > 0)) return null;
+    return { in: Math.max(0, dev.patch.nextAt - num(dev.t && dev.t.online, 0)), ids: picks(w) };
+  };
   // 패치 한 번: 소유 기능 중 patchBreak[stage]개를 시드로 골라 각각 patch.break 확률로 깨뜨린다(확률이라 작은 개수에서도 반올림으로 사라지지 않는다)
   const doPatch = (w, ev) => {
     const dev = w.dev, mp = w.mp2, st = dev.patch;
     const stage = Math.max(1, Math.min(CFG().patchMin.length - 1, dev.stage | 0));
-    const rng = G.rng(((num(dev.seed, 1) | 0) + st.n * 7919 + 1) >>> 0);
-    const pool = Object.keys(mp.owned || {}).filter(id => id !== 'master' && mp.broken[id] !== true && G.MP.feat(id));
-    const want = Math.min(CFG().patchBreak[stage], pool.length), p = fam(dev, 'patch.break'), ids = [];
-    for (let i = 0; i < want; i++) {
-      const id = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
-      if (rng.next() < p && G.MP.breakFeat(mp, id)) ids.push(id);
-    }
+    const ids = picks(w).filter(id => G.MP.breakFeat(mp, id));
     st.n++;
     st.warned = false;
     st.nextAt = dev.t.online + CFG().patchMin[stage] * 60;

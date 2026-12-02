@@ -13,8 +13,10 @@
       const d = w && w.dev;
       if (!d || !G.Dev) return null;
       const F = k => G.Dev.fam(d, k);
+      // 배속 안정화(spd.halt): 배속이 켜진 채 튕기면 멈춤 시간이 준다(튕기는 순간엔 아직 켜져 있다)
+      const mp = w.mp2, spdOn = !!(mp && mp.on && mp.on.master && mp.on.gameSpeed);
       return { rateMul: F('gauge.rate'), spdMul: F('spd.risk'), lumpMul: F('gauge.lump'), decayMul: F('gauge.decay'),
-        haltMs: Math.max(20000, 60000 + F('halt.ms')), throttle: !!F('throttle') };
+        haltMs: Math.round(Math.max(20000, 60000 + F('halt.ms')) * (spdOn ? F('spd.halt') : 1)), throttle: !!F('throttle') };
     },
     offer: () => ({ ok: false, why: { key: 'mp.why.develop' } }),
     pay: () => false,

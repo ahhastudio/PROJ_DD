@@ -347,7 +347,7 @@ G.Save = G.Save || {};
   // 개발 도구 칸(world.dev) 검증
   const validDev = d => {
     const Dev = G.Dev;
-    if (!Dev || !isObj(d) || d.v !== 1) return false;
+    if (!Dev || !isObj(d) || d.v !== 2) return false;
     const nn = x => fin(x) && x >= 0;
     if (!nn(d.money) || !nn(d.users) || !fin(d.rating) || d.rating < 1 || d.rating > 5) return false;
     if (!Array.isArray(d.slots) || d.slots.length < 1 || d.slots.length > 8) return false;
@@ -357,6 +357,8 @@ G.Save = G.Save || {};
     if (!isObj(d.prog)) return false;
     for (const k in d.prog) if (!nn(d.prog[k])) return false;
     if (!Array.isArray(d.queue) || d.queue.length > 3 || d.queue.some(id => typeof id !== 'string' || !Dev.PROJ[id])) return false;
+    const ids = (a, max) => Array.isArray(a) && a.length <= max && a.every(id => typeof id === 'string' && Dev.PROJ[id]) && new Set(a).size === a.length;
+    if (!ids(d.ready, 30) || !ids(d.fresh, 30)) return false;   // 배포 대기 · ModPal에서 빛나는 기능
     if (!isObj(d.nodes)) return false;
     for (const k in d.nodes) { const n = Dev.NODE[k]; if (!n || !Number.isInteger(d.nodes[k]) || d.nodes[k] < 1 || d.nodes[k] > n.max) return false; }
     if (!Array.isArray(d.inbox) || d.inbox.length > 50) return false;
@@ -378,6 +380,8 @@ G.Save = G.Save || {};
     }
     d.nodes['core.laptop'] = 1;
     for (const k of Object.keys(d.prog)) if (!Dev.PROJ[k.replace(/^fix:/, '').split(':')[0]]) delete d.prog[k];
+    // 배포 대기 · 빛남: 모르는 기능 · 겹침은 버린다(그 목록만)
+    for (const k of ['ready', 'fresh']) d[k] = Array.isArray(d[k]) ? [...new Set(d[k].filter(id => typeof id === 'string' && Dev.PROJ[id]))].slice(-30) : [];
     // 사건 · 노하우: 모르는 사건은 비우고, 깨진 노하우는 0으로(그 값만)
     if (isObj(d.ev) && d.ev.cur != null && !(typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur])) d.ev.cur = null;
     if (isObj(d.career) && !(fin(d.career.knowhow) && d.career.knowhow >= 0)) d.career.knowhow = 0;
@@ -390,6 +394,7 @@ G.Save = G.Save || {};
     try {
       if (isObj(got)) {
         d = withDefaults(Dev.newState(), clone(got));
+        if (d.v === 1 && Dev.migrate) Dev.migrate(d, w && w.mp2);   // 옛 저장(분석 = 판타지 행동) → v2: 지운 노드는 돈으로, 진행은 비율로
         if (isObj(d.nodes) && isObj(d.prog)) normalizeDev(d);
         if (validDev(d)) {
           const tw = { fan: w && w.fan ? clone(w.fan) : undefined, mp2: w && w.mp2 ? clone(w.mp2) : undefined, dev: clone(d) };

@@ -86,11 +86,11 @@ test('devmap_labels_clear_of_nodes_and_each_other', () => {
 
 test('nodeview_lists_every_requirement_and_real_condition', () => {
   const w = world();
-  let v = Dev.nodeView(w, 'ana.m.recruit');
+  let v = Dev.nodeView(w, 'pt.diff');
   assert.strictEqual(v.state, 'locked');
-  assert.strictEqual(v.later, undefined, 'macro nodes are live (Task 13): the real condition is the condition');
-  assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok])), [['dev.cond.act.recruit', false], ['dev.cond.pre', false]]);
-  assert.strictEqual(v.tier, 3);
+  assert.strictEqual(v.later, undefined);
+  assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok])), [['dev.cond.firstPatch', false], ['dev.cond.pre', true]]);
+  assert.strictEqual(v.tier, 2);
   // soon 노드는 이제 없다(Task 14): 가상 soon 노드로 「later 없음」 모양을 본다
   Dev.NODE['us.cm'].cond = 'soon';
   try { v = Dev.nodeView(w, 'us.cm'); assert.strictEqual(v.later, null, 'soon without a later condition'); } finally { Dev.NODE['us.cm'].cond = null; }
@@ -108,18 +108,17 @@ test('nodeview_lists_every_requirement_and_real_condition', () => {
 test('devview_text_helpers', () => {
   G.setLang('ko');
   const F = G.DevView.fmt;
-  assert.strictEqual(F.fam('ana.idle', 2), '×2');
+  assert.strictEqual(F.fam('dev.speed', 2), '×2');
   assert.strictEqual(F.fam('need.new', 0.9), '×0.9');
   assert.strictEqual(F.fam('logger', true), G.t('dev.on'));
   assert.strictEqual(F.fam('offline.h', 4), '4시간');
   assert.strictEqual(F.fam('queue', 1), '1');
   assert.strictEqual(F.money(12.345), '$12.34');
   const st = F.stats(Dev.statsLine(world()));
-  assert.ok(st.ana.includes(String(Dev.CFG.idleRate)) && st.ana.includes('×1.5') === false, st.ana);
+  assert.ok(st.ana.includes(String(Dev.CFG.devRate)) && !/\{|undefined|NaN/.test(st.ana), st.ana);
   assert.ok(st.money.includes('$' + Dev.CFG.price0), st.money);
-  // 모든 가족 · 행동 · 묶음에 글이 있다(ko · en, zh = en)
+  // 모든 가족 · 묶음에 글이 있다(ko · en, zh = en)
   const keys = Dev.NODES.map(n => 'dev.ns.' + n.id).concat(Object.keys(Dev.FAMS).map(k => 'dev.fam.' + k)
-    .concat(...Object.values(Dev.PROJ).map(p => Object.keys(p.acts).map(k => 'dev.act.' + k)))
     .concat([...new Set(Object.values(Dev.PROJ).map(p => 'dev.board.grp.' + p.grp))]));
   for (const k of keys) {
     assert.ok(G.LANG.ko[k] && G.LANG.en[k], 'text ' + k);

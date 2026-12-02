@@ -29,9 +29,8 @@ G.DevView = G.DevView || {};
   F.famLabel = key => G.t('dev.fam.' + key);
   // 통계 한 줄(Dev.statsLine 결과 → 글 두 줄)
   F.stats = st => {
-    const a = st.ana, m = st.money;
-    const ana = G.t('dev.stats.ana', { total: F.rate(a.total), idle: F.rate(a.idle), n: a.slots, acts: F.rate(a.acts), hand: r2(a.hand), wall: r2(a.wall) })
-      + (a.macro > 0 ? G.t('dev.stats.macro', { m: r2(a.macro) }) : '');
+    const a = st.dev, m = st.money;
+    const ana = G.t('dev.stats.dev', { total: F.rate(a.total), speed: F.rate(a.speed), n: a.slots, focus: r2(a.focus) });
     const money = G.t('dev.stats.money', { total: F.money(m.total), users: G.fmt(Math.floor(m.users)), price: '$' + r2(m.price * 1000) / 1000 });
     return { ana, money };
   };
@@ -91,10 +90,13 @@ G.DevView = G.DevView || {};
     if (s < 3600) return s % 60 ? G.t('dev.live.u.ms', { m: Math.floor(s / 60), s: s % 60 }) : G.t('dev.unit.m', { m: s / 60 });
     return F.dur(s);
   };
-  const PS = new Set(['ana', 'idle', 'closed', 'macro', 'autofix']);
+  const PS = new Set(['ana', 'closed', 'rate', 'autofix']);
   F.liveVal = (k, v) => {
     if (k === 'eta') return F.eta(v);
     if (v == null) return G.t('dev.live.none');
+    if (k === 'offPct') return Math.round(v * 100) + '%';
+    if (k === 'offDevH') return F.hours(v);
+    if (k === 'haltSpd') return G.t('dev.live.u.sec', { n: F.num(v) });
     if (PS.has(k)) return G.t('dev.live.u.ps', { n: F.num(v) });
     if (k === 'gauge' || k === 'decay') return G.t('dev.live.u.pcts', { n: F.num(v) });
     if (k === 'halt') return G.t('dev.live.u.sec', { n: F.num(v) });
@@ -107,12 +109,10 @@ G.DevView = G.DevView || {};
     if (k === 'need' || k === 'fix' || k === 'fixIf' || k === 'usersT' || k === 'usersCap') return G.fmt(Math.round(v));
     return F.num(v);
   };
-  const ctxVars = c => (c ? { card: c.card ? F.featName(c.card) : '', act: c.act ? G.t('dev.act.' + c.act) : '' } : {});
+  const ctxVars = c => (c ? { card: c.card ? F.featName(c.card) : '' } : {});
   // → { what: 효과 한 줄, live: [{label, now, after}] }
   F.explain = x => {
     const vars = Object.assign({}, x.what.vars);
-    if (vars.grp) vars.grp = G.t('dev.board.grp.' + vars.grp);
-    if (Array.isArray(vars.acts)) vars.acts = vars.acts.map(a => G.t('dev.act.' + a)).join(' · ');
     return {
       what: G.t(x.what.key, vars),
       live: x.live.map(r => ({ k: r.k, label: G.t('dev.live.' + r.k, ctxVars(r.ctx)), now: F.liveVal(r.k, r.now), after: F.liveVal(r.k, r.after) })),
@@ -133,6 +133,15 @@ G.DevView = G.DevView || {};
     if (ch(a.offH, b.offH)) out.push({ k: 'offline', txt: G.t('dev.pop.offline', { a: F.hours(a.offH), b: F.hours(b.offH) }) });
     return out;
   };
+
+  // 게시판 카드 예상 한 줄(Dev.forecast 결과): 「개발 N분 · 출시하면 사용자 +X명 · 수익 +$Y/초」
+  F.forecast = fc => {
+    if (!fc) return '';
+    const vars = { t: fc.sec == null ? G.t('dev.live.none') : F.eta(fc.sec), u: G.fmt(Math.round(fc.users)), m: F.cash(fc.money) };
+    return G.t(fc.fix ? 'dev.card.fcFix' : fc.capped ? 'dev.card.fcCap' : 'dev.card.fc', vars);
+  };
+  // 버전 비교기 미리 보기 한 줄(Dev.patchPreview 결과)
+  F.preview = pv => (pv ? G.t(pv.ids.length ? 'dev.pv.line' : 'dev.pv.none', { t: F.eta(pv.in), names: pv.ids.map(F.featName).join(', ') }) : '');
 
   // ── 상태 도우미 ──
   const uiOf = dev => {
@@ -164,9 +173,10 @@ G.DevView = G.DevView || {};
     const again = u.focus === id;
     u.focus = id;
     if (c.state === 'gated') { toast(F.why(c.why), 'bad'); return changed(); }
+    if (c.state === 'ready') return V.ship(id);
     if (c.state !== 'open') return changed();
     if (dev.queue.includes(id)) return changed();
-    // 빈 칸이 있으면 그 카드가 가장 잘 도는 칸에(gameSpeed는 칸 0 — 작은 창에선 ~80배 느리다)
+    // 빈 칸이 있으면 첫 빈 칸에
     if (dev.slots.some(s => s && s.p == null)) {
       const slot = Dev().place(w, id);
       if (slot >= 0) { toast(G.t('dev.toast.assign', { name: F.featName(id), n: slot + 1 }), 'unlock'); G.Sfx && G.Sfx.play('click'); }
@@ -181,6 +191,14 @@ G.DevView = G.DevView || {};
     if (!r.ok) toast(F.why(r.why), 'bad');
     else if (id) { toast(G.t('dev.toast.assign', { name: F.featName(id), n: slot + 1 }), 'unlock'); G.Sfx && G.Sfx.play('click'); }
     changed();
+  };
+  // 배포(자동 배포 노드 전): 다 만든 기능을 ModPal에 넣는다
+  V.ship = id => {
+    const w = V.world, r = Dev().ship(w, id, Date.now());
+    if (!r.ok) { toast(F.why(r.why), 'bad'); return changed(); }
+    V.onEvents(r.ev, w);
+    changed();
+    return true;
   };
   V.enqueue = id => {
     const r = Dev().enqueue(V.world, id);
@@ -202,7 +220,7 @@ G.DevView = G.DevView || {};
   V.letterOk = key => { uiOf(V.world.dev).letterOk = key; changed(); };
   V.dequeue = i => { Dev().dequeue(V.world, i); changed(); };
   V.buy = id => {
-    const w = V.world, s0 = Dev().snap(w), x = Dev().explain(w, id, V.anaRate), slots0 = w.dev.slots.length;
+    const w = V.world, s0 = Dev().snap(w), x = Dev().explain(w, id), slots0 = w.dev.slots.length;
     const r = Dev().buy(w, id);
     if (!r.ok) { toast(F.why(r.why), 'bad'); return false; }
     V.onEvents([r.ev], w);
@@ -210,9 +228,7 @@ G.DevView = G.DevView || {};
     // 산 순간 보이는 변화: 상태 표시줄 전 → 후 · 터미널 빌드 한 줄 · 새로 생긴 자리 반짝임
     const t = Date.now();
     V.pops = V.pops || {};
-    // 개발 속도는 잰 값(직접 플레이 몫 포함)으로: explain의 전 → 후가 있으면 그것을 쓴다
-    const s1 = Dev().snap(w), ar = x.live.find(l => l.k === 'ana');
-    if (ar) { s0.ana = ar.now; s1.ana = ar.after; } else s1.ana = s0.ana;
+    const s1 = Dev().snap(w);
     for (const p of F.pops(s0, s1)) V.pops[p.k] = { txt: p.txt, until: t + 3200 };
     V.log = (V.log || []).concat(F.buildLine(id, r.ev.lv, x)).slice(-3);
     V.logUntil = t + 9000;
@@ -236,7 +252,6 @@ G.DevView = G.DevView || {};
       else if (u === 'slots') E.side.querySelectorAll('.dvs-slot').forEach((el, i) => { if (i >= slots0) els.push(el); });
       else if (u === 'inst') for (let i = Math.max(1, slots0); i < w.dev.slots.length; i++) add(document, '.win-devinst' + i);
       else if (u === 'idle') add(E.side, '.dvs-idle');
-      else if (u.indexOf('slot:') === 0) w.dev.slots.forEach((s, i) => { const P = s && s.p && Dev().PROJ[s.p]; if (P && P.grp === u.slice(5)) add(E.side, `[data-slot="${i}"]`); });
       else if (u === 'mp:gauge') add(document, '.mp-gauge');
     }
     for (const el of els) {
@@ -332,7 +347,6 @@ G.DevView = G.DevView || {};
       if (V.el && V.el.pane.isConnected && V.el.pane.clientWidth > 0 && V.world && uiOf(V.world.dev).tab === 'tree') V.render(V.world);
     }) : null;
     V.watch(true);
-    V.meter = {};
     V.sig = null;
     V.render(w);
   };
@@ -340,21 +354,6 @@ G.DevView = G.DevView || {};
   const menus = () => ['file', 'edit', 'view', 'build', 'help'].map(k =>
     h('button.dv-mi', { onclick: () => toast(G.t('dev.menu.joke.' + k)) }, G.t('dev.menu.' + k)));
 
-  // 분석 측정(화면 전용): 칸마다 진행 점수 변화를 지수 평균 → 「≈ n/초」
-  const meter = (key, pts) => {
-    const t = Date.now(), m = V.meter[key];
-    if (!m || pts < m.pts) { V.meter[key] = { pts, t, r: 0 }; return 0; }
-    const dt = (t - m.t) / 1000;
-    if (dt >= 0.2) { m.r = m.r * 0.75 + ((pts - m.pts) / dt) * 0.25; m.pts = pts; m.t = t; }
-    return m.r;
-  };
-
-  // ── 왼쪽: 탐색기(개발 칸 · 대기열) ──
-  const actsLine = id => {
-    const P = Dev().PROJ[id], out = [];
-    for (const k in P.acts) out.push(G.t('dev.act.' + k) + (k === 'idleSec' ? ' ' + G.t('dev.slot.perSec', { n: P.acts[k] }) : ' +' + P.acts[k]));
-    return out.join(' · ');
-  };
   const sideView = w => {
     const dev = w.dev, cap = queueCap(dev), qmax = Dev().CFG.queueMax;
     const slots = dev.slots.map((s, i) => {
@@ -362,13 +361,12 @@ G.DevView = G.DevView || {};
       // 칸 1+ = 다중 실행기 작은 창: 창 보기 단추(창을 닫아도 칸은 돈다)
       const win = i > 0 && G.DevInst ? h('button.dvs-win', { title: G.t('dev.inst.open'), 'aria-label': G.t('dev.inst.open'), onclick: () => G.DevInst.show(i) }, '▣') : null;
       if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('span.dvs-sp'), win), h('p.dvs-empty', { text: G.t(i > 0 ? 'dev.slot.emptyMini' : 'dev.slot.empty') }));
-      return h('div.dvs-slot' + (gate ? '.stall' : '') + (i > 0 ? '.mini' : ''), { 'data-slot': i },
+      return h('div.dvs-slot' + (gate ? '.stall' : '') + (i > 0 ? '.mini' : '') + (i === 0 && Dev().fam(dev, 'dev.focus') > 1 ? '.focus' : ''), { 'data-slot': i },
         h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
           win, h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
         h('div.dv-prog', null, h('i', { 'data-k': 'fill' })),
         h('div.dvs-nums', null, h('span', { 'data-k': 'pts' }), h('span', { 'data-k': 'rate' })),
-        gate ? h('p.dvs-stall', { text: '⚠ ' + F.why(gate) }) : i > 0 ? h('p.dvs-feeds', null, h('span.dvs-lbl', { text: G.t('dev.slot.mini', { m: Dev().CFG.closedMul }) }))
-          : h('p.dvs-feeds', null, h('span.dvs-lbl', { text: G.t('dev.slot.feeds') }), ' ' + actsLine(id)));
+        gate ? h('p.dvs-stall', { text: '⚠ ' + F.why(gate) }) : null);
     });
     const qs = [];
     for (let i = 0; i < qmax; i++) {
@@ -377,11 +375,18 @@ G.DevView = G.DevView || {};
       else if (id) qs.push(h('div.dvs-q', null, h('span.dvs-qi', { text: (i + 1) + '' }), h('b', { text: F.featName(id) }), h('button.dvs-x', { 'aria-label': G.t('dev.slot.clear'), onclick: () => V.dequeue(i) }, '×')));
       else qs.push(h('div.dvs-q.free', null, h('span.dvs-qi', { text: (i + 1) + '' }), h('span', { text: G.t('dev.slot.qEmpty') })));
     }
-    const run = running(w), logger = Dev().fam(dev, 'logger');
+    const run = running(w), logger = Dev().fam(dev, 'logger'), intern = Dev().fam(dev, 'intern');
+    // 배포 대기: 다 만든 기능 — 배포 한 번 클릭(자동 배포 노드 전)
+    const ready = (dev.ready || []).filter(id => Dev().PROJ[id]);
+    const readyEls = ready.length ? [h('div.dvs-sec', null, h('div.dvs-h', null, '▾ ', G.t('dev.slot.ready'), h('small', { text: ready.length + '' }))),
+      ...ready.map(id => { const c = Dev().card(w, id); return h('div.dvs-ready', null, h('b', { text: F.featName(id) }), h('span.dvs-step', { text: c && c.step ? F.stepText(id, c.step) : '' }),
+        h('button.dvs-ship', { onclick: () => V.ship(id) }, '⇪ ' + G.t('dev.slot.ship'))); })] : [];
     return [
       h('div.dv-cap', null, h('span', { text: G.t('dev.side.title') })),
+      ...readyEls,
       h('div.dvs-sec', null, h('div.dvs-h', null, '▾ ', G.t('dev.slot.title'), h('small', { text: dev.slots.length + '' }))), ...slots,
-      h('p.dvs-idle' + (run ? '' : '.off'), { text: run ? G.t('dev.slot.idleOn', { r: F.rate(Dev().CFG.idleRate * Dev().fam(dev, 'ana.idle')) }) : logger ? G.t('dev.slot.idleLogger', { m: Dev().CFG.closedMul }) : G.t('dev.slot.idleOff') }),
+      h('p.dvs-idle' + (run || logger ? '' : '.off'), { text: run ? G.t('dev.slot.runOn') : logger ? G.t('dev.slot.runLogger') : G.t('dev.slot.idleOff') }),
+      h('p.dvs-idle.sub' + (intern ? '' : '.off'), { text: intern ? G.t('dev.slot.offOn', { h: F.hours(Dev().CFG.devOffH + Dev().fam(dev, 'dev.offH')) }) : G.t('dev.slot.offOff', { name: G.t('dev.n.ana.intern') }) }),
       h('div.dvs-sec', null, h('div.dvs-h', null, '▾ ', G.t('dev.slot.queue'), h('small', { text: cap + '/' + qmax }))), ...qs,
     ];
   };
@@ -398,10 +403,8 @@ G.DevView = G.DevView || {};
     for (const g of GRPS) {
       const ids = Object.keys(Dev().PROJ).filter(id => Dev().PROJ[id].grp === g);
       if (!ids.length) continue;
-      const P = Dev().PROJ[ids[0]];
       out.push(h('div.dvb-grp', null,
-        h('div.dvb-gh', null, h('span.dvb-gname', { text: G.t('dev.board.grp.' + g) }),
-          h('span.dvb-gacts', { text: Object.keys(P.acts).map(k => G.t('dev.act.' + k)).join(' · ') })),
+        h('div.dvb-gh', null, h('span.dvb-gname', { text: G.t('dev.board.grp.' + g) })),
         h('div.dvb-cards', null, ...ids.map(id => {
           const c = cards[id], nx = Dev().next(w, id), [st, stTxt] = stateLabel(c, dev);
           const foc = u.focus === id;
@@ -410,6 +413,7 @@ G.DevView = G.DevView || {};
             h('div.dvb-top', null, h('b.dvb-name', { text: F.featName(id) }), h('span.dvb-badge.st-' + st, { text: stTxt })),
             h('div.dvb-mid', null, h('span.dvb-step', { text: nx ? (nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step)) : G.t('dev.card.allDone') }), h('span.dvb-req', { text: G.t('dev.card.req', { n: G.fmt(c.req) }) })),
             c.state === 'done' ? null : h('div.dv-prog.thin', null, h('i', { 'data-k': 'fill', style: { width: (c.need ? Math.min(100, c.pts / c.need * 100) : 0).toFixed(1) + '%' } })),
+            c.state === 'ready' ? h('p.dvb-ship', { text: '⇪ ' + G.t('dev.card.ship') }) : c.state === 'done' ? null : h('p.dvb-fc', { 'data-k': 'fc', text: F.forecast(Dev().forecast(w, id)) }),
             c.state === 'gated' ? h('p.dvb-why', null, ico('lock', 'xs'), F.why(c.why)) : null,
             foc && c.state === 'open' && fullSlots && !dev.queue.includes(id) ? h('p.dvb-again', { text: G.t(queueCap(dev) > 0 ? 'dev.card.againQ' : 'dev.card.againSwap') }) : null);
         }))));
@@ -440,7 +444,7 @@ G.DevView = G.DevView || {};
       h('p.dvi-joke', { text: '“' + G.t('dev.n.' + id + '.d') + '”' }));
     const parts = [head];
     // 효과: 「사면 무엇이 달라지나」 한 줄(주) + 지금 세계 숫자 전 → 후
-    const ex = F.explain(Dev().explain(w, id, V.anaRate));
+    const ex = F.explain(Dev().explain(w, id));
     if (v.state === 'max') { parts.push(h('div.dvi-max', { text: '✓ ' + G.t('dev.insp.max') }), h('p.dvi-what.done', { text: ex.what })); return parts; }
     parts.push(h('div.dvi-sec.eff', null, h('div.dvi-h', { text: G.t('dev.insp.eff', { lv: v.lv + 1 }) }), h('p.dvi-what', { text: ex.what }),
       h('div.dvi-live', { 'data-id': id }, ...liveRows(ex.live))));
@@ -467,9 +471,15 @@ G.DevView = G.DevView || {};
       h('h3.dvi-name', { text: F.featName(id) }),
       h('p.dvi-joke', { text: G.t(f.descKey) }))];
     if (nx) parts.push(sec(G.t('dev.insp.next'), h('div.dvi-eff', null, h('span.dvi-fam', { text: F.stepText(id, nx.step) }), h('b.aft', { text: G.fmt(Math.floor(c.pts)) + ' / ' + G.fmt(c.need) }))));
-    parts.push(sec(G.t('dev.insp.acts'), ...Object.keys(P.acts).map(k => h('div.dvi-eff', null, h('span.dvi-fam', { text: G.t('dev.act.' + k) }),
-      h('b.aft', { text: k === 'idleSec' ? G.t('dev.slot.perSec', { n: P.acts[k] }) : '+' + P.acts[k] + (Dev().WALL[k] ? ' ' + G.t('dev.insp.wall') : '') }))),
-      P.grp !== 'spd' ? h('div.dvi-eff.sub', null, h('span.dvi-fam', { text: G.t('dev.insp.idle') }), h('b.aft', { text: G.t('dev.slot.perSec', { n: F.rate(Dev().CFG.idleRate * Dev().fam(dev, 'ana.idle')) }) })) : null));
+    // 예상: 개발 시간 · 출시하면 사용자 · 수익(지금 세계 기준)
+    const fc = c.state !== 'done' && c.state !== 'ready' ? Dev().forecast(w, id) : null;
+    if (fc) {
+      const row = (k, v) => h('div.dvi-eff', null, h('span.dvi-fam', { text: G.t(k) }), h('b.aft', { text: v }));
+      parts.push(sec(G.t('dev.insp.fc'), row('dev.insp.fcTime', fc.sec == null ? G.t('dev.live.none') : F.eta(fc.sec)),
+        row('dev.insp.fcUsers', '+' + G.fmt(Math.round(fc.users))), row('dev.insp.fcMoney', '+' + F.cash(fc.money) + G.t('dev.top.perSec')),
+        fc.capped ? h('p.dvi-why', { text: G.t('dev.insp.fcCap') }) : null));
+    }
+    if (c.state === 'ready') parts.push(h('div.dvi-btns', null, h('button.dvi-btn.go', { onclick: () => V.ship(id) }, '⇪ ' + G.t('dev.slot.ship'))));
     if (c.state === 'gated') parts.push(h('p.dvi-why.lock', null, ico('lock', 'xs'), F.why(c.why)));
     if (c.state === 'open' && !dev.queue.includes(id)) {
       const btns = dev.slots.map((s, i) => h('button.dvi-btn' + (s && s.p == null ? '.go' : ''), { onclick: () => V.assign(i, id) }, G.t(s && s.p ? 'dev.insp.swap' : 'dev.insp.assign', { n: i + 1 })));
@@ -561,10 +571,13 @@ G.DevView = G.DevView || {};
       if (V.offline) {
         const r = V.offline;
         E.note.append(h('div.dv-notice', null, ico('moon', 'ic'),
-          h('span', { text: G.t('dev.offline.msg', { t: F.dur(r.sec), m: F.money(r.money), p: G.fmt(Math.floor(r.pts)) }) }),
+          h('span', { text: G.t('dev.offline.msg', { t: F.dur(r.sec), m: F.money(r.money), d: r.devSec > 0 ? F.dur(r.devSec) : G.t('dev.offline.none') }) }),
           h('small', { text: G.t('dev.offline.cap', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') }) }),
           h('button.dvs-x', { 'aria-label': 'close', onclick: () => { V.offline = null; V.sig = null; V.render(V.world); } }, '×')));
       }
+      // 버전 비교기: 다음 패치에 깨질 기능 미리 보기
+      const pv = Dev().patchPreview(w);
+      if (pv) E.note.append(h('div.dv-notice.pv', { 'data-k': 'pv' }, ico('bolt', 'ic'), h('span', { 'data-k': 'pvt', text: F.preview(pv) })));
       // 사건 카드가 맨 위
       const evc = eventCard(w);
       if (evc) E.note.append(evc);
@@ -608,19 +621,28 @@ G.DevView = G.DevView || {};
     // ── 프레임마다 ──
     E.attach.className = 'dv-attach ' + (run ? 'ok' : 'off');
     E.attach.textContent = G.t(run ? 'dev.attach.on' : 'dev.attach.off');
-    let anaRate = 0;
+    const runMul = Dev().runMul(w, run);
     dev.slots.forEach((s, i) => {
       const el = E.side.querySelector(`[data-slot="${i}"]`), id = s && s.p, nx = id && Dev().next(w, id);
       if (!el || !nx) return;
-      const pts = (dev.prog && dev.prog[nx.key]) || 0, r = meter(nx.key, pts);
-      anaRate += r;
+      const pts = (dev.prog && dev.prog[nx.key]) || 0, r = Dev().gated(w, id, nx.step) ? 0 : Dev().slotRate(w, i, id) * runMul;
       el.querySelector('[data-k=fill]').style.width = Math.min(100, pts / nx.need * 100).toFixed(1) + '%';
       el.querySelector('[data-k=pts]').textContent = G.fmt(Math.floor(pts)) + ' / ' + G.fmt(nx.need);
-      el.querySelector('[data-k=rate]').textContent = '≈ ' + G.t('dev.slot.perSec', { n: F.rate(Math.max(0, r)) });
+      el.querySelector('[data-k=rate]').textContent = r > 0 ? G.t('dev.slot.perSec', { n: F.rate(r) }) + ' · ' + F.eta(Math.max(0, nx.need - pts) / r) : G.t('dev.slot.stop');
     });
     if (u.tab === 'board') for (const id in cards) {
       const c = cards[id], el = c.pts > 0 && E.pane.querySelector(`.dvb-card[data-id="${id}"] [data-k=fill]`);
       if (el) el.style.width = Math.min(100, c.pts / c.need * 100).toFixed(1) + '%';
+    }
+    // 1초마다: 카드 예상 줄(남은 시간이 준다) · 패치 미리 보기 시간
+    if (Date.now() - (V.fcAt || 0) > 1000) {
+      V.fcAt = Date.now();
+      if (u.tab === 'board') for (const id in cards) {
+        const el = E.pane.querySelector(`.dvb-card[data-id="${id}"] [data-k=fc]`);
+        if (el) el.textContent = F.forecast(Dev().forecast(w, id));
+      }
+      const pe = E.note.querySelector('[data-k=pvt]');
+      if (pe) pe.textContent = F.preview(Dev().patchPreview(w));
     }
     const st = Dev().statsLine(w), q = k => E.status.querySelector(`[data-k=${k}]`);
     q('run').textContent = run ? '● ' + G.t('dev.st.attached') : '○ ' + G.t('dev.st.detached');
@@ -629,12 +651,11 @@ G.DevView = G.DevView || {};
     q('income').textContent = '+' + F.money(st.money.total) + G.t('dev.top.perSec');
     q('users').textContent = G.t('dev.top.users', { n: G.fmt(Math.floor(dev.users || 0)) });
     q('rating').textContent = '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1);
-    q('ana').textContent = G.t('dev.top.ana', { r: F.rate(Math.max(0, anaRate)) });
-    V.anaRate = Math.max(0, anaRate);
+    q('ana').textContent = G.t('dev.top.ana', { r: F.rate(st.dev.total * runMul) });
     const lv = E.insp.querySelector('.dvi-live');
     if (lv && Date.now() - (V.liveAt || 0) > 1000) {
       V.liveAt = Date.now();
-      const id = lv.getAttribute('data-id'), x = Dev().NODE[id] && Dev().explain(w, id, V.anaRate);
+      const id = lv.getAttribute('data-id'), x = Dev().NODE[id] && Dev().explain(w, id);
       if (x) { const rows = liveRows(F.explain(x).live), key = rows.map(r => r.textContent).join('|'); if (key !== lv.dataset.key) { lv.dataset.key = key; lv.replaceChildren(...rows); } }
     }
     q('offline').textContent = G.t('dev.top.offline', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') });
@@ -662,7 +683,12 @@ G.DevView = G.DevView || {};
 
   V.onEvents = (events, w) => {
     for (const e of events) {
-      if (e.type === 'devDone') {
+      if (e.type === 'devReady') {
+        toast(G.t('dev.toast.ready', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : '') }), 'unlock');
+        G.Sfx && G.Sfx.play('unlock');
+        V.sig = null;
+      } else if (e.type === 'devSpdAuto') toast(G.t('dev.toast.spdAuto'));
+      else if (e.type === 'devDone') {
         const n = Math.max(0, Math.round(Dev().usersTarget(w) - (V.tgt || 0)));
         toast(G.t('dev.toast.done', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : ''), n: G.fmt(n) }), 'unlock');
         G.Sfx && G.Sfx.play('unlock');

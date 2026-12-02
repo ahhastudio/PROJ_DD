@@ -161,32 +161,32 @@ G.Dev = G.Dev || {};
   };
 
   // ── 통계 한 줄 ──
-  //   ana: acts = 칸에 걸린 기능들의 행동 점수 합(배율 전) · hand · wall · macro 배율 · idle = 칸당 방치 분석/초(창이 돌 때)
-  //        slots = 칸 수 · total = 자동 분석/초(창이 돌 때, 방치 + 매크로)
+  //   dev: speed = 칸당 개발 속도 배율(dev.speed) · focus = 칸 1 배율 · slots = 칸 수 · total = 지금 칸들의 개발 속도 합(돌고 있을 때, 막힌 · 빈 칸 0)
   //   money: users × price = total(초당 $)
   Dev.statsLine = w => {
     const dev = w && w.dev && typeof w.dev === 'object' ? w.dev : null;
     const slots = dev && Array.isArray(dev.slots) ? dev.slots : [];
-    let acts = 0;
-    for (const s of slots) {
-      const P = s && Dev.PROJ[s.p];
-      if (P) for (const k in P.acts) if (k !== 'idleSec') acts += P.acts[k];
-    }
-    let macro = 0;
-    for (const k in Dev.FAMS) if (k.indexOf('ana.macro.') === 0) macro += Dev.fam(dev, k);
-    macro *= Dev.fam(dev, 'ana.macro');
-    const idle = CFG().idleRate * Dev.fam(dev, 'ana.idle'), n = Math.max(1, slots.length);
-    // total = 지금 칸들이 받는 자동 분석/초(창이 돌 때): 방치(칸 0 · 작은 창) + 매크로. 빈 칸 · 막힌 칸은 0
     let total = 0;
     slots.forEach((s, i) => {
       const id = s && s.p, nx = id && Dev.PROJ[id] && Dev.next(w, id);
-      if (!nx || Dev.gated(w, id, nx.step)) return;
-      total += Dev.idleRate(w, i, id, true)[1] + (Dev.macroRate ? Dev.macroRate(w, id) : 0);
+      if (!nx || Dev.gated(w, id, nx.step) || (!nx.fix && Array.isArray(dev.ready) && dev.ready.includes(id))) return;
+      total += Dev.slotRate(w, i, id);
     });
     const users = Math.max(0, num(dev && dev.users, 0)), price = Dev.unitPrice ? Dev.unitPrice(w) : 0;
     return {
-      ana: { acts, hand: Dev.fam(dev, 'ana.hand'), wall: Dev.fam(dev, 'ana.wall'), idle, macro, slots: n, total },
+      dev: { speed: CFG().devRate * Dev.fam(dev, 'dev.speed'), focus: Dev.fam(dev, 'dev.focus'), slots: Math.max(1, slots.length), total },
       money: { users, price, total: users * price },
     };
+  };
+  // ── 위험 표(안정성 분석기 riskTable 깃발) ── 켜진 ModPal 기능마다 과부하 게이지를 초당 얼마 채우나(품질 조율 반영), 큰 순
+  Dev.riskTable = w => {
+    const dev = w && w.dev, mp = w && w.mp2;
+    if (!dev || !mp || !G.MP || !G.MP.riskOf || !Dev.fam(dev, 'riskTable')) return null;
+    const t = G.MP.tuneOf(w), out = [];
+    for (const f of G.MP.FEATURES) {
+      if (f.kind === 'master' || !(mp.on && mp.on[f.id]) || G.MP.isBroken(mp, f.id)) continue;
+      out.push({ id: f.id, r: mp.on.master ? G.MP.riskOf(mp, f.id, t) : 0 });
+    }
+    return out.sort((a, b) => b.r - a.r);
   };
 })();

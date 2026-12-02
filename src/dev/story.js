@@ -13,7 +13,7 @@ G.Dev = G.Dev || {};
   const MEME_USERS = 0.05;     //   그때 사용자 +비율
   const NUDGE_MAX = 4;         // stageNudge는 4까지(5 = 엔딩은 사용자 문턱 + us.thatapp만)
 
-  // 효과 어휘: money = 지금 수입 n분치 · users = 비율 · rating = ± · pts = 지금 칸 분석량의 비율 · stageNudge = 단계 +n
+  // 효과 어휘: money = 지금 수입 n분치 · users = 비율 · rating = ± · pts = 지금 칸 필요 진행량의 비율 · stageNudge = 단계 +n
   const E = (id, minStage, w, a, b) => ({ id, minStage, w, a: { eff: a }, b: { eff: b } });
   Dev.EVENTS = [
     E('bomb', 0, 3, { rating: -0.1, money: -5 }, { rating: -0.4 }),            // 별점 테러 → 사과문 / 무시
@@ -133,7 +133,7 @@ G.Dev = G.Dev || {};
     if (!dev || typeof dev !== 'object' || (pick !== 'a' && pick !== 'b')) return { ok: false };
     const s = evState(dev), e = s.cur && Dev.EVENT[s.cur];
     if (!e) return { ok: false };
-    dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };
+    dev.stats = dev.stats || { earned: 0, dev: 0, done: 0 };
     const eff = apply(w, e, pick);
     s.last[e.id] = pick;
     s.cur = null;

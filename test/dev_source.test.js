@@ -43,7 +43,9 @@ test('dev_works_without_pal', () => {
   assert.doesNotThrow(() => G2.MP.tick(w, 1, NOW, true));
   w.dev.prog['gold:1'] = 1e9;
   G2.MP.tick(w, 1, NOW, true);
-  assert.ok(w.mp2.owned.gold, 'finished feature unlocked through the dev core');
+  assert.deepStrictEqual([...w.dev.ready], ['gold'], 'finished → ready to deploy');
+  assert.ok(G2.Dev.ship(w, 'gold', NOW).ok);
+  assert.ok(w.mp2.owned.gold, 'deployed feature unlocked through the dev core');
   assert.strictEqual(w.mp2.owned.gold, 'dev');
   const w2 = G2.Save.newWorld(3, NOW);
   delete w2.dev;

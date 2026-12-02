@@ -129,12 +129,18 @@
 .dvs-step { color: var(--dv-acc2); font: 11px var(--mono); flex: 0 6 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dvs-sh .dvs-x { margin-left: auto; }
 .dvs-nums { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--dv-ink2); }
-.dvs-feeds, .dvs-stall, .dvs-empty { margin: 0; font-size: 11.5px; color: var(--dv-ink2); }
-.dvs-lbl { color: var(--dv-ink3); }
+.dvs-stall, .dvs-empty { margin: 0; font-size: 11.5px; color: var(--dv-ink2); }
 .dvs-stall { color: var(--dv-warn); }
 .dvs-empty { color: var(--dv-ink3); }
 .dvs-idle { margin: 2px 12px 8px; font-size: 11px; color: var(--dv-ink3); }
 .dvs-idle.off { color: var(--dv-warn); }
+.dvs-idle.sub { margin-top: -4px; }
+.dvs-idle.sub.off { color: var(--dv-ink3); }
+.dvs-slot.focus { box-shadow: inset 0 0 0 1px rgba(90,209,255,.35); }
+.dvs-ready { display: flex; align-items: center; gap: 6px; margin: 3px 10px; padding: 6px 8px; border-radius: 5px; border: 1px solid rgba(95,211,141,.45); background: rgba(95,211,141,.08); font-size: 12px; min-width: 0; }
+.dvs-ready b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dvs-ship { margin-left: auto; flex: none; padding: 3px 10px; border-radius: 4px; border: 0; background: var(--dv-ok); color: #0d1a12; font-weight: 700; font-size: 11.5px; cursor: pointer; }
+.dvs-ship:hover { filter: brightness(1.1); }
 .dvs-q { display: flex; align-items: center; gap: 8px; margin: 3px 10px; padding: 5px 8px; border-radius: 5px; background: var(--dv-card); border: 1px solid var(--dv-line); font-size: 12px; min-width: 0; }
 .dvs-q b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dvs-q.free { background: none; border-style: dashed; color: var(--dv-ink3); }
@@ -151,7 +157,6 @@
 .dvb-gh { display: flex; align-items: baseline; gap: 10px; padding-bottom: 5px; margin-bottom: 7px; border-bottom: 1px solid var(--dv-line); min-width: 0; }
 .dvb-gname { font: 700 11px var(--mono); color: var(--dv-acc2); text-transform: uppercase; letter-spacing: .06em; flex: none; }
 .dvb-gname::before { content: '# '; color: var(--dv-ink3); }
-.dvb-gacts { color: var(--dv-ink3); font-size: 11px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dvb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
 .dvb-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 9px 11px; border: 1px solid var(--dv-line); border-radius: 6px; background: var(--dv-card); min-width: 0; transition: border-color .15s, background .15s; }
 .dvb-card:hover { border-color: var(--dv-line2); background: #252932; }
@@ -160,6 +165,7 @@
 .dvb-card.st-queued { border-left: 3px solid var(--dv-warn); }
 .dvb-card.st-gated { opacity: .62; background: #1d1f25; }
 .dvb-card.st-done { opacity: .6; }
+.dvb-card.st-ready { border-color: rgba(95,211,141,.7); box-shadow: 0 0 0 1px rgba(95,211,141,.5) inset; }
 .dvb-card.flash { animation: dvFlash 1.2s ease-out 2; }
 @keyframes dvFlash { 0%, 100% { box-shadow: 0 0 0 1px var(--dv-acc) inset; } 40% { box-shadow: 0 0 0 2px var(--dv-acc2) inset, 0 0 18px rgba(61,139,253,.6); } }
 .dvb-top, .dvb-mid { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -170,9 +176,12 @@
 .dvb-badge.st-queued { background: rgba(245,184,75,.16); color: var(--dv-warn); }
 .dvb-badge.st-gated { background: rgba(255,255,255,.05); color: var(--dv-ink3); }
 .dvb-badge.st-done { background: rgba(255,255,255,.05); color: var(--dv-ink2); }
+.dvb-badge.st-ready { background: var(--dv-ok); color: #0d1a12; }
 .dvb-step { font: 11.5px var(--mono); color: var(--dv-ink2); }
 .dvb-req { margin-left: auto; color: var(--dv-ink3); font-size: 11px; white-space: nowrap; }
 .dvb-why, .dvb-again { margin: 0; font-size: 11px; color: var(--dv-warn); }
+.dvb-fc { margin: 0; font-size: 11px; line-height: 1.35; color: var(--dv-ink2); }
+.dvb-ship { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--dv-ok); }
 .dvb-again { color: var(--dv-acc2); }
 
 /* 도구 트리 맵 */

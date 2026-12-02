@@ -1,5 +1,5 @@
 'use strict';
-// 오프라인 정산 창: 개발 도구 돈 · 분석(r 없어도 뜬다) + 옛 "폐관하는 동안 …" 수선 정산(있을 때만, 같은 창)
+// 오프라인 정산 창: 개발 도구 돈 · 개발(r 없어도 뜬다) + 옛 "폐관하는 동안 …" 수선 정산(있을 때만, 같은 창)
 G.OfflineView = G.OfflineView || {};
 (() => {
   const h = G.h;
@@ -11,7 +11,8 @@ G.OfflineView = G.OfflineView || {};
       const F = G.DevView && G.DevView.fmt;
       lines.push(G.t('off.time', hm(dev.sec)));
       lines.push(G.t('dev.off.money', { n: F ? F.money(dev.money) : '$' + G.fmt(Math.floor(dev.money)) }));
-      lines.push(G.t('dev.off.pts', { n: G.fmt(Math.floor(dev.pts)) }));
+      // v2: 개발은 밤샘 인턴이 있어야 오프라인에도 돈다(그 시간 · 완성 수)
+      lines.push(dev.devSec > 0 ? G.t('dev.off.dev', { t: G.t('dev.unit.hm', hm(dev.devSec)) }) : G.t('dev.off.devNone', { name: G.t('dev.n.ana.intern') }));
     }
     if (r) {
       if (!dev) lines.push(G.t('off.time', hm(r.seconds)));

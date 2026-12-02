@@ -58,6 +58,24 @@ G.Dev = G.Dev || {};
     }
     return ev;
   };
+  // 예상(게시판 카드): 다음 단계를 개발하는 데 걸리는 초(돌고 있을 때) · 출시하면 목표 사용자 +X · 수익 +$Y/초.
+  //   지금 세계 기준, 그 단계 하나를 더 출시한(수리 카드면 고친) 세계와의 차이. capped = 출시해도 사용자 상한에 걸림
+  Dev.forecast = (w, id) => {
+    const dev = w && w.dev, nx = Dev.PROJ[id] && Dev.next(w, id);
+    if (!dev || !nx) return null;
+    const mp = (w.mp2 && typeof w.mp2 === 'object') ? w.mp2 : {};
+    const m2 = { owned: Object.assign({}, mp.owned || {}), caps: Object.assign({}, mp.caps || {}), broken: Object.assign({}, mp.broken || {}) };
+    if (nx.fix) delete m2.broken[id];
+    else if (nx.step === 1) { m2.owned[id] = 'dev'; m2.caps[id] = 0; }
+    else m2.caps[id] = nx.step - 1;
+    const t0 = Dev.usersTarget(w), t1 = Dev.usersTarget(Object.assign({}, w, { mp2: m2 }));
+    const cap = CFG().usersCap * fam(dev, 'users.cap') * fam(dev, 'users.top');
+    const users = Math.max(0, t1 - t0);
+    const out = { sec: Dev.etaOf ? Dev.etaOf(w, id) : null, users, money: users * Dev.unitPrice(w), step: nx.step };
+    if (t1 >= cap - 1e-6) out.capped = true;
+    if (nx.fix) out.fix = true;
+    return out;
+  };
   // 깨진 기능은 ModPal(mp2.broken)에 산다
   const brokenCount = w => (w && w.mp2 && w.mp2.broken && typeof w.mp2.broken === 'object' ? Object.keys(w.mp2.broken).filter(k => w.mp2.broken[k] === true).length : 0);
 
@@ -68,7 +86,7 @@ G.Dev = G.Dev || {};
     if (!(typeof sec === 'number' && sec > 0 && isFinite(sec))) sec = 0;
     dev.seen = dev.seen || { crash: 0, patch: 0 };
     dev.flags = dev.flags || {};
-    dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };
+    dev.stats = dev.stats || { earned: 0, dev: 0, done: 0 };
     const C = CFG(), before = num(dev.rating, C.rating0);
     let r = before, hit = false;
     const cr = (w.mp2 && typeof w.mp2.crashes === 'number' && isFinite(w.mp2.crashes)) ? w.mp2.crashes : 0;
@@ -105,38 +123,33 @@ G.Dev = G.Dev || {};
     return ev;
   };
 
-  // 오프라인: 돈(지금 사용자 · 단가) + 칸마다 방치 분석 × closedMul(칸 0은 logger 뒤) + 매크로(완성 직전까지만, 안 넘친다)
-  Dev.offline = (w, awayMs) => {
+  // 오프라인: 돈(지금 사용자 · 단가, 상한 offlineH + 정산 금고) + 개발(밤샘 인턴이면 100%, 전엔 offlineDevMul · 상한 devOffH + 야간 빌드).
+  //   개발은 완성 · 배포 대기 · 다음 칸 채우기까지 그대로 돈다(Dev.offlineDev). 결과 { sec, money, pts, devSec, done, fixed }
+  Dev.offlineDevSec = (w, awayMs) => {
+    const dev = w && w.dev, C = CFG();
+    if (!dev) return 0;
+    const mul = fam(dev, 'intern') ? 1 : num(C.offlineDevMul, 0);
+    return Math.min(awayMs, (num(C.devOffH, 1) + fam(dev, 'dev.offH')) * 3600000) / 1000 * mul;
+  };
+  Dev.offline = (w, awayMs, now) => {
     const dev = w && w.dev;
     if (!dev || !(typeof awayMs === 'number' && isFinite(awayMs)) || awayMs < 60000) return null;
     const C = CFG();
     const sec = Math.min(awayMs, (C.offlineH + fam(dev, 'offline.h')) * 3600000) / 1000;
     const money = Dev.income(w) * sec;
     dev.money = num(dev.money, 0) + money;
-    dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };
+    dev.stats = dev.stats || { earned: 0, dev: 0, done: 0 };
     dev.stats.earned = num(dev.stats.earned, 0) + money;
-    let pts = 0, fixed = [];
+    let fixed = [];
     if (Dev.autofix && w.mp2) {   // pt.autofix: 오프라인에도 상한(sec) 안에서 저절로 수리
       const ev = [];
       Dev.autofix(w, sec, ev);
       fixed = ev.map(e => e.id);
     }
-    // 칸마다: 방치(칸 0은 logger면 × closedMul, 작은 창은 늘 × closedMul) + 매크로. 완성 직전까지만
-    if (Array.isArray(dev.slots)) {
-      if (Dev.syncSlots) Dev.syncSlots(dev);
-      dev.prog = dev.prog || {};
-      dev.slots.forEach((s, i) => {
-        if (!s || s.p == null) return;
-        const P = Dev.PROJ[s.p], nx = P && Dev.next(w, s.p);
-        if (!nx) return;
-        if (Dev.gated && Dev.gated(w, s.p, nx.step)) return;
-        const r = Dev.idleRate(w, i, s.p, false);
-        const rate = r[0] + r[1] + (Dev.macroRate ? Dev.macroRate(w, s.p) : 0);
-        const cur = dev.prog[nx.key] || 0;
-        const add = Math.max(0, Math.min(rate * sec, nx.need - cur));
-        if (add > 0) { dev.prog[nx.key] = cur + add; pts += add; dev.stats.auto = num(dev.stats.auto, 0) + add; }
-      });
-    }
-    return { sec, money, pts, fixed };
+    const devSec = Dev.offlineDevSec(w, awayMs);
+    const r = Dev.offlineDev ? Dev.offlineDev(w, devSec, typeof now === 'number' ? now : Date.now()) : { pts: 0, ev: [] };
+    for (const e of r.ev) if (e.type === 'devFixed') fixed.push(e.id);
+    const done = r.ev.filter(e => e.type === 'devDone' || e.type === 'devReady').map(e => e.id);
+    return { sec, money, pts: r.pts, devSec, done, fixed };
   };
 })();

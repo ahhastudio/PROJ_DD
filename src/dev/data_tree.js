@@ -1,7 +1,7 @@
 'use strict';
 // 개발 도구 노드 트리 — 데이터만(규칙은 tree.js). DOM 없음. 근거: 설계서 5-4 · 5-4-1, 연구 06 §2 · §3.
 //   한 줄: { id, br, x, y, pre, cond, later?, lvPre?, max, tier, eff, cap? }
-//   br  가지 C 중심 · S 게임 속도 · A 분석 자동화 · Q 품질 · P 패치 대응 · U 사용자 · 판매
+//   br  가지 C 중심 · S 게임 속도 · A 개발 · Q 품질 · P 패치 대응 · U 사용자 · 판매
 //   x,y 고정 격자(0~24 × 0~14). 가운데 core.laptop(12,8), 그 바로 위가 첫 노드 spd.clock. 왼쪽 위 A · 오른쪽 위 U · 왼쪽 아래 Q · 오른쪽 아래 P
 //   pre    처음 살 때 필요한 노드: 'id'(Lv1) | {id, lv} | {feat}(그 기능 배포)
 //   lvPre  {레벨: pre 목록} — 그 레벨을 살 때 더 필요한 것
@@ -15,39 +15,32 @@ G.Dev = G.Dev || {};
 {
   const N = (id, br, x, y, max, tier, pre, eff, o) => Object.assign({ id, br, x, y, pre, cond: null, max, tier, eff }, o || {});
   const soon = later => ({ cond: 'soon', later: later || null });
-  const mac = (grp, x, y, tier, pre, later) =>
-    N('ana.m.' + grp, 'A', x, y, 5, tier, pre, [{ fam: 'ana.macro.' + grp, add: 1 }], { cond: later || null });
   G.Dev.NODES = [
     // ── C 중심 ──
     N('core.laptop', 'C', 12, 8, 1, 0, [], [{ flag: 'laptop' }]),
     N('core.nextgame', 'C', 12, 2, 1, 7, ['core.laptop'], [{ flag: 'nextgame' }], { cond: 'ending', cap: true }),
-    // ── S 게임 속도: Lv n = gameSpeed n단계 분석 열기. 레벨마다 다른 가지를 하나씩 요구해 배속만 파지 못하게 한다 ──
+    // ── S 게임 속도: Lv n = gameSpeed n단계 개발 열기. 레벨마다 다른 가지를 하나씩 요구해 배속만 파지 못하게 한다 ──
     N('spd.clock', 'S', 12, 7, 7, 0, ['core.laptop'], [{ fam: 'spd.open', add: 1 }],
       { lvPre: { 2: [{ feat: 'gameSpeed' }], 3: ['us.button'], 4: ['qa.trycatch'], 5: ['pt.diff'], 6: ['us.pro'], 7: [{ id: 'ana.multi', lv: 2 }] } }),
-    N('spd.smooth', 'S', 12, 5, 3, 3, [{ id: 'spd.clock', lv: 3 }], [{ fam: 'spd.risk', add: 0.15 }]),   // 배속 위험(spd.risk)
-    // ── A 분석 자동화 ──
-    N('ana.postit', 'A', 10, 7, 5, 0, ['core.laptop'], [{ fam: 'ana.hand', add: 0.5 }]),
-    N('ana.logger', 'A', 8, 7, 1, 1, ['ana.postit'], [{ flag: 'logger' }, { fam: 'ana.idle', add: 1 }]),   // 첫 자동화
-    N('ana.logbuf', 'A', 6, 7, 5, 1, ['ana.logger'], [{ fam: 'ana.idle', add: 0.5 }]),
-    N('ana.stuck', 'A', 10, 5, 3, 1, ['ana.postit'], [{ fam: 'ana.wall', add: 1 }]),
+    N('spd.smooth', 'S', 12, 5, 3, 3, [{ id: 'spd.clock', lv: 3 }], [{ fam: 'spd.risk', add: 0.15 }]),   // 프레임 보간기: 배속 과부하 −
+    N('spd.auto', 'S', 11, 3, 1, 2, [{ id: 'spd.clock', lv: 2 }], [{ flag: 'spdAuto' }]),   // 배속 예약: 게임을 켜면 배속이 저절로 켜진다
+    N('spd.stable', 'S', 13, 5, 3, 4, ['spd.smooth'], [{ fam: 'spd.halt', add: 0.25 }]),   // 배속 안정화: 배속 중 튕기면 멈춤 −
+    // ── A 개발(v2: 시간으로 진행. 판타지 행동과 상관없다) ──
+    N('ana.postit', 'A', 10, 7, 5, 0, ['core.laptop'], [{ fam: 'dev.speed', add: 0.2 }]),
+    N('ana.logger', 'A', 8, 7, 1, 1, ['ana.postit'], [{ flag: 'logger' }]),   // 첫 자동화: 게임 창을 꺼도 개발이 돈다
+    N('ana.logbuf', 'A', 6, 7, 5, 1, ['ana.logger'], [{ fam: 'dev.speed', add: 0.1 }]),
     N('ana.queue', 'A', 4, 7, 3, 2, ['ana.logbuf'], [{ fam: 'queue', add: 1 }]),
     N('ana.pattern', 'A', 6, 9, 3, 3, ['ana.logbuf'], [{ fam: 'need.new', add: 0.1 }]),
-    N('ana.dict', 'A', 4, 9, 3, 4, ['ana.pattern'], [{ fam: 'need.step', add: 0.1 }]),
-    // 매크로(Task 13, macro.js): Lv1 = 그 묶음 자동 행동 켜기, Lv당 ana.macro.<grp> +1. 짝 행동이 판타지에서 열려야 살 수 있다(cond)
-    mac('battle', 8, 5, 2, ['ana.logger']),
-    mac('supply', 6, 5, 2, ['ana.logger']),
-    mac('gold', 8, 3, 2, ['ana.m.battle']),
-    mac('recruit', 6, 3, 3, ['ana.m.supply'], 'act:recruit'),
-    mac('bounty', 4, 3, 3, ['ana.m.supply'], 'act:quests'),
-    mac('pay', 5, 2, 3, ['ana.m.recruit']),
-    mac('duel', 8, 1, 4, ['ana.m.gold'], 'act:duel'),
-    mac('lose', 10, 3, 4, ['ana.m.battle', 'ana.stuck']),
-    mac('chores', 4, 1, 5, ['ana.m.bounty', 'ana.m.duel'], 'act:delve'),
-    // 다중 실행기 = 동시 개발 칸 1 → 2 · 4 · 8 (Task 13)
-    N('ana.multi', 'A', 7, 4, 3, 3, ['ana.m.battle', 'ana.m.supply'], [{ fam: 'slots', add: [1, 2, 4] }],
-      { lvPre: { 2: [{ id: 'qa.stab', lv: 3 }], 3: [{ id: 'qa.changelog', lv: 3 }] } }),
-    N('ana.intern', 'A', 2, 5, 1, 6, ['ana.m.chores', { id: 'ana.multi', lv: 3 }, 'ana.queue'],
-      [{ fam: 'ana.macro', add: 1 }, { flag: 'intern' }], { cap: true }),
+    N('ana.dict', 'A', 4, 9, 3, 4, ['ana.pattern'], [{ fam: 'need.step', add: 0.15 }]),
+    N('ana.reuse', 'A', 2, 9, 3, 4, ['ana.dict'], [{ fam: 'need.reuse', add: 0.2 }]),   // 같은 묶음 두 번째 기능부터
+    N('ana.stuck', 'A', 10, 5, 3, 1, ['ana.postit'], [{ fam: 'dev.high', add: 0.3 }]),   // 높은 단계 기능 속도
+    N('ana.focus', 'A', 8, 5, 3, 2, ['ana.logger'], [{ fam: 'dev.focus', add: 0.5 }]),   // 칸 1(첫 칸)만
+    N('ana.deploy', 'A', 8, 3, 1, 4, ['ana.focus'], [{ flag: 'autoDeploy' }]),   // 완성하면 저절로 배포
+    // 다중 실행기 = 동시 개발 칸 1 → 2 · 4 · 8
+    N('ana.multi', 'A', 6, 5, 3, 3, ['ana.focus'], [{ fam: 'slots', add: [1, 2, 4] }],
+      { lvPre: { 2: ['qa.buffer'], 3: [{ id: 'qa.changelog', lv: 3 }] } }),
+    N('ana.intern', 'A', 4, 5, 1, 6, [{ id: 'ana.multi', lv: 3 }, 'ana.queue'], [{ flag: 'intern' }], { cap: true }),   // 오프라인에도 100%
+    N('ana.night', 'A', 2, 5, 3, 4, ['ana.intern'], [{ fam: 'dev.offH', add: 1 }]),   // 오프라인 개발 상한 +1시간
     // ── Q 품질(Task 11) ──
     N('qa.trycatch', 'Q', 10, 11, 3, 1, ['core.laptop'], [{ fam: 'gauge.rate', add: 0.1 }], { cond: 'firstCrash' }),
     N('qa.restart', 'Q', 8, 11, 2, 2, ['qa.trycatch'], [{ fam: 'halt.ms', add: -20000 }]),
@@ -90,15 +83,12 @@ G.Dev = G.Dev || {};
   for (const n of G.Dev.NODES) G.Dev.NODE[n.id] = n;
   // 가족 종류: mul = 1 + Σ · cut = max(0.1, 1 − Σ) · add = Σ · flag = 하나라도. 가족 안은 더하고, 공식에서 가족끼리 곱한다
   G.Dev.FAMS = Object.assign(G.Dev.FAMS || {}, {
-    'ana.hand': 'mul', 'ana.idle': 'mul', 'ana.wall': 'mul', 'ana.macro': 'mul', queue: 'add', slots: 'add', 'spd.open': 'add',
-    'need.new': 'cut', 'need.step': 'cut', 'need.fix': 'cut', 'spd.risk': 'cut',
+    'dev.speed': 'mul', 'dev.focus': 'mul', 'dev.high': 'mul', 'dev.offH': 'add', queue: 'add', slots: 'add', 'spd.open': 'add',
+    'need.new': 'cut', 'need.step': 'cut', 'need.reuse': 'cut', 'need.fix': 'cut', 'spd.risk': 'cut', 'spd.halt': 'cut',
     'gauge.rate': 'cut', 'gauge.lump': 'cut', 'gauge.decay': 'mul', 'halt.ms': 'add', 'rating.hit': 'cut', 'rating.rec': 'mul', 'event.hit': 'cut',
     'patch.break': 'cut', 'patch.loss': 'cut', 'patch.rating': 'cut', 'fix.idle': 'add',
     'users.mul': 'mul', 'users.top': 'mul', 'users.cap': 'mul', 'users.grow': 'mul', 'users.burst': 'add', 'users.lump': 'add',
     price: 'mul', 'price.pro': 'mul', 'offline.h': 'add',
   });
-  for (const n of G.Dev.NODES) for (const e of n.eff) {
-    if (e.flag) G.Dev.FAMS[e.flag] = 'flag';
-    else if (e.fam.indexOf('ana.macro.') === 0) G.Dev.FAMS[e.fam] = 'add';
-  }
+  for (const n of G.Dev.NODES) for (const e of n.eff) if (e.flag) G.Dev.FAMS[e.flag] = 'flag';
 }

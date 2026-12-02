@@ -1,11 +1,13 @@
 'use strict';
-// 개발자 메타 봇: 「자기 트레이너를 쓰는 플레이어」를 가짜 시각으로 돌려 장 하나(방치 용사단)의 걸음을 잰다(메타 설계서 8절).
+// 개발자 메타 봇: 「자기 트레이너를 쓰는 플레이어」를 가짜 시각으로 돌려 장 하나(방치 용사단)의 걸음을 잰다(v2 설계서 「측정」).
 //   node tools/devbot.js [--seeds=1-8] [--hours=12(접속 시간 상한)] [--session=40/20(접속 분/휴식 분)] [--awake=16(하루 깨어 있는 시간)]
 //     [--slice=2000(시계 조각 ms)] [--verbose(아하 · 노드 구매 줄)]
 // 정책(사람이 누를 수 있는 클릭만, 공개 G.Fan.* · G.Dev.* · G.MP.* 호출만):
 //   · 접속 중엔 판타지 창을 열어 두고 fanbot 정책(makePlayer.manage)으로 플레이 — 접속 처음과 10분마다
-//   · 1분마다 「개발 도구」 확인: 사건은 a · 빈 칸(막힌 칸 포함)에 완성이 가장 빠른 열린 카드 · 대기열도 채움 ·
+//   · 1분마다 「개발 도구」 확인: 사건은 a · 배포 대기는 「배포」 클릭 · 빈 칸(막힌 칸 포함)에 카드 예상 줄로 가장 이득인 카드
+//     (수리 카드 먼저, 그다음 예상 수익 ÷ 개발 시간이 큰 것, 수익이 같으면 빨리 끝나는 것) · 대기열도 같은 순서 ·
 //     돈이 되는 대로 가장 싼 살 수 있는 노드부터 산다(사기 = 맵 클릭/패널 버튼)
+//   · v2: 개발은 시간으로만 — 판타지 행동은 개발에 쓰이지 않는다(봇도 VIP 버튼 같은 「개발용 클릭」을 하지 않는다)
 //   · ModPal: 마스터를 켜고, 소유 기능 중 위험 합이 다음 확인까지 게이지를 70 아래로 두는 조합을 켠다(배속은 늘 최고 단계).
 //     한 번 쓰는 기능(의뢰 즉시 완료 · 스테이지 건너뛰기 · 조각)은 정리 때 게이지 여유가 있으면 쓴다
 //   · 접속 · 휴식 비율은 --session, 밤 8시간 오프라인 하루 1번. 돌아오면 Dev.offline(실제 게임의 불러오기와 같다)
@@ -17,8 +19,6 @@ const { makePlayer, MANAGE_SEC, simClock } = require(path.join(__dirname, 'fanbo
 const MIN = 60000, HOUR = 3600000;
 const CHECK_SEC = 60;       // 개발 도구 · ModPal 확인 간격(접속 초)
 const GAUGE_CAP = 70;       // 위험 합이 이 아래로
-const RATE_WIN = 30;        // 손 · 자동 분석 속도 비교 창(접속 분)
-const ACT_WIN = 10;         // 카드 완성 예상에 쓰는 최근 행동 창(접속 분)
 
 // tune: { 'Dev.CFG.offlineH': 1, 'Dev/NODE/us.vault/eff/0/add': 1 } — 조정 실험용 덮어쓰기(점이 든 id는 '/'로 나눈다)
 function applyTune(G, tune) {
@@ -41,62 +41,47 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   w.wm = { wins: { fantasy: { open: true }, xiuxian: { open: false } } };
   const fan = w.fan, dev = w.dev, mp = w.mp2;
 
-  // 최근 행동(접속 분 단위 통) — 사람이 보는 「이 카드가 얼마나 빨리 차나」 감각
-  const actBins = [];
-  let curBin = {};
-  const actTot = {};   // 행동 누계(봇 기록)
-  Fan.onAct((f, key, n) => { if (f !== fan) return; curBin[key] = (curBin[key] || 0) + n; actTot[key] = (actTot[key] || 0) + n; });
-
   let t = day0, onSec = 0, awakeStart = day0, ended = false;
-  const aha = [], log = [], rateBins = [];   // rateBins: 접속 분마다 [손 증가, 자동 증가, 칸들]
-  let innerEnd = null, autoOver = null, lastStats = { hand: 0, auto: 0 }, firstShip = null, firstPatch = null, spd3 = null, endAt = null;
+  const aha = [], log = [];
+  let innerEnd = null, firstShip = null, firstPatch = null, spd3 = null, endAt = null, offDev = 0;
   const onMin = () => onSec / 60;
   let lastProg = 0, dead = { min: 0, at: 0 };   // 가장 긴 「아무 일도 없는」 구간: 배포 · 수리 · 노드 구매 사이(접속 분)
   const progress = () => { const g = onMin() - lastProg; if (g > dead.min) dead = { min: +g.toFixed(1), at: +lastProg.toFixed(1) }; lastProg = onMin(); };
   const mark = (k, extra) => { aha.push({ k, min: +onMin().toFixed(1), day: +((t - day0) / 86400000).toFixed(2) }); if (verbose) log.push(`[${onMin().toFixed(1)}m] aha ${k}${extra ? ' ' + extra : ''}`); };
   const gnow = () => C.fanNow(w, t);
 
-  // ── 카드 고르기: 완성이 가장 빠른 열린 카드 ──
-  const actRate = () => {
-    const sum = {}, bins = actBins.slice(-ACT_WIN), n = ACT_WIN;   // 늘 ACT_WIN분으로 나눈다(정리 때 몰리는 행동을 부풀리지 않게)
-    for (const b of bins) for (const k in b) sum[k] = (sum[k] || 0) + b[k];
-    for (const k in sum) sum[k] /= n * 60;
-    return sum;
-  };
-  const etaOf = (id, i, ar) => {
+  // ── 카드 고르기: 카드 예상 줄(Dev.forecast)로 — 수리 먼저, 그다음 수익 ÷ 개발 시간 ──
+  const score = id => {
     const c = Dev.card(w, id);
-    if (!c || c.state !== 'open') return Infinity;
-    const P0 = Dev.PROJ[id], r = Dev.idleRate(w, i, id, true);
-    let rate = r[0] + r[1] + (Dev.macroRate ? Dev.macroRate(w, id) : 0);
-    if (i === 0) {
-      const hand = Dev.fam(dev, 'ana.hand'), wall = Dev.fam(dev, 'ana.wall');
-      for (const k in P0.acts) if (ar[k]) rate += ar[k] * P0.acts[k] * hand * (Dev.WALL[k] ? wall : 1);
-    }
-    return rate > 0 ? Math.max(0, c.need - c.pts) / rate : Infinity;
+    if (!c || (c.state !== 'open' && c.state !== 'dev')) return -Infinity;
+    const f = Dev.forecast(w, id);
+    if (!f || !(f.sec > 0)) return -Infinity;
+    return (c.fix ? 1e6 : 0) + (f.money + 1e-6) / f.sec;   // 수익 0이면 빨리 끝나는 것
   };
-  // review: 정리 때(10분마다) 지금 칸의 남은 시간이 가장 빠른 다른 카드의 2배를 넘으면 바꾼다(진행은 남는다)
+  // review: 정리 때(10분마다) 지금 칸의 점수가 가장 좋은 다른 카드의 절반도 안 되면 바꾼다(진행은 남는다)
   const pickCards = review => {
-    const ar = actRate();
     Dev.syncSlots(dev);
     dev.slots.forEach((s, i) => {
       const cur = s.p, c = cur != null ? Dev.card(w, cur) : null;
       if (c && c.state === 'dev' && !review) return;
+      const keep = c && c.state === 'dev' ? score(cur) : -Infinity;
       if (cur != null) Dev.assign(w, i, null);
-      let best = null, bt = Infinity;
-      for (const id in Dev.PROJ) { const e = etaOf(id, i, ar); if (e < bt) { bt = e; best = id; } }
-      if (cur != null && Dev.card(w, cur).state === 'open' && !(bt * 2 < etaOf(cur, i, ar))) best = cur;
+      let best = null, bs = -Infinity;
+      for (const id in Dev.PROJ) { const v = score(id); if (v > bs) { bs = v; best = id; } }
+      if (cur != null && keep > -Infinity && !(bs > keep * 2)) best = cur;
       if (best) Dev.assign(w, i, best);
     });
-    // 대기열: 남은 열린 카드 중 칸 0 기준으로 빠른 순
     const cap = Dev.queueCap(dev);
     if (cap > 0 && dev.queue.length < cap) {
-      const cand = Object.keys(Dev.PROJ).filter(id => !dev.queue.includes(id)).map(id => [id, etaOf(id, 0, ar)]).filter(x => x[1] < Infinity).sort((a, b) => a[1] - b[1]);
+      const cand = Object.keys(Dev.PROJ).filter(id => !dev.queue.includes(id)).map(id => [id, score(id)]).filter(x => x[1] > -Infinity).sort((a, b) => b[1] - a[1]);
       for (const [id] of cand) { if (dev.queue.length >= cap) break; Dev.enqueue(w, id); }
     }
   };
+  // 배포 대기 → 「배포」 클릭(자동 배포 노드 전)
+  const shipAll = () => { for (const id of [...(dev.ready || [])]) { const r = Dev.ship(w, id, t); if (r.ok) onEvents(r.ev); } };
 
   // ── 사기: 가장 싼 살 수 있는 노드부터 ──
-  const AHA_NODE = { 'ana.logger': 'logger', 'ana.queue': 'queue', 'ana.intern': 'intern' };
+  const AHA_NODE = { 'ana.logger': 'logger', 'ana.queue': 'queue', 'ana.deploy': 'deploy', 'ana.intern': 'intern' };
   let repairCm = 0;
   const buyAll = () => {
     for (let guard = 0; guard < 500; guard++) {
@@ -175,17 +160,10 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
       else if (e.type === 'devStage' && verbose) log.push(`[${onMin().toFixed(1)}m] stage ${e.stage}`);
     }
   };
-  // 칸 0이 보여 주기 · 수첩 기능을 개발 중이면 그 화면을 연다 / 가짜 충전 버튼을 한 번 누른다(사람이 하는 클릭)
-  const focusClicks = () => {
-    const id = dev.slots[0] && dev.slots[0].p, P0 = id && Dev.PROJ[id];
-    if (!P0 || !w.wm.wins.fantasy.open) return;
-    if (P0.acts.vipView || P0.acts.fakePay) { Fan.act(fan, 'vipView', 1, gnow()); Fan.fakePurchase(fan, null); }
-    if (P0.acts.journalOpen && fan.unlocked.journal) Fan.act(fan, 'journalOpen', 1, gnow());
-  };
   const check = review => {
-    focusClicks();
     if (dev.ev && dev.ev.cur) { const id = dev.ev.cur, r = Dev.choose(w, 'a'); if (r.eff && r.eff.ev) onEvents(r.eff.ev); if (verbose) log.push(`[${onMin().toFixed(1)}m] event ${id}`); }
     if (dev.ended && !ended) { ended = true; endAt = onMin(); mark('ending'); }
+    shipAll();
     buyAll();
     pickCards(review);
     modpal();
@@ -206,16 +184,6 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
       t += CHECK_SEC * 1000; onSec += CHECK_SEC;
       onEvents(evs);
       clock.set(gnow());
-      actBins.push(curBin); curBin = {};
-      if (actBins.length > 60) actBins.shift();
-      const st = dev.stats;
-      rateBins.push([st.hand - lastStats.hand, st.auto - lastStats.auto, dev.slots.map(x => x.p).join('+')]);
-      lastStats = { hand: st.hand, auto: st.auto };
-      if (autoOver == null && rateBins.length >= RATE_WIN) {
-        let h = 0, a = 0;
-        for (const b of rateBins.slice(-RATE_WIN)) { h += b[0]; a += b[1]; }
-        if (a > h) autoOver = onMin();
-      }
       const mg = (s + CHECK_SEC) % MANAGE_SEC === 0;
       if (mg) { P.manage(fan, gnow(), rng); actions(); }
       check(mg);
@@ -227,15 +195,16 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     let away = off * MIN;
     if (t + away - awakeStart >= awake * HOUR) { away = Math.max(away, awakeStart + 24 * HOUR - t); awakeStart += 24 * HOUR; }
     t += away;
-    Dev.offline(w, away);
+    const r = Dev.offline(w, away, t);
+    if (r) { offDev += r.devSec; if (verbose && r.done.length) log.push(`[${onMin().toFixed(1)}m] offline done ${r.done.join(',')}`); }
   }
   return {
     seed, endMin: endAt, endDay: endAt == null ? null : +((t - day0) / 86400000).toFixed(2), logger: (aha.find(a => a.k === 'logger') || {}).min ?? null,
-    autoOver, innerEnd, dead, rateBins, aha, ch: chapter(), actTot, stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
+    innerEnd, dead, aha, ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
   };
 }
 
-const AHA_KEYS = ['ship', 'logger', 'queue', 'patch', 'multi1', 'multi2', 'multi3', 'spd3', 'repair+cm', 'intern', 'ending'];
+const AHA_KEYS = ['ship', 'logger', 'queue', 'patch', 'multi1', 'deploy', 'multi2', 'multi3', 'spd3', 'repair+cm', 'intern', 'ending'];
 // 아하 간격(분): 시각 순으로 정렬한 아하 사이(시작 0 → 첫 아하는 넣지 않는다)
 const gapsOf = aha => { const m = aha.map(a => a.min).sort((a, b) => a - b), g = []; for (let i = 1; i < m.length; i++) g.push(+(m[i] - m[i - 1]).toFixed(1)); return g; };
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
@@ -251,16 +220,16 @@ if (require.main === module) {
   const tune = process.env.TUNE ? JSON.parse(process.env.TUNE) : undefined;
   const h = m => (m == null ? '  -  ' : (Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0')).padStart(5));
   console.log(`devbot seeds ${seeds.join(',')} · 접속 상한 ${hours}시간 · 접속 ${on}분/휴식 ${off}분 · 깨어 ${awake}시간 · 조각 ${sliceMs}ms`);
-  console.log('시드 |  엔딩(날) | 첫자동 | 자동>손 | 장(안쪽 엔딩) | 빈 구간 | 아하 간격 중앙/최대 | ' + AHA_KEYS.join(' '));
+  console.log('시드 |  엔딩(날) | 첫자동 | 장(안쪽 엔딩) | 빈 구간 | 오프개발h | 아하 간격 중앙/최대 | ' + AHA_KEYS.join(' '));
   const runs = [];
   for (const seed of seeds) {
     const r = runDevBot({ seed, hours, on, off, awake, sliceMs, tune, verbose });
     runs.push(r);
     const g = gapsOf(r.aha), at = k => { const a = r.aha.find(x => x.k === k); return a ? h(a.min) : '  -  '; };
-    console.log(`${String(seed).padStart(4)} | ${h(r.endMin)}(${r.endDay == null ? '-' : r.endDay.toFixed(1)}) | ${h(r.logger)} | ${h(r.autoOver)} | ${String(r.ch).padStart(2)}(${h(r.innerEnd)}) | ${String(Math.round(r.dead.min)).padStart(4)}분 | ${String(median(g)).padStart(5)}/${String(Math.max(...g)).padStart(5)} | ` + AHA_KEYS.map(at).join(' '));
+    console.log(`${String(seed).padStart(4)} | ${h(r.endMin)}(${r.endDay == null ? '-' : r.endDay.toFixed(1)}) | ${h(r.logger)} | ${String(r.ch).padStart(2)}(${h(r.innerEnd)}) | ${String(Math.round(r.dead.min)).padStart(4)}분 | ${String(r.offDevH).padStart(6)} | ${String(median(g)).padStart(5)}/${String(Math.max(...g)).padStart(5)} | ` + AHA_KEYS.map(at).join(' '));
     if (verbose) { for (const l of r.log) console.log('   ' + l); for (const x of r.timeline) console.log('   ' + JSON.stringify(x)); console.log('   nodes ' + JSON.stringify(r.nodes)); }
   }
   const e = runs.map(r => r.endMin).filter(x => x != null);
-  console.log(`엔딩 중앙 ${h(median(e))} · 최소 ${h(Math.min(...e))} · 최대 ${h(Math.max(...e))} (${e.length}/${runs.length}) · 첫 자동화 중앙 ${h(median(runs.map(r => r.logger)))} · 자동>손 중앙 ${h(median(runs.map(r => r.autoOver).filter(x => x != null)))}` +
-    ` · 아하 간격 중앙 ${median([].concat(...runs.map(r => gapsOf(r.aha))))}분`);
+  console.log(`엔딩 중앙 ${h(median(e))} · 최소 ${h(Math.min(...e))} · 최대 ${h(Math.max(...e))} (${e.length}/${runs.length}) · 첫 자동화 중앙 ${h(median(runs.map(r => r.logger)))}` +
+    ` · 아하 간격 중앙 ${median([].concat(...runs.map(r => gapsOf(r.aha))))}분 · 최대 ${Math.max(...[].concat(...runs.map(r => gapsOf(r.aha))))}분`);
 }

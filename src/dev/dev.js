@@ -1,53 +1,28 @@
 'use strict';
-// 개발 도구 규칙 핵심 — 요청 게시판 카드 · 개발 칸 · 분석 · 자동 배포. DOM 없음. 상태는 world.dev.
-// 판타지 상태는 읽기만 한다: 행동 사건(G.Fan.onAct)은 판타지 객체별 수신함(WeakMap)에만 모으고, tick에서 꺼낸다.
+// 개발 도구 규칙 핵심 — 요청 게시판 카드 · 개발 칸 · 시간 개발 · 배포. DOM 없음. 상태는 world.dev.
+// v2(2026-12-03 설계서): 개발은 시간으로만 진행한다. 판타지 행동(G.Fan.act)은 개발에 쓰지 않는다. 판타지 상태는 읽기만 한다.
+//   자동화 단계: 처음엔 게임 창이 도는 동안만 · 메모리 로거(logger) 뒤엔 창을 꺼도 · 밤샘 인턴(intern) 뒤엔 오프라인에도 100%.
+//   완성하면 「배포 대기」(dev.ready)에 들고 있다가 배포 한 번 클릭(Dev.ship). 자동 배포(autoDeploy) 뒤엔 저절로.
 G.Dev = G.Dev || {};
 (() => {
   const Dev = G.Dev, CFG = () => Dev.CFG;
   const feat = id => (G.MP && G.MP.FEATURES ? G.MP.FEATURES.find(f => f.id === id) : null);
 
   Dev.newState = () => ({
-    v: 1, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], nodes: { 'core.laptop': 1 },
-    seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, hand: 0, auto: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
+    v: 2, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], ready: [], fresh: [], nodes: { 'core.laptop': 1 },
+    seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, dev: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
     ev: { cur: null, nextAt: 0, last: {}, n: 0, at: 0 },
     stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, ui: { tab: 'board', sel: null, hl: null },
   });
 
-  // 배율 가족 — Task 8(tree.js)이 노드 효과로 채운다. 여기서는 노드 없음 = 기본값(mul · cut 1, add 0, flag 거짓).
-  Dev.FAMS = Object.assign({ 'ana.hand': 'mul', 'ana.idle': 'mul', 'ana.wall': 'mul', queue: 'add', logger: 'flag' }, Dev.FAMS || {});
+  // 배율 가족 — tree.js가 노드 효과로 채운다. 여기서는 노드 없음 = 기본값(mul · cut 1, add 0, flag 거짓).
+  Dev.FAMS = Object.assign({ 'dev.speed': 'mul', queue: 'add', logger: 'flag' }, Dev.FAMS || {});
   Dev.fam = (dev, key) => {
     const t = Dev.FAMS[key];
     return t === 'flag' ? false : t === 'add' ? 0 : 1;
   };
-  const fam = (dev, key) => Dev.fam(dev, key);   // 늘 지금의 Dev.fam을 부른다(Task 8 · 시험이 바꿔 끼운다)
-
-  // ── 수신함: fan → {actKey: n}. 판타지 객체에는 아무것도 쓰지 않는다 ──
-  const INBOX = new WeakMap();
-  if (G.Fan && G.Fan.onAct) {
-    G.Fan.onAct((fan, key, n) => {
-      if (!fan || typeof fan !== 'object' || !(typeof n === 'number' && n > 0 && isFinite(n))) return;
-      let box = INBOX.get(fan);
-      if (!box) { box = {}; INBOX.set(fan, box); }
-      box[key] = (box[key] || 0) + n;
-    });
-  }
-  const takeInbox = fan => {
-    if (!fan || typeof fan !== 'object') return null;
-    const box = INBOX.get(fan);
-    if (box) INBOX.delete(fan);
-    return box || null;
-  };
-  // 행동 예산(CFG.actCap): 키마다 모아 둔 횟수. 실행 상태라 저장하지 않는다(새로 불러오면 가득 — 많아야 actCap번)
-  const BUDGET = new WeakMap();
-  const budget = (dev, box, sec) => {
-    const cap = CFG().actCap || {}, per = CFG().actCapSec > 0 ? CFG().actCapSec : 60;
-    let b = BUDGET.get(dev);
-    if (!b) { b = {}; BUDGET.set(dev, b); }
-    for (const k in cap) {
-      b[k] = Math.min(cap[k], (k in b ? b[k] : cap[k]) + sec / per);
-      if (box && box[k] > 0) { const n = Math.min(box[k], b[k]); box[k] = n; b[k] -= n; }
-    }
-  };
+  const fam = (dev, key) => Dev.fam(dev, key);   // 늘 지금의 Dev.fam을 부른다(tree.js · 시험이 바꿔 끼운다)
+  const readyOf = dev => (dev && Array.isArray(dev.ready) ? dev.ready : []);
 
   // 다음 개발 단계: step 1 = 해금, value 기능은 단계마다 하나씩(caps + 2). 끝이면 null.
   Dev.needOf = (id, step) => {
@@ -69,11 +44,22 @@ G.Dev = G.Dev || {};
       step = (mp.caps[id] || 0) + 2;
       if (step > f.steps.length) return null;
     }
-    // 패턴 인식기(need.new) = 첫 완성, 시그니처 사전(need.step) = 높은 단계
-    const cut = w && w.dev ? fam(w.dev, step === 1 ? 'need.new' : 'need.step') : 1;
+    // 패턴 인식기(need.new) = 첫 완성, 시그니처 사전(need.step) = 높은 단계, 코드 재사용(need.reuse) = 같은 묶음에 이미 배포한 기능이 있는 첫 완성
+    let cut = 1;
+    if (w && w.dev) {
+      cut = fam(w.dev, step === 1 ? 'need.new' : 'need.step');
+      if (step === 1 && Dev.reused(w, id)) cut *= fam(w.dev, 'need.reuse');
+    }
     return { key: id + ':' + step, step, need: Math.round(Dev.needOf(id, step) * cut) };
   };
-  // 그 단계를 지금 분석할 수 없는 까닭(없으면 null): gameSpeed n단계는 spd.clock Lv n, 나머지는 그 행동이 판타지에서 열려야 한다
+  // 같은 묶음의 다른 기능을 이미 배포했나(코드 재사용 노드가 줄여 주는 카드)
+  Dev.reused = (w, id) => {
+    const P = Dev.PROJ[id], mp = w && w.mp2;
+    if (!P || !mp || !mp.owned) return false;
+    for (const o in mp.owned) if (o !== id && Dev.PROJ[o] && Dev.PROJ[o].grp === P.grp) return true;
+    return false;
+  };
+  // 그 단계를 지금 개발할 수 없는 까닭(없으면 null): gameSpeed n단계는 spd.clock Lv n, 나머지는 그 화면이 판타지에서 열려야 한다
   const gateWhy = (w, id, step) => {
     const P = Dev.PROJ[id], dev = w && w.dev;
     if (id === 'gameSpeed') {
@@ -94,6 +80,7 @@ G.Dev = G.Dev || {};
     const req = Math.round(usersOf(w) * P.users * 0.1) + 12;
     const nx = Dev.next(w, id);
     if (!nx) return { id, state: 'done', need: 0, pts: 0, req };
+    if (!nx.fix && readyOf(w && w.dev).includes(id)) return { id, state: 'ready', step: nx.step, need: nx.need, pts: nx.need, req };
     const dev = w && w.dev, pts = (dev && dev.prog && dev.prog[nx.key]) || 0;
     const why = gateWhy(w, id, nx.step);
     const c = { id, state: why ? 'gated' : slotOf(dev, id) >= 0 ? 'dev' : 'open', need: nx.need, pts, req };
@@ -112,6 +99,7 @@ G.Dev = G.Dev || {};
     const c = Dev.card(w, id);
     if (!c) return no('dev.why.unknown');
     if (c.state === 'done') return no('dev.why.done');
+    if (c.state === 'ready') return no('dev.why.ready');
     if (c.state === 'gated') return { ok: false, why: c.why };
     if (c.state === 'dev') return no('dev.why.busy');
     dev.slots[slot].p = id;
@@ -130,6 +118,7 @@ G.Dev = G.Dev || {};
     const c = Dev.card(w, id);
     if (!c) return no('dev.why.unknown');
     if (c.state === 'done') return no('dev.why.done');
+    if (c.state === 'ready') return no('dev.why.ready');
     if (c.state === 'dev') return no('dev.why.busy');
     if (dev.queue.includes(id)) return no('dev.why.queued');
     if (dev.queue.length >= cap) return no('dev.why.queueFull');
@@ -155,7 +144,7 @@ G.Dev = G.Dev || {};
     if (c && c.state === 'open') s.p = id;
   };
 
-  // 개발 칸 수 = 다중 실행기 단계([1, 2, 4, 8]). 칸 0 = 진짜 방치 용사단 창, 칸 1+ = 작은 창(분석만)
+  // 개발 칸 수 = 다중 실행기 단계([1, 2, 4, 8]). 칸 1+ = 작은 창(진행 바만)
   Dev.slotCount = dev => Math.max(1, Math.min(8, 1 + (fam(dev, 'slots') || 0)));
   // 칸 배열을 칸 수에 맞춘다(노드는 안 팔리므로 늘기만 한다. 넘치는 칸은 고친 저장에서만 생긴다)
   Dev.syncSlots = dev => {
@@ -164,87 +153,184 @@ G.Dev = G.Dev || {};
     while (dev.slots.length < n) dev.slots.push({ p: null });
     if (dev.slots.length > n) dev.slots.length = n;
   };
-  // 칸 i가 받는 방치 분석/초 — 칸 0: 창이 돌면 idleRate × ana.idle(gameSpeed는 손 몫), 닫혀도 logger면 × closedMul.
-  //   칸 1+(작은 창): 늘 idleRate × closedMul × ana.idle. 반환 [손 몫, 자동 몫]
-  Dev.idleRate = (w, i, id, running) => {
-    const dev = w.dev, C = CFG(), idle = C.idleRate * fam(dev, 'ana.idle');
-    if (i > 0) return [0, idle * C.closedMul];
-    const spd = id === 'gameSpeed', rate = spd ? Dev.PROJ[id].acts.idleSec * fam(dev, 'ana.hand') : idle;
-    if (running) return spd ? [rate, 0] : [0, rate];
-    return [0, fam(dev, 'logger') ? rate * C.closedMul : 0];
+  // 칸 i에서 그 기능이 받는 개발 속도(진행/초, 돌고 있을 때): devRate × dev.speed × (칸 0이면 집중 모드) × (높은 단계 기능이면 막힘 감지기)
+  //   i = -1이면 「어느 칸이든」(집중 모드 없이)
+  Dev.slotRate = (w, i, id) => {
+    const dev = w && w.dev, P = Dev.PROJ[id];
+    if (!dev || !P) return 0;
+    return CFG().devRate * fam(dev, 'dev.speed') * (i === 0 ? fam(dev, 'dev.focus') : 1) * (P.need >= CFG().highTier ? fam(dev, 'dev.high') : 1);
+  };
+  // 지금 개발이 도는 비율: 게임 창이 돌면 1, 아니면 메모리 로거가 있어야 1(없으면 0). 오프라인은 Dev.offline
+  Dev.runMul = (w, running) => (running || fam(w && w.dev, 'logger') ? 1 : 0);
+  // 그 기능이 다 될 때까지 남은 초(돌고 있을 때). 칸에 있으면 그 칸, 없으면 빈 칸(없으면 칸 2 — 집중 모드 없이)
+  Dev.etaOf = (w, id) => {
+    const dev = w && w.dev, nx = Dev.next(w, id);
+    if (!dev || !nx) return null;
+    let i = slotOf(dev, id);
+    if (i < 0) i = Array.isArray(dev.slots) ? dev.slots.findIndex(s => s && s.p == null) : -1;
+    const r = Dev.slotRate(w, i, id), left = Math.max(0, nx.need - ((dev.prog && dev.prog[nx.key]) || 0));
+    return r > 0 ? left / r : null;
   };
 
-  // 자동 배치(pt.repairfirst · 카드 누르기): 그 카드가 가장 잘 도는 빈 칸. 칸 0이 비면 칸 0.
-  //   칸 0이 차 있고 카드가 손 몫으로 도는 것(gameSpeed — 작은 창에선 ~80배 느리다)이면
-  //   칸 0의 카드(손 몫이 아닌 것)를 빈 작은 창으로 옮기고 칸 0에 놓는다. 놓은 칸(없으면 -1)을 돌려준다.
+  // 카드 누르기 · 패치 수리 자동 배치: 빈 칸에 놓는다. 칸 0(집중 모드)이 비면 칸 0. 놓은 칸(없으면 -1)
   //   열림 검사는 부르는 쪽 몫(수리 카드는 막혀 있어도 칸을 잡는다)
   Dev.place = (w, id) => {
     const dev = w && w.dev;
     if (!dev || !Array.isArray(dev.slots)) return -1;
     Dev.syncSlots(dev);
-    const free = dev.slots.findIndex(s => s && s.p == null);
-    if (free < 0) return -1;
-    const handOf = x => Dev.PROJ[x] && Dev.idleRate(w, 0, x, true)[0] > 0;
-    let slot = free;
-    const occ = dev.slots[0].p;
-    if (free > 0 && handOf(id) && occ != null && !handOf(occ)) { dev.slots[free].p = occ; slot = 0; }
+    const slot = dev.slots.findIndex(s => s && s.p == null);
+    if (slot < 0) return -1;
     dev.slots[slot].p = id;
     const qi = dev.queue.indexOf(id);
     if (qi >= 0) dev.queue.splice(qi, 1);
     return slot;
   };
 
-  // tick: ① 손 분석(수신함, 칸 0만) ② 방치 분석(칸 0 · 작은 창) ③ 매크로(창이 닫혀도) ④ 완성 → 자동 배포
+  // 배포: 배포 대기(ready)의 기능을 ModPal에 넣는다(첫 완성 = 해금, 그 뒤 = 단계 올리기). 사건 목록
+  const ship = (w, id, step, now, ev) => {
+    const mp = w.mp2, dev = w.dev;
+    if (mp && mp.owned && G.MP) {
+      if (step === 1) G.MP.unlock(mp, id, 'dev'); else G.MP.raise(mp, id, 'dev', now, w, ev);
+    }
+    dev.stats.done = (dev.stats.done || 0) + 1;
+    if (!Array.isArray(dev.fresh)) dev.fresh = [];
+    if (!dev.fresh.includes(id)) dev.fresh.push(id);   // ModPal 카드가 빛난다(켜거나 만지면 꺼진다)
+    while (dev.fresh.length > 30) dev.fresh.shift();
+    ev.push({ type: 'devDone', id, step });
+    if (Dev.onShip) ev.push(...Dev.onShip(w, id, step));
+  };
+  // 배포 클릭(자동 배포 노드 전): 다음 단계가 열려 있으면 빈 칸에 이어서 놓는다(예전처럼 같은 기능이 이어진다)
+  Dev.ship = (w, id, now) => {
+    const dev = w && w.dev;
+    if (!dev || !Array.isArray(dev.ready)) return no('dev.why.unknown');
+    const i = dev.ready.indexOf(id), nx = i >= 0 && Dev.next(w, id);
+    if (!nx || nx.fix) { if (i >= 0) dev.ready.splice(i, 1); return no('dev.why.notReady'); }
+    dev.ready.splice(i, 1);
+    dev.stats = dev.stats || {};
+    const ev = [];
+    ship(w, id, nx.step, typeof now === 'number' ? now : Date.now(), ev);
+    const c = Dev.card(w, id);
+    if (c && c.state === 'open' && !dev.queue.includes(id)) Dev.place(w, id);
+    return { ok: true, ev };
+  };
+  // 완성 한 칸: 수리는 바로, 새 단계는 배포 대기(자동 배포면 바로 배포). 칸은 대기열 → 같은 기능 다음 단계 → 비움
+  const finish = (w, s, id, nx, now, ev) => {
+    const dev = w.dev;
+    delete dev.prog[nx.key];   // 넘친 진행은 버린다
+    if (nx.fix) {
+      if (w.mp2 && G.MP) G.MP.fixFeat(w.mp2, id);
+      ev.push({ type: 'devFixed', id });
+    } else if (fam(dev, 'autoDeploy')) ship(w, id, nx.step, now, ev);
+    else {
+      if (!Array.isArray(dev.ready)) dev.ready = [];
+      if (!dev.ready.includes(id)) dev.ready.push(id);
+      ev.push({ type: 'devReady', id, step: nx.step });
+    }
+    refill(w, s, id);
+  };
+  // 칸마다 sec초 × mul만큼 진행(완성 처리 포함). 진행 합을 돌려준다
+  const advance = (w, sec, mul, now, ev) => {
+    const dev = w.dev;
+    let sum = 0;
+    if (!(sec > 0) || !(mul > 0)) return sum;
+    for (let i = 0; i < dev.slots.length; i++) {
+      const s = dev.slots[i];
+      if (!s || s.p == null) continue;
+      const id = s.p, nx = Dev.PROJ[id] && Dev.next(w, id);
+      if (!nx) { s.p = null; continue; }
+      if (!nx.fix && readyOf(dev).includes(id)) { refill(w, s, id); continue; }
+      if (gateWhy(w, id, nx.step)) continue;
+      const add = Dev.slotRate(w, i, id) * mul * sec;
+      if (!(add > 0)) continue;
+      const cur = (dev.prog[nx.key] || 0) + add;
+      sum += Math.min(add, Math.max(0, nx.need - (dev.prog[nx.key] || 0)));
+      if (cur + 1e-9 < nx.need) { dev.prog[nx.key] = cur; continue; }
+      finish(w, s, id, nx, now, ev);
+    }
+    dev.stats.dev = (typeof dev.stats.dev === 'number' && isFinite(dev.stats.dev) ? dev.stats.dev : 0) + sum;
+    return sum;
+  };
+  // 오프라인 개발(econ.js Dev.offline이 부른다): 1분 조각으로 나눠 완성 · 다음 칸 채우기까지. 진행 합 · 사건
+  Dev.offlineDev = (w, sec, now) => {
+    const ev = [], dev = w && w.dev;
+    if (!dev || !Array.isArray(dev.slots) || !(sec > 0)) return { pts: 0, ev };
+    Dev.syncSlots(dev);
+    dev.prog = dev.prog || {};
+    dev.stats = dev.stats || {};
+    let pts = 0;
+    for (let left = sec; left > 1e-9; left -= 60) pts += advance(w, Math.min(60, left), 1, now, ev);
+    return { pts, ev };
+  };
+  // 배속 예약(spdAuto): 게임이 돌기 시작하는 순간 배속을 가장 높은 단계로 켠다(마스터도). 실행 상태라 저장하지 않는다
+  const WAS = new WeakMap();
+  const spdAuto = (w, running, now, ev) => {
+    const dev = w.dev, mp = w.mp2, was = WAS.get(dev);
+    WAS.set(dev, !!running);
+    if (!running || was || !fam(dev, 'spdAuto') || !mp || !G.MP || !mp.owned || !mp.owned.gameSpeed) return;
+    if (G.MP.isBroken(mp, 'gameSpeed') || G.MP.halted(mp, now)) return;
+    const f = G.MP.feat('gameSpeed');
+    G.MP.setValue(mp, 'gameSpeed', f.steps[G.MP.capOf(mp, 'gameSpeed')]);
+    if (!mp.on.master) G.MP.toggle(mp, 'master', now, w);
+    if (!mp.on.gameSpeed) G.MP.toggle(mp, 'gameSpeed', now, w);
+    if (mp.on.gameSpeed) ev.push({ type: 'devSpdAuto' });
+  };
+
+  // tick: ① 시간 개발(칸마다) ② 완성 → 배포 대기 / 자동 배포 ③ 패치 · 경제 · 이야기
   Dev.tick = (w, sec, now, running) => {
     const ev = [], dev = w && w.dev;
     if (!dev || typeof dev !== 'object' || !Array.isArray(dev.slots)) return ev;
     if (!(typeof sec === 'number' && sec > 0 && isFinite(sec))) sec = 0;
     Dev.syncSlots(dev);
-    const box = takeInbox(w.fan);
-    budget(dev, box, sec);
-    const hand = fam(dev, 'ana.hand'), wall = fam(dev, 'ana.wall');
     dev.prog = dev.prog || {};
-    dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };
-    for (let i = 0; i < dev.slots.length; i++) {
-      const s = dev.slots[i];
-      if (!s || s.p == null) continue;
-      const id = s.p, P = Dev.PROJ[id], nx = P && Dev.next(w, id);
-      if (!nx) { s.p = null; continue; }
-      if (gateWhy(w, id, nx.step)) continue;
-      let h = 0, a = 0;
-      if (box && i === 0) for (const k in box) {
-        const pts = P.acts[k];
-        if (pts) h += box[k] * pts * hand * (Dev.WALL[k] ? wall : 1);
-      }
-      if (sec > 0) {
-        const r = Dev.idleRate(w, i, id, running);
-        h += r[0] * sec; a += r[1] * sec;
-        if (Dev.macroRate) a += Dev.macroRate(w, id) * sec;
-      }
-      if (!(h + a > 0)) continue;
-      dev.stats.hand += h; dev.stats.auto += a;
-      const cur = (dev.prog[nx.key] || 0) + h + a;
-      if (cur + 1e-9 < nx.need) { dev.prog[nx.key] = cur; continue; }
-      // 완성: 넘친 점수는 버린다
-      delete dev.prog[nx.key];
-      const mp = w.mp2;
-      if (nx.fix) {
-        if (mp && G.MP) G.MP.fixFeat(mp, id);
-        ev.push({ type: 'devFixed', id });
-        refill(w, s, id);
-        continue;
-      }
-      if (mp && mp.owned && G.MP) {
-        if (nx.step === 1) G.MP.unlock(mp, id, 'dev'); else G.MP.raise(mp, id, 'dev', now, w, ev);
-      }
-      dev.stats.done++;
-      ev.push({ type: 'devDone', id, step: nx.step });
-      if (Dev.onShip) ev.push(...Dev.onShip(w, id, nx.step));
-      refill(w, s, id);
-    }
+    dev.stats = dev.stats || { earned: 0, dev: 0, done: 0 };
+    if (!Array.isArray(dev.ready)) dev.ready = [];
+    spdAuto(w, running, now, ev);
+    advance(w, sec, Dev.runMul(w, running), now, ev);
     if (Dev.patchTick) ev.push(...Dev.patchTick(w, sec));
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
     if (Dev.storyTick) ev.push(...Dev.storyTick(w, sec));
     return ev;
+  };
+
+  // ── 옛 저장(v1: 분석 = 판타지 행동) → v2 ── 깨지지 않는 것이 먼저. 지운 노드(매크로 9개)는 레벨을 버리고 산 값만큼 돈으로 돌려준다.
+  //   진행 중 점수는 옛 필요량 대비 비율로 옮긴다(완성 직전까지만 — 불러오자마자 한꺼번에 끝나지 않게). mp2는 읽기만(수리 단계)
+  const V1 = { need: [270, 450, 1350, 3600, 9000], step: 1.8, fixMul: 0.4, cost: [0, 150, 2000, 9000, 50000, 75000, 80000, 700000], costMul: 1.15,
+    gone: { 'ana.m.battle': 2, 'ana.m.supply': 2, 'ana.m.gold': 2, 'ana.m.recruit': 3, 'ana.m.bounty': 3, 'ana.m.pay': 3, 'ana.m.duel': 4, 'ana.m.lose': 4, 'ana.m.chores': 5 } };
+  Dev.V1 = V1;
+  Dev.refundV1 = (id, lv) => {
+    const t = V1.gone[id];
+    if (t == null || !(lv > 0)) return 0;
+    let sum = 0;
+    for (let l = 0; l < Math.min(5, Math.floor(lv)); l++) sum += V1.cost[t] * Math.pow(V1.costMul, l);
+    return sum;
+  };
+  Dev.migrate = (d, mp) => {
+    if (!d || typeof d !== 'object' || d.v !== 1) return d;
+    const fin = x => typeof x === 'number' && isFinite(x);
+    let refund = 0;
+    if (d.nodes && typeof d.nodes === 'object') for (const k of Object.keys(d.nodes)) {
+      if (V1.gone[k] != null) { refund += Dev.refundV1(k, d.nodes[k]); delete d.nodes[k]; }
+    }
+    if (refund > 0) d.money = (fin(d.money) && d.money >= 0 ? d.money : 0) + refund;
+    if (d.prog && typeof d.prog === 'object') for (const k of Object.keys(d.prog)) {
+      const v = d.prog[k], fix = k.indexOf('fix:') === 0, id = fix ? k.slice(4) : k.split(':')[0], P = Dev.PROJ[id];
+      if (!P || !fin(v) || v <= 0) { delete d.prog[k]; continue; }
+      let step = fix ? 1 : parseInt(k.split(':')[1], 10);
+      if (fix) { const f = feat(id); step = f && f.kind === 'value' && mp && mp.caps && Number.isInteger(mp.caps[id]) ? mp.caps[id] + 1 : 1; }
+      if (!(step >= 1)) { delete d.prog[k]; continue; }
+      const old = V1.need[P.need] * Math.pow(V1.step, step - 1) * (fix ? V1.fixMul : 1);
+      const now = Dev.needOf(id, step) * (fix ? CFG().fixMul : 1);
+      d.prog[k] = Math.min(0.99, v / old) * now;
+    }
+    if (d.stats && typeof d.stats === 'object') {
+      const h = fin(d.stats.hand) ? d.stats.hand : 0, a = fin(d.stats.auto) ? d.stats.auto : 0;
+      d.stats.dev = (fin(d.stats.dev) ? d.stats.dev : 0) + h + a;
+      delete d.stats.hand; delete d.stats.auto;
+    }
+    if (d.ui && typeof d.ui === 'object' && typeof d.ui.sel === 'string' && V1.gone[d.ui.sel] != null) d.ui.sel = null;
+    if (!Array.isArray(d.ready)) d.ready = [];
+    if (!Array.isArray(d.fresh)) d.fresh = [];
+    d.v = 2;
+    return d;
   };
 })();

@@ -19,8 +19,11 @@ G.MPView = G.MPView || {};
     if (why) { toast(G.t(why), 'bad'); return true; }
     return false;
   };
+  // 개발 도구에서 막 배포한 기능은 카드가 빛난다(dev.fresh) — 플레이어가 그 기능을 만지면 꺼진다
+  const seen = id => { const d = V.world && V.world.dev; if (d && Array.isArray(d.fresh)) { const i = d.fresh.indexOf(id); if (i >= 0) d.fresh.splice(i, 1); } };
   V.toggle = id => {
     if (blocked()) return false;
+    seen(id);
     const mp = V.world.mp2;
     if (!MP.owned(mp, id)) { toast(G.t('mp.why.notOwned'), 'bad'); return false; }
     if (!MP.toggle(mp, id, now(), V.world)) return false;
@@ -28,9 +31,10 @@ G.MPView = G.MPView || {};
     changed();
     return true;
   };
-  V.setValue = (id, v) => { if (blocked()) return; MP.setValue(V.world.mp2, id, v); G.Sfx.play('click'); changed(); };
+  V.setValue = (id, v) => { if (blocked()) return; seen(id); MP.setValue(V.world.mp2, id, v); G.Sfx.play('click'); changed(); };
   V.act = (id, arg) => {
     if (blocked()) return;
+    seen(id);
     const r = MP.act(V.world, id, arg, now());
     if (!r.ok) { toast(whyText(r.why), 'bad'); return; }
     const f = MP.feat(id);
@@ -117,7 +121,8 @@ G.MPView = G.MPView || {};
       if (dc && dc.need > 0) foot.push(h('small.mp-devprog', { text: G.t('mp.devProg', { pts: G.fmt(Math.floor(dc.pts)), need: G.fmt(dc.need) }) }));
     }
     foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
-    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : ''), { 'data-id': f.id },
+    const fresh = own && !!(w.dev && Array.isArray(w.dev.fresh) && w.dev.fresh.includes(f.id));
+    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : '') + (fresh ? '.fresh' : ''), { 'data-id': f.id },
       h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl)),
       h('div.mp-card-foot', null, ...foot));
   };
@@ -137,7 +142,7 @@ G.MPView = G.MPView || {};
       V.el.wallet = h('div.mp-wallet'));
     V.el.conn = h('div.mp-conn');
     V.el.master = h('div.mp-master');
-    V.el.gauge = h('div.mp-gauge', null, h('div.mp-g-top', null, h('span.lbl'), h('span.val')), h('div.mp-g-bar', null, h('div.fill')), h('div.mp-g-sub'));
+    V.el.gauge = h('div.mp-gauge', null, h('div.mp-g-top', null, h('span.lbl'), h('span.val')), h('div.mp-g-bar', null, h('div.fill')), h('div.mp-g-sub'), h('div.mp-risk'));
     V.el.tabs = h('nav.mp-tabs');
     V.el.grid = h('div.mp-grid');
     V.el.main = h('main.mp-main', null,
@@ -162,7 +167,7 @@ G.MPView = G.MPView || {};
     const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
-    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll]);
+    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll, w.dev && w.dev.fresh]);
     if (sig !== V.sig && !editing()) {
       V.sig = sig;
       labels();
@@ -189,6 +194,13 @@ G.MPView = G.MPView || {};
     g.classList.toggle('halt', halted);
     const r = MP.rate(mp, MP.tuneOf(V.world));
     g.querySelector('.mp-g-sub').textContent = halted ? G.t('mp.recover', { s: MP.haltLeft(mp, t) }) : r > 0 && run ? G.t('mp.rate', { r: Math.round(r * 100) / 100 }) : '';
+    // 안정성 분석기(개발 도구 qa.stab) 위험 표: 켜진 기능마다 초당 과부하, 큰 순 상위 4개
+    const rt = G.Dev && w.dev && G.Dev.riskTable ? G.Dev.riskTable(w) : null, rk = rt ? JSON.stringify([G.lang, rt]) : '';
+    const re = g.querySelector('.mp-risk');
+    if (re.dataset.k !== rk) {
+      re.dataset.k = rk;
+      re.replaceChildren(...(rt ? [h('b', { text: G.t('mp.risk.title') }), ...(rt.length ? rt.slice(0, 4).map(x => h('span.mp-risk-row', null, h('span', { text: G.t('mp.f.' + x.id) }), h('i', { text: (Math.round(x.r * 100) / 100) + '%/' + G.t('mp.risk.sec') }))) : [h('span', { text: G.t('mp.risk.none') })])] : []));
+    }
   };
 
   V.onEvents = (events, w) => {

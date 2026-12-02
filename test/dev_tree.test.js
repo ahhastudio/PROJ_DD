@@ -1,5 +1,5 @@
 'use strict';
-// 노드 트리(Task 8): 데이터 · 사기 · 배율 가족
+// 노드 트리(Task 8 → v2 53개): 데이터 · 사기 · 배율 가족
 const test = require('node:test'), assert = require('node:assert');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
@@ -12,7 +12,7 @@ const condOk = c => c == null || ['firstCrash', 'firstPatch', 'ending', 'soon'].
 const refs = list => (list || []).map(r => (typeof r === 'string' ? { id: r, lv: 1 } : r));
 
 test('tree_all_reachable_no_hidden', () => {
-  assert.strictEqual(Dev.NODES.length, 56);
+  assert.strictEqual(Dev.NODES.length, 53);
   const ids = Dev.NODES.map(n => n.id), cells = {};
   assert.strictEqual(new Set(ids).size, ids.length, 'unique ids');
   const per = {};
@@ -35,7 +35,7 @@ test('tree_all_reachable_no_hidden', () => {
     for (const lang of ['ko', 'en', 'zh']) for (const k of ['dev.n.' + n.id, 'dev.n.' + n.id + '.d']) assert.ok(G.LANG[lang][k], lang + ' ' + k);
     for (const k of ['dev.n.' + n.id, 'dev.n.' + n.id + '.d']) assert.strictEqual(G.LANG.zh[k], G.LANG.en[k], 'zh=en ' + k);
   }
-  assert.deepStrictEqual(Object.assign({}, per), { C: 2, S: 2, A: 18, Q: 10, P: 9, U: 15 });
+  assert.deepStrictEqual(Object.assign({}, per), { C: 2, S: 4, A: 13, Q: 10, P: 9, U: 15 });
   // 새 세계: 모든 노드가 상태를 갖고, 잠긴 노드는 까닭 글이 있다
   const w = world();
   for (const n of Dev.NODES) {
@@ -47,7 +47,7 @@ test('tree_all_reachable_no_hidden', () => {
       for (const lang of ['ko', 'en', 'zh']) assert.ok(G.LANG[lang][v.why.key], lang + ' ' + v.why.key);
     }
   }
-  for (const c of ['pre', 'feat', 'soon', 'firstCrash', 'firstPatch', 'ending', 'stage', 'act.recruit', 'act.quests', 'act.duel', 'act.delve'])
+  for (const c of ['pre', 'feat', 'soon', 'firstCrash', 'firstPatch', 'ending', 'stage'])
     for (const lang of ['ko', 'en', 'zh']) assert.ok(G.LANG[lang]['dev.cond.' + c], lang + ' dev.cond.' + c);
   assert.strictEqual(Dev.nodeView(w, 'core.laptop').state, 'max');
   // 조건이 모두 참(soon 포함)인 가상 세계: 돈 무한 · 되풀이 사면 모두 끝 레벨(순환 · 고아 없음)
@@ -98,12 +98,13 @@ test('tree_leveled_mostly', () => {
 
 test('tree_family_add_then_multiply', () => {
   const w = world(), d = w.dev;
-  assert.strictEqual(Dev.fam(d, 'ana.hand'), 1);
+  assert.strictEqual(Dev.fam(d, 'dev.speed'), 1);
   d.nodes['ana.postit'] = 2;
-  assert.strictEqual(Dev.fam(d, 'ana.hand'), 2);
-  assert.strictEqual(Dev.fam(d, 'ana.macro'), 1, 'no intern');
+  assert.ok(Math.abs(Dev.fam(d, 'dev.speed') - 1.4) < 1e-9);
+  d.nodes['ana.logbuf'] = 2;
+  assert.ok(Math.abs(Dev.fam(d, 'dev.speed') - 1.6) < 1e-9, '같은 가족은 더한다');
+  assert.strictEqual(Dev.fam(d, 'intern'), false);
   d.nodes['ana.intern'] = 1;
-  assert.strictEqual(Dev.fam(d, 'ana.macro'), 2);
   assert.strictEqual(Dev.fam(d, 'intern'), true);
   // cut: 1 − Σ, 바닥 0.1
   d.nodes['pt.diff'] = 3; d.nodes['pt.tracer'] = 3;
@@ -123,7 +124,6 @@ test('tree_family_add_then_multiply', () => {
   assert.strictEqual(Dev.fam(d, 'logger'), false);
   d.nodes['ana.logger'] = 1;
   assert.strictEqual(Dev.fam(d, 'logger'), true);
-  assert.strictEqual(Dev.fam(d, 'ana.idle'), 2);
 });
 
 test('tree_buy_rules', () => {
@@ -181,7 +181,6 @@ test('tree_buy_rules', () => {
   assert.strictEqual(fv.why.key, 'dev.cond.feat');
   // 조건: ending · act
   assert.strictEqual(Dev.nodeView(w2, 'core.nextgame').why.key, 'dev.cond.ending');
-  assert.strictEqual(Dev.nodeView(w2, 'ana.m.duel').why.key, 'dev.cond.act.duel');
   assert.strictEqual(Dev.condMet(w2, 'act:duel'), false);
   w2.fan.unlocked.duel = true;
   assert.strictEqual(Dev.condMet(w2, 'act:duel'), true);
@@ -211,7 +210,7 @@ test('tree_preview_now_after', () => {
   const v = Dev.nodeView(w, 'us.ramen');
   assert.deepStrictEqual(P(v.prev), [{ fam: 'price', now: 1, after: 1.25 }]);
   const lg = P(Dev.nodeView(w, 'ana.logger').prev);
-  assert.deepStrictEqual(lg, [{ fam: 'logger', now: false, after: true }, { fam: 'ana.idle', now: 1, after: 2 }]);
+  assert.deepStrictEqual(lg, [{ fam: 'logger', now: false, after: true }]);
   w.dev.nodes['ana.logger'] = 1;
   assert.deepStrictEqual(Dev.nodeView(w, 'ana.logger').prev.length, 0);
 });
@@ -227,7 +226,7 @@ test('tree_consumers_wired', () => {
   G.MP.unlock(w.mp2, 'gold', 'dev'); w.mp2.caps.gold = 0;
   assert.strictEqual(Dev.next(w, 'gold').need, Math.round(N1 * ST));
   w.dev.nodes['ana.dict'] = 2;
-  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(Math.round(N1 * ST) * 0.8));
+  assert.strictEqual(Dev.next(w, 'gold').need, Math.round(Math.round(N1 * ST) * 0.7));
   // queue 가족 → 대기열
   w.dev.nodes['ana.queue'] = 1;
   assert.strictEqual(Dev.enqueue(w, 'xp').ok, true);
@@ -254,6 +253,7 @@ test('tree_consumers_wired', () => {
   const h = world();
   h.dev.nodes['spd.clock'] = 1;
   h.dev.nodes['us.howto'] = 3;
+  h.dev.nodes['ana.deploy'] = 1;   // 자동 배포: 완성 = 배포
   Dev.assign(h, 0, 'gameSpeed');
   h.dev.prog['gameSpeed:1'] = N0 - 0.5;
   const ev = Dev.tick(h, 1, NOW, true);
@@ -261,6 +261,7 @@ test('tree_consumers_wired', () => {
   assert.ok(h.dev.users > 0.9 * Dev.usersTarget(h) * 0.99, 'burst users ' + h.dev.users);
   const n = world();
   n.dev.nodes['spd.clock'] = 1;
+  n.dev.nodes['ana.deploy'] = 1;
   Dev.assign(n, 0, 'gameSpeed');
   n.dev.prog['gameSpeed:1'] = N0 - 0.5;
   Dev.tick(n, 1, NOW, true);
@@ -268,6 +269,7 @@ test('tree_consumers_wired', () => {
   const vv = world();
   vv.dev.nodes['us.vote'] = 1;
   vv.dev.nodes['spd.clock'] = 1;
+  vv.dev.nodes['ana.deploy'] = 1;
   Dev.assign(vv, 0, 'gameSpeed');
   vv.dev.prog['gameSpeed:1'] = N0 - 0.5;
   const ev2 = Dev.tick(vv, 1, NOW, true);
@@ -286,12 +288,14 @@ test('tree_stats_line', () => {
   const w = world();
   w.dev.nodes['ana.postit'] = 2;
   w.dev.users = 100;
+  w.dev.nodes['spd.clock'] = 1;
+  Dev.assign(w, 0, 'gold');
   const s = Dev.statsLine(w);
-  assert.strictEqual(s.ana.hand, 2);
-  assert.strictEqual(s.ana.slots, 1);
-  assert.strictEqual(s.ana.idle, Dev.CFG.idleRate);
-  assert.strictEqual(s.ana.macro, 0);
-  for (const k of ['acts', 'hand', 'wall', 'idle', 'macro', 'slots', 'total']) assert.ok(isFinite(s.ana[k]), k);
+  assert.ok(Math.abs(s.dev.speed - 1.4 * Dev.CFG.devRate) < 1e-9);
+  assert.strictEqual(s.dev.slots, 1);
+  assert.strictEqual(s.dev.focus, 1);
+  assert.ok(Math.abs(s.dev.total - Dev.slotRate(w, 0, 'gold')) < 1e-9);
+  for (const k of ['speed', 'focus', 'slots', 'total']) assert.ok(isFinite(s.dev[k]), k);
   assert.ok(Math.abs(s.money.total - 100 * Dev.CFG.price0) < 1e-9);
   assert.strictEqual(s.money.users, 100);
   assert.ok(Math.abs(s.money.price - Dev.CFG.price0) < 1e-12);

@@ -1,6 +1,6 @@
 'use strict';
-// 다중 실행기 작은 창 — 방치 용사단을 여러 개 띄운 앱 플레이어 같은 작은 창(칸 1~7). 분석만 돌린 셈이고 진짜 게임은 돌리지 않는다.
-//   안: 칸 번호 · 맡은 기능 · 그 묶음 행동이 바쁘게 도는 작은 장면(캔버스, 코드로 그림) · 진행 막대.
+// 다중 실행기 작은 창 — 방치 용사단을 여러 개 띄운 앱 플레이어 같은 작은 창(칸 1~7). 칸 = 진행 바(v2: 시간 개발), 진짜 게임은 돌리지 않는다.
+//   안: 칸 번호 · 맡은 기능 · 그 묶음 장면(캔버스, 코드로 그림, 꾸밈) · 진행 막대 · 남은 시간.
 //   비어 있으면 「맡길 기능 고르기」 → 게시판 카드 목록 팝업 → 클릭으로 배정(G.Dev.assign).
 //   그림은 시계 프레임 렌더(WM.renderAll)에서만 그린다 — 창마다 rAF를 만들지 않는다.
 G.DevInst = G.DevInst || {};
@@ -97,29 +97,30 @@ G.DevInst = G.DevInst || {};
     const dev = w.dev, s = dev && dev.slots[i], id = s && s.p, nx = id && Dev().next(w, id);
     if (!nx) return { id: null };
     const gate = Dev().gated(w, id, nx.step);
-    const idle = gate ? 0 : Dev().idleRate(w, i, id, true)[1], mac = gate ? 0 : Dev().macroRate(w, id);
-    return { id, nx, gate, pts: (dev.prog && dev.prog[nx.key]) || 0, rate: idle + mac, mac };
+    // v2: 칸 = 진행 바. 개발 속도는 시간으로만(게임 창이 돌거나 메모리 로거가 있을 때)
+    const run = !!(G.Clock && G.Clock.fanRunning(w)), rate = gate ? 0 : Dev().slotRate(w, i, id) * Dev().runMul(w, run);
+    return { id, nx, gate, pts: (dev.prog && dev.prog[nx.key]) || 0, rate, on: rate > 0 };
   };
   const render = (i, w) => {
     const S = st[i];
     if (!S || !w.dev) return;
     if (i >= w.dev.slots.length) { G.WM.close(w.wm, 'devinst' + i); G.WM.sync(); return; }
     const o = slotInfo(w, i);
-    const sig = [G.lang, o.id, o.nx && o.nx.key, !!o.gate, o.mac > 0].join('|');
+    const sig = [G.lang, o.id, o.nx && o.nx.key, !!o.gate, o.on].join('|');
     if (sig !== S.sig) {
       S.sig = sig;
       S.el.className = 'dvn' + (o.id ? ' g-' + Dev().PROJ[o.id].grp : ' empty') + (o.gate ? ' stall' : '');
       S.head.replaceChildren(
         h('span.dvn-no', { text: '#' + (i + 1) }),
         h('button.dvn-name', { title: G.t('dev.inst.pick'), onclick: () => I.pick(i) }, o.id ? G.t('mp.f.' + o.id) : G.t('dev.slot.qEmpty')),
-        ...(o.id ? [h('span.dvn-tag' + (o.mac > 0 ? '.mac' : ''), { text: o.mac > 0 ? '● ' + G.t('dev.inst.macro') : G.t('dev.inst.idle') })] : []));
+        ...(o.id ? [h('span.dvn-tag' + (o.on ? '.mac' : ''), { text: o.on ? '● ' + G.t('dev.inst.run') : G.t('dev.inst.stop') })] : []));
       S.cta.hidden = !!o.id;
       S.cta.textContent = '+ ' + G.t('dev.inst.pick');
       S.foot.hidden = !o.id;
     }
     if (o.id) {
       S.fill.style.width = Math.min(100, o.pts / o.nx.need * 100).toFixed(1) + '%';
-      S.nums.textContent = o.gate ? '⚠ ' + G.t(o.gate.key, o.gate.vars) : G.fmt(Math.floor(o.pts)) + '/' + G.fmt(o.nx.need) + ' · ' + G.t('dev.slot.perSec', { n: G.DevView.fmt.rate(o.rate) });
+      S.nums.textContent = o.gate ? '⚠ ' + G.t(o.gate.key, o.gate.vars) : G.fmt(Math.floor(o.pts)) + '/' + G.fmt(o.nx.need) + ' · ' + (o.on ? G.DevView.fmt.eta(Math.max(0, o.nx.need - o.pts) / o.rate) : G.t('dev.slot.stop'));
     }
     draw(S.cv, o, i);
   };
@@ -135,14 +136,14 @@ G.DevInst = G.DevInst || {};
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     if (!o.id) { noise(c, W, H, f); return; }
     c.fillStyle = 'rgba(255,255,255,.06)'; c.fillRect(0, H - 18, W, 1);
-    const run = !o.gate;
+    const run = !o.gate && o.on;
     (SCENE[grp] || SCENE.fight)(c, W, H, run ? f : 0, ac);
-    // 위 HUD: 자동 실행 표시
+    // 위 HUD: 빌드 중 표시
     c.font = 'bold 9px ui-monospace, monospace'; c.textBaseline = 'top';
-    c.fillStyle = o.mac > 0 ? (f % 2 ? '#ff5d5d' : '#7a2a2a') : '#5fd38d';
+    c.fillStyle = o.on ? (f % 2 ? '#5fd38d' : '#2a6b45') : '#7a2a2a';
     c.beginPath(); c.arc(9, 9, 3, 0, 7); c.fill();
     c.fillStyle = 'rgba(255,255,255,.75)';
-    c.fillText(o.mac > 0 ? 'AUTO ×' + (1 + (f % 9)) : 'IDLE', 16, 5);
+    c.fillText(o.on ? 'BUILD' : 'IDLE', 16, 5);
     c.textAlign = 'right'; c.fillText('x' + (1 + ((f >> 2) % 3)) + '.0', W - 6, 5); c.textAlign = 'left';
     if (!run) { c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(0, 0, W, H); c.fillStyle = '#f5b84b'; c.textAlign = 'center'; c.fillText('PAUSED', W / 2, H / 2 - 5); c.textAlign = 'left'; }
     // 주사선

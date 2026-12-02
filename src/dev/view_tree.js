@@ -110,7 +110,7 @@ G.DevMap = G.DevMap || {};
   };
   let LABELS = null, LABELS_KEY = '';
   M.labels = nameOf => {
-    const nodes = G.Dev.NODES, key = M.ROW + '|' + nodes.map(n => nameOf(n.id)).join('|');
+    const nodes = G.Dev.NODES, key = M.ROW + '|' + nodes.map(n => n.x + ',' + n.y + nameOf(n.id)).join('|');
     if (LABELS && LABELS_KEY === key) return LABELS;
     const boxes = nodes.map(M.nodeRect), placed = [], out = {};
     const xs = nodes.map(n => n.x), X0 = M.px(Math.min(...xs)) - 78, X1 = M.px(Math.max(...xs)) + 88;

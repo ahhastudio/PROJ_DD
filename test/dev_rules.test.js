@@ -1,5 +1,5 @@
 'use strict';
-// 개발 규칙 핵심(Task 5): 요청 게시판 카드 · 개발 칸 · 분석 · 자동 배포
+// 개발 규칙 핵심(Task 5 → v2): 요청 게시판 카드 · 개발 칸 · 시간 개발 · 배포
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const { loadAll, P } = require('./helpers');
@@ -13,8 +13,8 @@ const world = (lv = 1) => {
   w.dev.nodes['spd.clock'] = lv;
   return w;
 };
-// 표 값(Task 16 봇이 맞춘다): 시험은 표에서 읽는다
-const N0 = Dev.CFG.need[0], N1 = Dev.CFG.need[1], STEP = Dev.CFG.needStep, PT = (id, k) => Dev.PROJ[id].acts[k];
+// 표 값(봇이 맞춘다): 시험은 표에서 읽는다
+const N0 = Dev.CFG.need[0], N1 = Dev.CFG.need[1], STEP = Dev.CFG.needStep, R = Dev.CFG.devRate;
 const acts = (w, key, n) => { for (let i = 0; i < n; i++) Fan.act(w.fan, key, 1, NOW); };
 // 가족 값을 잠깐 바꿔 fn을 돌린다
 const withFam = (over, fn) => {
@@ -22,23 +22,27 @@ const withFam = (over, fn) => {
   Dev.fam = (d, k) => (k in over ? over[k] : orig(d, k));
   try { fn(); } finally { Dev.fam = orig; }
 };
+// 진행을 sec초 채운다(창이 돌 때) · 배포 대기를 모두 배포 → 사건 목록
+const runFor = (w, sec, running = true) => { const ev = []; for (let i = 0; i < sec; i++) ev.push(...Dev.tick(w, 1, NOW + i * 1000, running)); return ev; };
+const shipAll = w => { const ev = []; for (const id of [...w.dev.ready]) ev.push(...Dev.ship(w, id, NOW).ev); return ev; };
 
 test('dev_new_state_shape', () => {
   const d = Dev.newState();
-  assert.strictEqual(d.v, 1);
+  assert.strictEqual(d.v, 2);
   assert.strictEqual(d.rating, 4);
   assert.strictEqual(d.slots.length, 1);
   assert.strictEqual(d.slots[0].p, null);
   assert.strictEqual(d.nodes['core.laptop'], 1);
   assert.strictEqual(d.ui.tab, 'board');
   assert.strictEqual(d.career.ch, 1);
+  assert.deepStrictEqual([...d.ready], []);
   // 21개 + gameSpeed 모두 개발표가 있다
   for (const f of G.MP.FEATURES) if (f.id !== 'master') {
     assert.ok(Dev.PROJ[f.id], 'PROJ ' + f.id);
     assert.strictEqual(Dev.PROJ[f.id].need, f.tier, 'need = tier ' + f.id);
   }
   assert.strictEqual(Object.keys(Dev.PROJ).length, G.MP.FEATURES.length - 1);
-  for (const id in Dev.PROJ) for (const k in Dev.PROJ[id].acts) if (k !== 'idleSec') assert.ok(Fan.ACT_KEYS.includes(k), id + ' act ' + k);
+  for (const id in Dev.PROJ) assert.strictEqual(Dev.PROJ[id].acts, undefined, '판타지 행동 표 없음 ' + id);
   for (const id in Dev.PROJ) if (Dev.PROJ[id].gate) assert.ok(Dev.PROJ[id].gate in Fan.UNLOCK, id + ' gate');
 });
 
@@ -54,13 +58,13 @@ test('dev_first_card_game_speed', () => {
   assert.strictEqual(Dev.assign(w0, 0, 'gameSpeed').ok, false);
 });
 
-test('dev_idle_completes_speed', () => {
+test('dev_time_completes_speed', () => {
   const w = world(1);
   assert.ok(Dev.assign(w, 0, 'gameSpeed').ok);
   assert.strictEqual(Dev.card(w, 'gameSpeed').state, 'dev');
-  const ev = [];
-  for (let i = 0; i < N0; i++) ev.push(...Dev.tick(w, 1, NOW + i * 1000, true));
-  const done = ev.filter(e => e.type === 'devDone');
+  const ev = runFor(w, Math.ceil(N0 / R));
+  assert.deepStrictEqual(P(ev.filter(e => e.type === 'devReady').map(e => [e.id, e.step])), [['gameSpeed', 1]]);
+  const done = shipAll(w).filter(e => e.type === 'devDone');
   assert.strictEqual(done.length, 1);
   assert.strictEqual(done[0].id, 'gameSpeed');
   assert.strictEqual(done[0].step, 1);
@@ -73,23 +77,15 @@ test('dev_idle_completes_speed', () => {
   assert.strictEqual(w.dev.stats.done, 1);
 });
 
-test('dev_acts_route_by_feature', () => {
+test('dev_fantasy_actions_do_not_progress', () => {
   const w = world();
   assert.ok(Dev.assign(w, 0, 'gold').ok);
-  acts(w, 'levelUp', 10);
-  acts(w, 'recruit', 5);
-  Dev.tick(w, 0, NOW, false);
-  const g10 = 10 * PT('gold', 'levelUp');
-  assert.strictEqual(Dev.card(w, 'gold').pts, g10);
-  assert.strictEqual(w.dev.stats.hand, g10);
-  // 수신함은 한 번 꺼내면 비었다
-  Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, g10);
-  // 칸이 비어 있던 동안의 행동은 버려진다(다른 세계 팬은 섞이지 않는다)
-  const w2 = world();
-  acts(w2, 'levelUp', 3);
-  Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, g10);
+  acts(w, 'levelUp', 10); acts(w, 'goldEarn', 50);
+  Dev.tick(w, 0, NOW, true);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 0, '행동은 개발에 쓰지 않는다');
+  Dev.tick(w, 10, NOW, true);
+  assert.ok(Math.abs(Dev.card(w, 'gold').pts - 10 * R) < 1e-9);
+  assert.ok(Math.abs(w.dev.stats.dev - 10 * R) < 1e-9);
 });
 
 test('dev_gate_by_unlock', () => {
@@ -110,13 +106,12 @@ test('dev_gate_by_unlock', () => {
 test('dev_switch_keeps_progress', () => {
   const w = world();
   Dev.assign(w, 0, 'gold');
-  acts(w, 'levelUp', 40);
-  Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 40 * PT('gold', 'levelUp'));
+  Dev.tick(w, 40, NOW, true);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 40 * R);
   assert.ok(Dev.assign(w, 0, 'xp').ok);
   assert.strictEqual(Dev.card(w, 'gold').state, 'open');
   assert.ok(Dev.assign(w, 0, 'gold').ok);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 40 * PT('gold', 'levelUp'));
+  assert.strictEqual(Dev.card(w, 'gold').pts, 40 * R);
 });
 
 test('dev_same_feature_one_slot', () => {
@@ -127,38 +122,29 @@ test('dev_same_feature_one_slot', () => {
   assert.strictEqual(r.ok, false);
   assert.strictEqual(r.why.key, 'dev.why.busy');
   assert.ok(Dev.assign(w, 1, 'xp').ok);
-  // 손 행동은 칸 0(진짜 게임 창)만 받는다 — 칸 1은 작은 창(Task 13)
-  acts(w, 'levelUp', 2);
-  Dev.tick(w, 0, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 2 * PT('gold', 'levelUp'));
-  assert.strictEqual(Dev.card(w, 'xp').pts, 0);
+  // 칸마다 같은 시간 개발(집중 모드가 없으면 같은 속도)
+  Dev.tick(w, 5, NOW, true);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 5 * R);
+  assert.strictEqual(Dev.card(w, 'xp').pts, 5 * R);
   assert.strictEqual(Dev.assign(w, 5, 'idle').ok, false);
-});
-
-test('dev_wall_bonus', () => {
-  const w = world();
-  Dev.assign(w, 0, 'stageSkip');
-  acts(w, 'bossLose', 1);
-  withFam({ 'ana.wall': 2 }, () => Dev.tick(w, 0, NOW, false));
-  assert.strictEqual(Dev.card(w, 'stageSkip').pts, 2 * PT('stageSkip', 'bossLose'));
 });
 
 test('dev_step_raise', () => {
   const w = world();
   Dev.assign(w, 0, 'gold');
   assert.strictEqual(Dev.card(w, 'gold').need, N1);
-  w.dev.prog['gold:1'] = N1 - 1;
-  acts(w, 'goldEarn', 1);
-  const ev = Dev.tick(w, 0, NOW, false);
+  w.dev.prog['gold:1'] = N1 - 0.5;
+  Dev.tick(w, 1, NOW, true);
+  const ev = shipAll(w);
   assert.deepStrictEqual(P(ev.filter(e => e.type === 'devDone').map(e => [e.id, e.step])), [['gold', 1]]);
   assert.strictEqual(w.mp2.owned.gold, 'dev');
-  assert.strictEqual(w.dev.slots[0].p, 'gold', '같은 기능 다음 단계로 이어 간다');
+  assert.strictEqual(w.dev.slots[0].p, 'gold', '배포하면 같은 기능 다음 단계로 이어 간다');
   const c = Dev.card(w, 'gold');
   assert.strictEqual(c.need, Math.round(N1 * STEP));
   assert.deepStrictEqual(P(Dev.next(w, 'gold')), { key: 'gold:2', step: 2, need: Math.round(N1 * STEP) });
-  w.dev.prog['gold:2'] = c.need - 1;
-  acts(w, 'goldEarn', 1);
-  const ev2 = Dev.tick(w, 0, NOW, false);
+  w.dev.prog['gold:2'] = c.need - 0.5;
+  Dev.tick(w, 1, NOW, true);
+  const ev2 = shipAll(w);
   assert.deepStrictEqual(P(ev2.filter(e => e.type === 'devDone').map(e => e.step)), [2]);
   assert.strictEqual(w.mp2.caps.gold, 1);
 });
@@ -167,9 +153,9 @@ test('dev_done_card_and_toggle_single_step', () => {
   const w = world();
   w.fan.unlocked.duel = true;
   Dev.assign(w, 0, 'duelTop');
-  w.dev.prog['duelTop:1'] = Dev.card(w, 'duelTop').need - 1;
-  acts(w, 'duel', 1);
-  Dev.tick(w, 0, NOW, false);
+  w.dev.prog['duelTop:1'] = Dev.card(w, 'duelTop').need - 0.5;
+  Dev.tick(w, 1, NOW, true);
+  shipAll(w);
   assert.strictEqual(w.mp2.owned.duelTop, 'dev');
   assert.strictEqual(Dev.next(w, 'duelTop'), null);
   assert.strictEqual(Dev.card(w, 'duelTop').state, 'done');
@@ -177,17 +163,15 @@ test('dev_done_card_and_toggle_single_step', () => {
   assert.strictEqual(Dev.assign(w, 0, 'duelTop').why.key, 'dev.why.done');
 });
 
-test('dev_idle_and_logger', () => {
+test('dev_window_and_logger', () => {
   const w = world();
   Dev.assign(w, 0, 'gold');
   Dev.tick(w, 100, NOW, true);
-  assert.strictEqual(Dev.card(w, 'gold').pts, 100 * Dev.CFG.idleRate);
-  const i100 = 100 * Dev.CFG.idleRate;
-  assert.ok(Math.abs(w.dev.stats.auto - i100) < 1e-9);
+  assert.strictEqual(Dev.card(w, 'gold').pts, 100 * R);
   Dev.tick(w, 100, NOW, false);
-  assert.strictEqual(Dev.card(w, 'gold').pts, i100, '로거 없이 닫힌 창은 0');
+  assert.strictEqual(Dev.card(w, 'gold').pts, 100 * R, '로거 없이 닫힌 창은 0');
   withFam({ logger: true }, () => Dev.tick(w, 100, NOW, false));
-  assert.ok(Math.abs(Dev.card(w, 'gold').pts - (i100 + 100 * Dev.CFG.idleRate * Dev.CFG.closedMul)) < 1e-9);
+  assert.ok(Math.abs(Dev.card(w, 'gold').pts - 200 * R) < 1e-9, '로거 뒤엔 창을 꺼도 같은 속도');
 });
 
 test('dev_queue_phase1_rejected', () => {
@@ -200,13 +184,13 @@ test('dev_queue_phase1_rejected', () => {
     assert.strictEqual(Dev.enqueue(w, 'gold').why.key, 'dev.why.queueFull');
   });
   assert.deepStrictEqual([...w.dev.queue], ['xp']);
-  // 완성되면 대기열 앞이 칸으로 온다
+  // 완성되면(배포 대기로 가고) 대기열 앞이 칸으로 온다
   Dev.assign(w, 0, 'idleUncap');
-  w.dev.prog['idleUncap:1'] = Dev.card(w, 'idleUncap').need - 1;
-  acts(w, 'claimSupply', 1);
-  Dev.tick(w, 0, NOW, false);
+  w.dev.prog['idleUncap:1'] = Dev.card(w, 'idleUncap').need - 0.5;
+  Dev.tick(w, 1, NOW, true);
   assert.strictEqual(w.dev.slots[0].p, 'xp');
   assert.strictEqual(w.dev.queue.length, 0);
+  assert.deepStrictEqual([...w.dev.ready], ['idleUncap']);
   withFam({ queue: 1 }, () => { Dev.enqueue(w, 'gold'); });
   assert.ok(Dev.dequeue(w, 0).ok);
   assert.strictEqual(w.dev.queue.length, 0);
@@ -243,25 +227,4 @@ test('dev_text_keys_ko_en', () => {
     for (const l of ['ko', 'en', 'zh']) assert.ok(G.LANG[l][k], l + ' missing ' + k);
     assert.strictEqual(G.LANG.zh[k], G.LANG.en[k]);
   }
-});
-
-// I3: 공짜로 되풀이되는 행동(가짜 충전 · VIP 화면 · 수첩 열기)은 행동 키마다 분당 예산 → 연타로 vipEdit · whale을 몇 분 만에 끝내지 못한다
-test('dev_cheap_acts_budget_per_minute', () => {
-  const w = world();
-  assert.ok(Dev.assign(w, 0, 'vipEdit').ok);
-  const per = PT('vipEdit', 'fakePay'), need = Dev.next(w, 'vipEdit').need, cap = Dev.CFG.actCap.fakePay;
-  acts(w, 'fakePay', 100);                       // 한 순간에 100번
-  Dev.tick(w, 0, NOW, true);
-  const got = w.dev.prog['vipEdit:1'] || 0;
-  assert.ok(got <= cap * per + 1e-9, 'burst capped: ' + got);
-  assert.ok(got >= per, 'first click still counts');
-  // 5분 동안 1초마다 가짜 충전 + VIP 화면: 끝나지 않는다
-  for (let s = 0; s < 300; s++) { acts(w, 'fakePay', 1); acts(w, 'vipView', 1); Dev.tick(w, 1, NOW, true); }
-  assert.ok(!w.mp2.owned.vipEdit, 'vipEdit not done by 5 min of spam: ' + w.dev.prog['vipEdit:1'] + '/' + need);
-  // 분당 한 번(사람 · 봇의 보통 클릭)은 다 쳐 준다
-  const w2 = world();
-  assert.ok(Dev.assign(w2, 0, 'vipEdit').ok);
-  for (let m = 0; m < 5; m++) { acts(w2, 'fakePay', 1); for (let s = 0; s < 60; s++) Dev.tick(w2, 1, NOW, true); }
-  const idle = 5 * 60 * Dev.CFG.idleRate;
-  assert.ok(Math.abs(w2.dev.prog['vipEdit:1'] - (5 * per + idle)) < 1e-6, 'one click a minute is fully counted: ' + w2.dev.prog['vipEdit:1']);
 });

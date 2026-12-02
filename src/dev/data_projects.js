@@ -1,48 +1,34 @@
 'use strict';
-// 개발 도구 — 수치 표와 기능별 개발표. DOM 없음. 수치는 Task 16 봇(tools/devbot.js)으로 맞춘 값(메타 설계서 8절).
+// 개발 도구 — 수치 표와 기능별 개발표. DOM 없음. 수치는 봇(tools/devbot.js)으로 맞춘 값(v2 설계서 「측정」).
 G.Dev = G.Dev || {};
 G.Dev.CFG = {
-  idleRate: 0.05, closedMul: 0.25, price0: 0.001, usersPerFeat: 400, usersEase: 120, usersCap: 20000,
+  // 개발 = 시간(v2): 칸마다 devRate × 배율(진행/초). 오프라인은 밤샘 인턴 전엔 offlineDevMul, 상한 devOffH + 야간 빌드
+  devRate: 1, offlineDevMul: 0, devOffH: 1, autofixRate: 0.25,
+  price0: 0.0008, usersPerFeat: 400, usersEase: 120, usersCap: 20000,
   rating0: 4.0, ratingAim: 4.5, crashHit: 0.15, brokenHitMin: 0.01, recoverMin: 0.02,
   offlineH: 1, queueMax: 3,
   need: [270, 450, 1350, 3600, 9000], needStep: 1.8, fixMul: 0.4,
-  nodeCost: [0, 150, 2000, 9000, 50000, 75000, 80000, 700000], nodeCostMul: 1.15,
+  nodeCost: [0, 150, 2000, 9000, 50000, 75000, 110000, 900000], nodeCostMul: 1.15,
   stageUsers: [0, 3000, 15000, 30000, 45000, 60000],
   patchMin: [0, 45, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],
-  // 공짜로 되풀이되는 행동(버튼 · 화면 열기)의 분석 예산: 키마다 최대 actCap[k]번까지 모아 두고 actCapSec마다 1번씩 다시 찬다(연타 방지)
-  actCap: { fakePay: 2, vipView: 2, journalOpen: 2 }, actCapSec: 60,
+  highTier: 3,   // 막힘 감지기(dev.high)가 빨라지게 하는 「높은 단계」 기능 = 묶음 단계(tier) 이상
 };
-// 벽 행동: 가족 ana.wall이 곱해진다(막힐수록 빨리 만들어진다, 설계서 5-2)
-G.Dev.WALL = { bossLose: true, fakePay: true };
-// G.Dev.PROJ[featureId] = { grp, acts:{actKey: 점수}, gate: null | fan.unlocked 키, need: 묶음 단계(0~4 = ModPal tier), users: 가중 }
-//   idleSec는 행동 키가 아니다 — gameSpeed 칸은 판타지가 도는 동안 초당 1(× ana.hand)을 받는다.
+// G.Dev.PROJ[featureId] = { grp, gate: null | fan.unlocked 키, need: 묶음 단계(0~4 = ModPal tier), users: 가중 }
+//   grp = 게시판 묶음(코드 재사용 노드가 「같은 묶음」으로 본다). 개발은 시간으로만 진행한다 — 판타지 행동과 상관없다(v2 설계서).
 {
   const G1 = {
-    spd: { acts: { idleSec: 1 }, ids: ['gameSpeed'] },
-    res: { acts: { levelUp: 6, goldEarn: 2, goldSpend: 4 }, ids: ['gold', 'xp'] },
-    idle: { acts: { claimSupply: 40, rush: 50 }, ids: ['idle', 'idleUncap'] },   // rush는 그 행동이 열려야 생길 뿐, 카드는 막지 않는다
-    fight: { acts: { battle: 4, ult: 2 }, ids: ['enemyHp', 'godMode', 'ultInstant', 'battleSpeed'] },
-    luck: { acts: { recruit: 30, awaken: 80 }, ids: ['ssr100', 'shards'], gate: 'recruit' },
-    show: { acts: { vipView: 20, fakePay: 60 }, ids: ['vipEdit', 'whale'] },
-    duel: { acts: { duel: 40 }, ids: ['duelWin', 'duelTop'], gate: 'duel' },
-    skip: { acts: { bossLose: 120 }, ids: ['stageSkip'] },
-    quest: { acts: { questSend: 20, quest: 20 }, ids: ['questRush'], gate: 'quests' },
+    spd: ['gameSpeed'], res: ['gold', 'xp'], idle: ['idle', 'idleUncap'], fight: ['enemyHp', 'godMode', 'ultInstant', 'battleSpeed'],
+    luck: ['ssr100', 'shards'], show: ['vipEdit', 'whale'], duel: ['duelWin', 'duelTop'], skip: ['stageSkip'], quest: ['questRush'],
+    s3: ['huntDmg', 'modeCoin', 'ksCost', 'feedCost', 'journalPremium'],
   };
-  const S3 = {
-    huntDmg: { acts: { hunt: 60 }, gate: 'hunt' },
-    modeCoin: { acts: { delve: 30, hunt: 30, duel: 20 }, gate: 'delve' },
-    ksCost: { acts: { ksUp: 40 }, gate: 'keepsake' },
-    feedCost: { acts: { feed: 30 }, gate: 'familiar' },
-    journalPremium: { acts: { journalOpen: 20 }, gate: 'journal' },
-  };
+  // 그 기능을 판타지에서 쓸 수 있어야(화면이 열려야) 개발할 수 있다 — 쓸 데 없는 기능을 먼저 만들지 않게
+  const GATE = { ssr100: 'recruit', shards: 'recruit', duelWin: 'duel', duelTop: 'duel', questRush: 'quests',
+    huntDmg: 'hunt', modeCoin: 'delve', ksCost: 'keepsake', feedCost: 'familiar', journalPremium: 'journal' };
   const USERS = [1, 1, 1.5, 2, 3];   // 묶음 단계(tier)별 사용자 가중
   // 묶음 단계 = ModPal 기능표의 tier(시험이 같음을 확인). ModPal 없이 로드돼도 깨지지 않게 여기 적어 둔다
   const TIER = { gameSpeed: 0, gold: 1, xp: 1, idle: 1, idleUncap: 2, battleSpeed: 1, questRush: 1, enemyHp: 2, godMode: 4, ultInstant: 3, stageSkip: 4,
     huntDmg: 3, ssr100: 3, shards: 2, modeCoin: 2, ksCost: 3, feedCost: 3, journalPremium: 3, vipEdit: 2, duelWin: 4, duelTop: 2, whale: 2 };
-  const tierOf = id => TIER[id];
   const P = {};
-  const add = (id, grp, acts, gate) => { const t = tierOf(id); P[id] = { grp, acts: Object.assign({}, acts), gate: gate || null, need: t, users: USERS[t] }; };
-  for (const g in G1) for (const id of G1[g].ids) add(id, g, G1[g].acts, G1[g].gate);
-  for (const id in S3) add(id, 's3', S3[id].acts, S3[id].gate);
+  for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS[t] }; }
   G.Dev.PROJ = P;
 }

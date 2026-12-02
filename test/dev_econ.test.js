@@ -18,7 +18,7 @@ test('econ_income_users_price', () => {
   w.mp2.caps.gold = 0;
   const aim = Dev.CFG.ratingAim; Dev.CFG.ratingAim = 4.0;   // 별점 회복을 막아 4.0(ratingF 0.85)에 고정
   try { for (let i = 0; i < 400; i++) Dev.tick(w, 10, NOW, false); } finally { Dev.CFG.ratingAim = aim; }
-  const want = 40 * 0.85 * 0.01;
+  const want = Dev.CFG.usersPerFeat * 0.85 * Dev.CFG.price0;
   assert.ok(Math.abs(Dev.income(w) - want) / want < 0.01, 'income ' + Dev.income(w));
   assert.ok(w.dev.money > 0 && w.dev.stats.earned === w.dev.money);
 });
@@ -59,20 +59,21 @@ test('econ_offline_cap', () => {
   withFam({ 'offline.h': 4 }, () => assert.strictEqual(Dev.offline(w, 20 * 3600000).sec, cap + 4 * 3600));
 });
 
-test('econ_offline_logger_only', () => {
+// v2: 오프라인 개발은 밤샘 인턴(intern)부터 — 메모리 로거는 창을 꺼 둔 동안(온라인)만
+test('econ_offline_dev_intern_only', () => {
   const w = world();
   w.dev.nodes['spd.clock'] = 1;
   assert.ok(Dev.assign(w, 0, 'gameSpeed').ok);
   const r0 = Dev.offline(w, 3600000);
   assert.strictEqual(r0.pts, 0);
+  withFam({ logger: true }, () => assert.strictEqual(Dev.offline(w, 3600000).pts, 0, '로거만으로는 오프라인 개발 없음'));
   assert.ok(!w.dev.prog['gameSpeed:1']);
-  withFam({ logger: true }, () => {
-    const r1 = Dev.offline(w, 3600000);
+  withFam({ intern: true }, () => {
+    const r1 = Dev.offline(w, 60000 * 2);
     assert.ok(r1.pts > 0 && w.dev.prog['gameSpeed:1'] > 0);
-    const need = Dev.next(w, 'gameSpeed').need;
-    Dev.offline(w, 7200000); Dev.offline(w, 7200000);
-    assert.ok(w.dev.prog['gameSpeed:1'] <= need + 1e-9, 'stops at need');
-    assert.ok(!w.mp2.owned.gameSpeed, 'no completion offline');
+    Dev.offline(w, 7200000);
+    assert.deepStrictEqual([...w.dev.ready], ['gameSpeed'], '오프라인에도 완성 → 배포 대기');
+    assert.ok(!w.mp2.owned.gameSpeed, '배포는 클릭(자동 배포 전)');
   });
 });
 

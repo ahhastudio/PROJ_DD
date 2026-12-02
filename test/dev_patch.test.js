@@ -174,7 +174,7 @@ test('patch_autofix_idle_incl_offline', () => {
   Dev.fam = (d, k) => (k === 'fix.idle' ? 2 : orig(d, k));
   try {
     Dev.patchTick(w, 10);
-    assert.ok(Math.abs(w.dev.prog['fix:gold'] - 2 * Dev.CFG.idleRate * 10) < 1e-9);
+    assert.ok(Math.abs(w.dev.prog['fix:gold'] - 2 * Dev.CFG.autofixRate * Dev.CFG.devRate * 10) < 1e-9);
     Dev.offline(w, 3600 * 1000);
     assert.ok(!MP.isBroken(w.mp2, 'gold'), 'fixed offline within cap');
   } finally { Dev.fam = orig; }
@@ -224,8 +224,8 @@ test('save_compat_broken', () => {
   assert.ok(b2.mp2.owned.gold);
 });
 
-// I1: 자동 배치는 그 카드가 제 속도로 도는 칸에. gameSpeed(손 몫)는 작은 창에서 ~80배 느리다 → 칸 0
-test('patch_repairfirst_gamespeed_goes_to_main_slot', () => {
+// v2: 자동 배치는 첫 빈 칸에(칸마다 같은 속도 — 칸 1만 집중 모드)
+test('patch_repairfirst_goes_to_free_slot', () => {
   const w = world({ 'ana.multi': 1, 'pt.repairfirst': 1, 'spd.clock': 7 }, 1);
   Dev.syncSlots(w.dev);
   assert.strictEqual(w.dev.slots.length, 2);
@@ -237,23 +237,19 @@ test('patch_repairfirst_gamespeed_goes_to_main_slot', () => {
   Dev.fam = (d, k) => (k === 'patch.break' ? 1 : orig(d, k));
   try { dueSec(w); Dev.patchTick(w, 0); } finally { Dev.fam = orig; }
   assert.ok(MP.isBroken(w.mp2, 'gameSpeed'));
-  assert.strictEqual(w.dev.slots[0].p, 'gameSpeed', 'repair in main slot');
-  assert.strictEqual(w.dev.slots[1].p, 'gold', 'displaced card keeps running in the mini slot');
-  // 칸 0에서 실제로 손 속도(≥ 1/s × ana.hand)로 돈다
-  const r = Dev.idleRate(w, 0, 'gameSpeed', true);
-  assert.ok(r[0] + r[1] >= 1);
+  assert.strictEqual(w.dev.slots[0].p, 'gold', 'running card stays');
+  assert.strictEqual(w.dev.slots[1].p, 'gameSpeed', 'repair in the free slot');
+  assert.strictEqual(Dev.slotRate(w, 1, 'gameSpeed'), Dev.slotRate(w, 0, 'gameSpeed'));
 });
 
-test('dev_place_prefers_best_rate_slot', () => {
+test('dev_place_first_free_slot', () => {
   const w = world({ 'ana.multi': 2, 'spd.clock': 7 }, 1);
   Dev.syncSlots(w.dev);
   // 칸 0이 비면 늘 칸 0
   assert.strictEqual(Dev.place(w, 'gold'), 0);
-  // 보통 카드: 칸 0이 차 있으면 첫 빈 작은 창
   assert.strictEqual(Dev.place(w, 'xp'), 1);
-  // gameSpeed: 칸 0의 카드를 빈 작은 창으로 옮기고 칸 0에
-  assert.strictEqual(Dev.place(w, 'gameSpeed'), 0);
-  assert.deepStrictEqual(P(w.dev.slots.map(s => s.p)), ['gameSpeed', 'xp', 'gold', null]);
+  assert.strictEqual(Dev.place(w, 'gameSpeed'), 2);
+  assert.deepStrictEqual(P(w.dev.slots.map(s => s.p)), ['gold', 'xp', 'gameSpeed', null]);
   // 빈 칸이 없으면 -1
   w.dev.slots[3].p = 'idle';
   assert.strictEqual(Dev.place(w, 'enemyHp'), -1);
