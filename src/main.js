@@ -27,16 +27,22 @@
   G.WM.register(G.SettingsView.app);
   G.WM.register(G.FanView.app);
   if (G.MPView) G.WM.register(G.MPView.app);
+  if (G.DevView && world.dev) G.WM.register(G.DevView.app);
   // 처음엔 창을 열어 두지 않는다 — 플레이어가 바탕화면 아이콘으로 직접 연다 (2026-12-01 사용자 요청)
   // 오프라인 정산: 게임 창이 열린 채로 꺼졌다면 비운 시간만큼 (최대 8시간, 트레이너 없이)
   const away = world.savedAt ? Date.now() - world.savedAt : 0;
   const off = G.Offline.apply(world, away);
-  if (world.dev && G.Dev && G.Dev.offline) G.Dev.offline(world, away);   // 개발 도구 돈 · 방치 분석(실제 시각, 상한 있음)
+  const devOff = world.dev && G.Dev && G.Dev.offline ? G.Dev.offline(world, away) : null;   // 개발 도구 돈 · 방치 분석(실제 시각, 상한 있음)
   G.Desktop.mount(document.getElementById('desktop'), world, save);
   G.Xiu.checkUnlocks(world.xiu, []);
   G.Ach.check(world);
   G.GuideView.mount(document.getElementById('desktop'), world);
   if (off) G.OfflineView.show(document.getElementById('desktop'), off);
+  // 개발 도구 오프라인 수입: 알림 + 개발 도구 창 안의 띠(닫을 때까지)
+  if (devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1)) {
+    G.DevView.showOffline(devOff);
+    setTimeout(() => G.Desktop.toast(G.t('dev.offline.toast', { m: G.DevView.fmt.money(devOff.money) }), 'unlock'), 900);
+  }
   document.querySelector('.start').addEventListener('click', () => G.WM.openApp('settings'));
   // 첫 실행 안내: 띄우는 순간의 언어로 쓰고(G.t를 그때 부른다), 떠 있는 동안 언어를 바꾸면 따라 바뀐다
   if (first) setTimeout(() => { const k = G.WM.isMobile() ? 'app.hintTap' : 'app.hint'; G.Desktop.toast(G.t(k), null, k); }, 600);
@@ -51,6 +57,7 @@
     G.FanView.onEvents(events, world);
     if (G.MPView) G.MPView.onEvents(events, world);
     if (G.MPCrash) G.MPCrash.onEvents(events, world);
+    if (G.DevView && world.dev) G.DevView.onEvents(events, world);
     for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
     G.WM.renderAll();
     if (G.MPCrash) G.MPCrash.render(world);

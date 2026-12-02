@@ -21,6 +21,25 @@ G.WM = G.WM || {};
     w.x = G.clamp(Math.round(x), -w.w + 80, viewW - 80);
     w.y = G.clamp(Math.round(y), 0, viewH - 40);
   };
+  // 기본 배치(처음 열 때만 쓴다, 그 뒤는 저장된 자리). vw · vh = 창 영역(작업 표시줄 뺀 크기).
+  //   왼쪽 아이콘 줄 → 게임(세로) → 개발 도구(크게) · ModPal은 오른쪽에 자리가 있으면 옆에, 없으면 오른쪽 아래에 겹쳐 붙는다.
+  W.LEFT = 104; W.GAP = 8;
+  W.layout = (vw, vh) => {
+    vw = Math.max(640, vw || 1280); vh = Math.max(400, vh || 676);
+    const g = W.GAP, H = vh - g * 2;
+    const fh = Math.min(720, H), fw = G.clamp(Math.round(fh * 0.6), 360, 420);
+    const fantasy = { x: W.LEFT, y: g, w: fw, h: fh };
+    const dx = fantasy.x + fw + g, dw = G.clamp(vw - dx - g, 560, 1240), dh = Math.min(H, 820);
+    const devtools = { x: dx, y: g, w: dw, h: dh };
+    const side = vw - (dx + dw) - g * 2;
+    const modpal = side >= 600
+      ? { x: dx + dw + g, y: g, w: Math.min(880, side), h: Math.min(H, 620) }
+      : (() => { const w = Math.min(880, Math.max(620, Math.round(vw * 0.46))), h = Math.min(580, Math.max(380, Math.round(vh * 0.62)));
+        return { x: vw - w - g, y: vh - h - g, w, h }; })();
+    return { fantasy, devtools, modpal };
+  };
+  W.rectOf = (app, vw, vh) => (typeof app.rect === 'function' ? app.rect(vw, vh) : app.rect);
+
   W.top = s => {
     let best = null, z = -1;
     for (const id in s.wins) { const w = s.wins[id]; if (w.open && !w.min && w.z > z) { z = w.z; best = id; } }
@@ -82,7 +101,7 @@ G.WM = G.WM || {};
     const app = W.apps[id]; if (!app) return;
     // 첫 실행 안내 토스트는 창이 열리면 치운다(출석 팝업을 가리지 않게)
     document.querySelectorAll('.toast[data-key^="app.hint"]').forEach(t => t.remove());
-    W.open(W.world.wm, id, app.rect);
+    W.open(W.world.wm, id, W.rectOf(app, W.root.clientWidth, W.root.clientHeight));
     W.ensureEl(id); W.sync(); W.onChange();
   };
 

@@ -273,7 +273,7 @@ G.FanView = G.FanView || {};
   };
 
   V.app = {
-    id: 'fantasy', titleKey: 'app.fantasy', icon: 'desk_fantasy', glyph: '⚔', rect: { x: 660, y: 16, w: 420, h: 720 },
+    id: 'fantasy', titleKey: 'app.fantasy', icon: 'desk_fantasy', glyph: '⚔', rect: (vw, vh) => G.WM.layout(vw, vh).fantasy,
     mount: (body, w) => V.mount(body, w), render: w => V.render(w), relabel: w => { V.refresh(); },
   };
 })();

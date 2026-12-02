@@ -9,6 +9,7 @@ G.Desktop = G.Desktop || {};
     { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true },
     { id: 'fantasy', img: 'desk_fantasy', glyph: '⚔', labelKey: 'app.fantasy', ready: true },
     { id: 'modpal', img: 'desk_modpal', glyph: '◆', labelKey: 'app.modpal', ready: true },
+    { id: 'devtools', img: 'desk_devtools', glyph: '⌨', labelKey: 'app.devtools', ready: true },
     { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false },
   ];
 

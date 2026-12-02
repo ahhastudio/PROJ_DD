@@ -104,7 +104,9 @@ G.MPView = G.MPView || {};
       const o = MP.offer(w, f.id, null);
       foot.push(o.ok
         ? h('button.mp-buy' + (wal(w) < o.price.n ? '.poor' : ''), { onclick: () => V.buy(f.id, null) }, G.t('mp.unlock', { price: priceText(o.price) }))
-        : h('span.mp-need.big', { text: '⊘ ' + whyText(o.why) }));
+        : o.why.key === 'mp.why.develop' && G.DevView && G.DevView.focus
+          ? h('button.mp-devgo', { title: whyText(o.why), onclick: () => G.DevView.focus(f.id) }, G.t('mp.devGo'))
+          : h('span.mp-need.big', { text: '⊘ ' + whyText(o.why) }));
       const dc = G.Dev && w.dev && G.Dev.card(w, f.id);
       if (dc && dc.need > 0) foot.push(h('small.mp-devprog', { text: G.t('mp.devProg', { pts: G.fmt(Math.floor(dc.pts)), need: G.fmt(dc.need) }) }));
     }
@@ -208,7 +210,7 @@ G.MPView = G.MPView || {};
   };
 
   V.app = {
-    id: 'modpal', titleKey: 'mp.name', icon: 'desk_modpal', glyph: '◆', rect: { x: 96, y: 36, w: 880, h: 580 },
+    id: 'modpal', titleKey: 'mp.name', icon: 'desk_modpal', glyph: '◆', rect: (vw, vh) => G.WM.layout(vw, vh).modpal,
     mount: (body, w) => V.mount(body, w), render: w => V.render(w), relabel: w => { V.sig = null; V.render(w); },
   };
 })();

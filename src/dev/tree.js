@@ -99,7 +99,21 @@ G.Dev = G.Dev || {};
     return null;
   };
 
+  // 다음 레벨에 필요한 것 전부(화면 목록용): [{key, vars, ok}] — 조건 → 선행 → 레벨 선행 순서
+  const reqsOf = (w, n, lv) => {
+    const out = [];
+    if (lv === 0) {
+      if (n.cond != null) { const y = condWhy(n.cond); out.push({ key: y.key, vars: y.vars, ok: Dev.condMet(w, n.cond) }); }
+      for (const r of refs(n.pre)) { const y = refWhy(w, r); out.push(y ? Object.assign({ ok: false }, y) : Object.assign({ ok: true }, refKey(r))); }
+    }
+    for (const r of refs(n.lvPre && n.lvPre[lv + 1])) { const y = refWhy(w, r); out.push(y ? Object.assign({ ok: false }, y) : Object.assign({ ok: true }, refKey(r))); }
+    return out;
+  };
+  const refKey = r => (r.feat ? { key: 'dev.cond.feat', vars: { id: r.feat, name: G.t('mp.f.' + r.feat) } }
+    : { key: 'dev.cond.pre', vars: { id: r.id, lv: r.lv || 1, name: G.t('dev.n.' + r.id) } });
+
   // ── 노드 보기 ──
+  // tier 다음 레벨 값 단계 · reqs 다음 레벨 조건 전부(ok 표시) · later 'soon' 노드의 진짜 조건(why 모양, 없으면 null)
   // state: max 끝 레벨 · locked 조건/선행 미달(why 있음) · buyable 살 수 있음 · poor 아직 없고 돈 모자람 · owned 레벨이 있고 다음 레벨 돈 모자람
   Dev.nodeView = (w, id) => {
     const n = Dev.NODE[id];
@@ -116,6 +130,9 @@ G.Dev = G.Dev || {};
       seen[k] = 1;
       v.prev.push({ fam: k, now: now[k], after: after[k] });
     }
+    v.tier = tierAt(n, lv);
+    v.reqs = reqsOf(w, n, lv);
+    if (n.cond === 'soon') v.later = n.later ? condWhy(n.later) : null;   // 숨기지 않는다: 'soon'이어도 진짜 조건 글을 함께
     const why = lockWhy(w, n, lv);
     if (why) { v.state = 'locked'; v.why = why; return v; }
     v.state = num(dev && dev.money, 0) >= v.cost ? 'buyable' : lv > 0 ? 'owned' : 'poor';
