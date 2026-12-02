@@ -227,3 +227,34 @@ test('v2_load_never_fails_on_odd_ready_fresh', () => {
   assert.deepStrictEqual([...got.dev.fresh], []);
   assert.strictEqual(got.dev.nodes['core.laptop'], 1);
 });
+
+test('v2_users_rate_matches_econ_tick', () => {
+  const w = world();
+  owned(w, 'gameSpeed', 'gold');
+  w.dev.users = 100;
+  const r = Dev.usersRate(w);
+  assert.ok(r > 0, String(r));
+  const u0 = w.dev.users;
+  Dev.econTick(w, 1);
+  assert.ok(Math.abs((w.dev.users - u0) - r) / r < 0.02, '1초 증가 ≈ usersRate');
+  w.dev.users = Dev.usersTarget(w) + 50;
+  assert.ok(Dev.usersRate(w) < 0, '목표 위면 준다');
+  assert.strictEqual(Dev.usersRate({}), 0);
+});
+
+test('v2_code_effect_helpers', () => {
+  const C = G.DevCode;
+  assert.ok(C, 'view_code.js loads without DOM');
+  const a = C.line('gold', 3), b = C.line('gold', 3);
+  assert.strictEqual(a, b, '같은 기능 · 같은 줄이면 같은 코드');
+  assert.ok(!/\{[fan]\}/.test(a), a);
+  const html = C.html("patch.write(0x4F3A, speed * mul); // note");
+  assert.ok(html.includes('c-fn') && html.includes('c-num') && html.includes('c-com'), html);
+  assert.ok(!C.html('a<b').includes('<b'), 'escaped');
+  assert.strictEqual(C.bar('gold.patch.js', 0.43), '▸ compiling gold.patch.js … [#####-------] 43%');
+  assert.strictEqual(C.cps(0, 1), 0, '멈추면 타이핑도 멈춤');
+  assert.ok(C.cps(2, 1) > C.cps(1, 1), '개발 속도에 비례');
+  // 실제 도구 · 회사 이름이 없는 일반 코드
+  for (let k = 0; k < 24; k++) assert.ok(!/cheat\s*engine|wemod|fling|trainer\.com/i.test(C.line('gameSpeed', k)));
+  for (const L of ['ko', 'en', 'zh']) for (const k of ['idle', 'run', 'paused', 'ok']) assert.ok(G.LANG[L]['dev.code.' + k], L + k);
+});

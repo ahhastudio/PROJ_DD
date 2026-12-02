@@ -336,11 +336,15 @@ G.DevView = G.DevView || {};
     E.note = h('div.dv-note');
     E.pane = h('div.dv-pane');
     E.term = h('div.dv-term');
-    E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.note, E.pane, E.term);
+    E.code = G.DevCode ? G.DevCode.mount() : h('div');
+    E.ed = h('section.dv-ed', null, E.tabs, E.code, E.bar, E.note, E.pane, E.term);
+    // 판매 대시보드(KPI): 돈 · 수익/초 · 사용자(+N/분) · 별점 — 창 맨 위, 늘 보인다
+    const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'));
+    E.kpi = h('div.dv-kpi', null, kpi('money', 'big'), kpi('income'), kpi('users'), kpi('rating'));
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
     E.end = h('div.dv-endwrap');
-    E.root = h('div.dv', null, E.menu, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end);
+    E.root = h('div.dv', null, E.menu, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end);
     body.append(E.root);
     // 맵 칸 크기가 바뀌면(좁은 · 넓은 배치 전환) 다시 맞춘다
     V.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
@@ -645,6 +649,22 @@ G.DevView = G.DevView || {};
       if (pe) pe.textContent = F.preview(Dev().patchPreview(w));
     }
     const st = Dev().statsLine(w), q = k => E.status.querySelector(`[data-k=${k}]`);
+    // 판매 대시보드: 글이 바뀔 때만 고친다
+    const kp = (k, l, v, sub, cls) => {
+      const el = E.kpi.querySelector(`[data-k=${k}]`);
+      if (!el) return;
+      const set = (sel, t) => { const x = el.querySelector(sel); if (x.textContent !== t) x.textContent = t; };
+      set('.dvk-l', l); set('.dvk-v', v); set('.dvk-s', sub);
+      const c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '');
+      if (el.className !== c) el.className = c;
+    };
+    const ur = Dev().usersRate(w) * 60, tgt = Dev().usersTarget(w);
+    kp('money', G.t('dev.kpi.money'), F.money(dev.money || 0), G.t('dev.kpi.earned', { n: F.money((dev.stats && dev.stats.earned) || 0) }));
+    kp('income', G.t('dev.kpi.income'), '+' + F.cash(st.money.total) + G.t('dev.top.perSec'), G.t('dev.kpi.price', { n: F.cash(st.money.price) }));
+    kp('users', G.t('dev.kpi.users'), G.fmt(Math.floor(dev.users || 0)),
+      (Math.abs(ur) >= 0.5 ? (ur > 0 ? '+' : '−') + G.fmt(Math.round(Math.abs(ur))) + G.t('dev.kpi.perMin') + ' · ' : '') + G.t('dev.kpi.target', { n: G.fmt(Math.round(tgt)) }), ur >= 0.5 ? 'up' : ur <= -0.5 ? 'down' : '');
+    kp('rating', G.t('dev.kpi.rating'), '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1), G.t('dev.kpi.crash', { n: G.fmt((w.mp2 && w.mp2.crashes) || 0) }), (dev.rating || 0) < 3 ? 'down' : '');
+    if (G.DevCode) G.DevCode.frame(w, typeof document !== 'undefined' && !document.hidden && E.root.offsetParent !== null);
     q('run').textContent = run ? '● ' + G.t('dev.st.attached') : '○ ' + G.t('dev.st.detached');
     q('run').classList.toggle('off', !run);
     q('money').textContent = F.money(dev.money || 0);
@@ -683,6 +703,7 @@ G.DevView = G.DevView || {};
 
   V.onEvents = (events, w) => {
     for (const e of events) {
+      if ((e.type === 'devReady' || e.type === 'devDone') && G.DevCode) G.DevCode.done(e.id);
       if (e.type === 'devReady') {
         toast(G.t('dev.toast.ready', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : '') }), 'unlock');
         G.Sfx && G.Sfx.play('unlock');

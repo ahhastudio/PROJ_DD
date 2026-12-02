@@ -76,6 +76,12 @@ G.Dev = G.Dev || {};
     if (nx.fix) out.fix = true;
     return out;
   };
+  // 사용자 변화/초(지금): econTick과 같은 식 — 목표까지 남은 사용자 × users.grow / usersEase. 화면 KPI 「+N/분」용
+  Dev.usersRate = w => {
+    const dev = w && w.dev;
+    if (!dev) return 0;
+    return (Dev.usersTarget(w) - num(dev.users, 0)) * Math.min(1, fam(dev, 'users.grow') / CFG().usersEase);
+  };
   // 깨진 기능은 ModPal(mp2.broken)에 산다
   const brokenCount = w => (w && w.mp2 && w.mp2.broken && typeof w.mp2.broken === 'object' ? Object.keys(w.mp2.broken).filter(k => w.mp2.broken[k] === true).length : 0);
 

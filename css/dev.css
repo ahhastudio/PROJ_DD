@@ -433,3 +433,47 @@
   .dvend-title { font-size: 22px; }
 }
 @container dv (max-width: 700px) { .dvst.dim { display: none; } }
+
+/* ── 판매 대시보드(KPI): 돈 · 수익 · 사용자 · 별점 — 창 맨 위 ── */
+.dv-kpi { flex: none; display: grid; grid-template-columns: 1.35fr 1fr 1fr .8fr; gap: 1px; background: var(--dv-line); border-bottom: 1px solid var(--dv-line); }
+.dvk { min-width: 0; display: flex; flex-direction: column; gap: 1px; padding: 7px 14px 8px; background: var(--dv-bg2); }
+.dvk-l { font: 600 10.5px var(--ui); color: var(--dv-ink3); letter-spacing: .04em; text-transform: uppercase; }
+.dvk-v { font: 700 22px/1.15 var(--mono); color: var(--dv-ink); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dvk.big .dvk-v { font-size: 26px; color: #ffd34d; }
+.dvk[data-k=income] .dvk-v { color: var(--dv-ok); }
+.dvk-s { font: 11px var(--mono); color: var(--dv-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dvk.up .dvk-s { color: var(--dv-ok); }
+.dvk.down .dvk-s, .dvk.down .dvk-v { color: var(--dv-bad); }
+@container dv (max-width: 560px) {
+  .dv-kpi { grid-template-columns: 1fr 1fr; }
+  .dvk { padding: 5px 10px 6px; }
+  .dvk-v { font-size: 18px; }
+  .dvk.big .dvk-v { font-size: 20px; }
+}
+
+/* ── 코딩 중 연출: 칸 1의 가짜 트레이너 코드가 타이핑된다 ── */
+.dv-code { flex: none; margin: 0; border-bottom: 1px solid var(--dv-line); background: #121418; font: 11.5px/17px var(--mono); color: #c9d1dc; overflow: hidden; }
+.dvc-h { display: flex; gap: 10px; align-items: center; height: 20px; padding: 0 10px; background: #181b21; color: var(--dv-ink2); font-size: 10.5px; }
+.dvc-file { color: #e2c08d; }
+.dvc-st { margin-left: auto; color: var(--dv-ok); }
+.dv-code.paused .dvc-st { color: var(--dv-warn); }
+.dvc-body { padding: 3px 0; }
+.dvc-l { display: flex; white-space: pre; height: 17px; }
+.dvc-n { flex: none; width: 34px; padding-right: 10px; text-align: right; color: #4b5260; }
+.dvc-t { overflow: hidden; min-width: 0; }
+.dvc-l.typing .dvc-t { border-right: 2px solid #9cdcfe; animation: dvCaret 1s steps(1) infinite; }
+@keyframes dvCaret { 50% { border-right-color: transparent; } }
+.dv-code .c-kw { font-style: normal; color: #c586c0; }
+.dv-code .c-fn { font-style: normal; color: #dcdcaa; }
+.dv-code .c-num { font-style: normal; color: #b5cea8; }
+.dv-code .c-str { font-style: normal; color: #ce9178; }
+.dv-code .c-com { font-style: italic; color: #6a9955; }
+.dv-code .c-id { font-style: normal; color: #9cdcfe; }
+.dvc-b { padding: 2px 10px 4px 44px; color: var(--dv-acc2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-code.ok .dvc-b { color: #0d1a12; background: var(--dv-ok); font-weight: 700; }
+.dv-code.idle .dvc-body { opacity: .35; }
+.dv-code.idle .dvc-b { color: var(--dv-ink3); }
+.dv-code.paused .dvc-l.typing .dvc-t { animation: none; }
+@container dv (max-width: 560px) { .dvc-l:nth-child(-n+1) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .dvc-l.typing .dvc-t { animation: none; border-right-color: transparent; } }
+.dv.tab-tree .dvc-body { display: none; }   /* 맵 높이를 지킨다: 트리 탭에선 빌드 줄만 */
