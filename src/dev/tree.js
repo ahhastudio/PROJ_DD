@@ -1,0 +1,160 @@
+'use strict';
+// 개발 도구 노드 트리 규칙 — 배율 가족 · 값 · 노드 보기 · 사기 · 통계 줄. DOM 없음. 데이터는 data_tree.js.
+// 숨기지 않는다: 모든 노드는 늘 상태를 갖고, 잠긴 노드는 까닭 글 키(dev.cond.*)를 함께 준다(설계서 5-4-1).
+G.Dev = G.Dev || {};
+(() => {
+  const Dev = G.Dev, CFG = () => Dev.CFG;
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  const nodesOf = dev => (dev && dev.nodes && typeof dev.nodes === 'object' ? dev.nodes : {});
+  const lvOf = (dev, id) => { const n = Dev.NODE[id], v = nodesOf(dev)[id]; return n && Number.isInteger(v) && v > 0 ? Math.min(v, n.max) : 0; };
+
+  // ── 배율 가족 ──
+  Dev.famCombine = (type, sum) => (type === 'mul' ? 1 + sum : type === 'cut' ? Math.max(0.1, 1 - sum) : type === 'flag' ? sum > 0 : sum);
+  const addAt = (e, lv) => {   // 레벨 lv까지 이 효과가 더한 합
+    if (Array.isArray(e.add)) { let s = 0; for (let i = 0; i < lv && i < e.add.length; i++) s += e.add[i]; return s; }
+    return e.add * lv;
+  };
+  // 노드 레벨 표 → 가족 값 표 (저장하지 않는다)
+  const table = levels => {
+    const sum = {};
+    for (const n of Dev.NODES) {
+      const lv = levels(n);
+      if (!lv) continue;
+      for (const e of n.eff) {
+        const k = e.flag || e.fam;
+        sum[k] = (sum[k] || 0) + (e.flag ? 1 : addAt(e, lv));
+      }
+    }
+    const out = {};
+    for (const k in Dev.FAMS) out[k] = Dev.famCombine(Dev.FAMS[k], sum[k] || 0);
+    return out;
+  };
+  // 캐시: 노드 레벨 서명이 바뀔 때만 다시 계산
+  const CACHE = new WeakMap();
+  const sigOf = dev => { let s = ''; for (const n of Dev.NODES) s += lvOf(dev, n.id) + ','; return s; };
+  const famTable = dev => {
+    if (!dev || typeof dev !== 'object') return table(() => 0);
+    const sig = sigOf(dev), c = CACHE.get(dev);
+    if (c && c.sig === sig) return c.t;
+    const t = table(n => lvOf(dev, n.id));
+    CACHE.set(dev, { sig, t });
+    return t;
+  };
+  Dev.fam = (dev, key) => {
+    const t = famTable(dev);
+    if (key in t) return t[key];
+    const ty = Dev.FAMS[key];
+    return ty === 'flag' ? false : ty === 'add' ? 0 : 1;
+  };
+
+  // ── 값 ──
+  Dev.knowhowMul = Dev.knowhowMul || (() => 1);   // 1장은 1(Task 14가 다음 장 할인 자리를 채운다)
+  const refs = list => (list || []).map(r => (typeof r === 'string' ? { id: r, lv: 1 } : r));
+  // 레벨 lv → lv+1을 살 때의 값 단계: 노드 단계와 그 레벨 lvPre 노드 단계 중 큰 것
+  const tierAt = (n, lv) => {
+    let t = n.tier;
+    for (const r of refs(n.lvPre && n.lvPre[lv + 1])) if (r.id && Dev.NODE[r.id]) t = Math.max(t, Dev.NODE[r.id].tier);
+    return t;
+  };
+  Dev.cost = (dev, id) => {
+    const n = Dev.NODE[id];
+    if (!n) return Infinity;
+    const lv = lvOf(dev, id), C = CFG();
+    let base = C.nodeCost[tierAt(n, lv)];
+    if (!(base > 0) && lv > 0) base = C.nodeCost[1];   // T0는 첫 레벨만 공짜, 그 뒤는 T1 값부터
+    return base * Math.pow(C.nodeCostMul, lv) * Dev.knowhowMul(dev);
+  };
+
+  // ── 조건 ──
+  Dev.CONDS = ['firstCrash', 'firstPatch', 'ending', 'soon'];   // + act:<키> · stage:<n>
+  Dev.condMet = (w, c) => {
+    if (c == null) return true;
+    const dev = w && w.dev, flags = (dev && dev.flags) || {};
+    if (c === 'soon') return false;
+    if (c === 'firstCrash' || c === 'firstPatch') return !!flags[c];
+    if (c === 'ending') return !!(dev && dev.ended);
+    if (c.indexOf('act:') === 0) return !!(w && w.fan && w.fan.unlocked && w.fan.unlocked[c.slice(4)]);
+    if (c.indexOf('stage:') === 0) return num(dev && dev.stage, 0) >= +c.slice(6);
+    return false;
+  };
+  const condWhy = c => {
+    if (c.indexOf('act:') === 0) return { key: 'dev.cond.act.' + c.slice(4), vars: {} };
+    if (c.indexOf('stage:') === 0) return { key: 'dev.cond.stage', vars: { n: +c.slice(6) } };
+    return { key: 'dev.cond.' + c, vars: {} };
+  };
+  const refWhy = (w, r) => {
+    if (r.feat) {
+      const mp = w && w.mp2;
+      return mp && mp.owned && mp.owned[r.feat] ? null : { key: 'dev.cond.feat', vars: { id: r.feat, name: G.t('mp.f.' + r.feat) } };
+    }
+    return lvOf(w && w.dev, r.id) >= (r.lv || 1) ? null : { key: 'dev.cond.pre', vars: { id: r.id, lv: r.lv || 1, name: G.t('dev.n.' + r.id) } };
+  };
+  // 다음 레벨을 못 사는 까닭(살 수 있으면 null): 조건 → 선행 → 레벨 선행
+  const lockWhy = (w, n, lv) => {
+    if (lv === 0) {
+      if (!Dev.condMet(w, n.cond)) return condWhy(n.cond);
+      for (const r of refs(n.pre)) { const y = refWhy(w, r); if (y) return y; }
+    }
+    for (const r of refs(n.lvPre && n.lvPre[lv + 1])) { const y = refWhy(w, r); if (y) return y; }
+    return null;
+  };
+
+  // ── 노드 보기 ──
+  // state: max 끝 레벨 · locked 조건/선행 미달(why 있음) · buyable 살 수 있음 · poor 아직 없고 돈 모자람 · owned 레벨이 있고 다음 레벨 돈 모자람
+  Dev.nodeView = (w, id) => {
+    const n = Dev.NODE[id];
+    if (!n) return null;
+    const dev = w && w.dev, lv = lvOf(dev, id);
+    const v = { state: 'max', lv, max: n.max, cost: 0, prev: [] };
+    if (lv >= n.max) return v;
+    v.cost = Dev.cost(dev, id);
+    const now = famTable(dev), after = table(m => (m === n ? lv + 1 : lvOf(dev, m.id)));
+    const seen = {};
+    for (const e of n.eff) {
+      const k = e.flag || e.fam;
+      if (seen[k]) continue;
+      seen[k] = 1;
+      v.prev.push({ fam: k, now: now[k], after: after[k] });
+    }
+    const why = lockWhy(w, n, lv);
+    if (why) { v.state = 'locked'; v.why = why; return v; }
+    v.state = num(dev && dev.money, 0) >= v.cost ? 'buyable' : lv > 0 ? 'owned' : 'poor';
+    return v;
+  };
+
+  // ── 사기 ──
+  Dev.buy = (w, id) => {
+    const dev = w && w.dev, v = Dev.nodeView(w, id);
+    if (!v || !dev || typeof dev !== 'object') return { ok: false, why: { key: 'dev.why.unknown', vars: {} } };
+    if (v.state === 'max') return { ok: false, why: { key: 'dev.why.max', vars: {} } };
+    if (v.state === 'locked') return { ok: false, why: v.why };
+    if (v.state !== 'buyable') return { ok: false, why: { key: 'dev.why.poor', vars: {} } };
+    if (!dev.nodes || typeof dev.nodes !== 'object') dev.nodes = {};
+    dev.money = num(dev.money, 0) - v.cost;
+    dev.nodes[id] = v.lv + 1;
+    return { ok: true, ev: { type: 'devBuy', id, lv: v.lv + 1 } };
+  };
+
+  // ── 통계 한 줄 ──
+  //   ana: acts = 칸에 걸린 기능들의 행동 점수 합(배율 전) · hand · wall · macro 배율 · idle = 칸당 방치 분석/초(창이 돌 때)
+  //        slots = 칸 수 · total = 자동 분석/초(창이 돌 때, Phase 1은 방치만)
+  //   money: users × price = total(초당 $)
+  Dev.statsLine = w => {
+    const dev = w && w.dev && typeof w.dev === 'object' ? w.dev : null;
+    const slots = dev && Array.isArray(dev.slots) ? dev.slots : [];
+    let acts = 0;
+    for (const s of slots) {
+      const P = s && Dev.PROJ[s.p];
+      if (P) for (const k in P.acts) if (k !== 'idleSec') acts += P.acts[k];
+    }
+    let macro = 0;
+    for (const k in Dev.FAMS) if (k.indexOf('ana.macro.') === 0) macro += Dev.fam(dev, k);
+    macro *= Dev.fam(dev, 'ana.macro');
+    const idle = CFG().idleRate * Dev.fam(dev, 'ana.idle'), n = Math.max(1, slots.length);
+    const users = Math.max(0, num(dev && dev.users, 0)), price = Dev.unitPrice ? Dev.unitPrice(w) : 0;
+    return {
+      ana: { acts, hand: Dev.fam(dev, 'ana.hand'), wall: Dev.fam(dev, 'ana.wall'), idle, macro, slots: n, total: idle * n },
+      money: { users, price, total: users * price },
+    };
+  };
+})();

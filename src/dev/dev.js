@@ -8,7 +8,7 @@ G.Dev = G.Dev || {};
 
   Dev.newState = () => ({
     v: 1, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], nodes: { 'core.laptop': 1 },
-    seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, hand: 0, auto: 0, done: 0 }, t: { online: 0 },
+    seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, hand: 0, auto: 0, done: 0, peak: 0 }, t: { online: 0 },
     stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, ui: { tab: 'board', sel: null, hl: null },
   });
 
@@ -52,7 +52,9 @@ G.Dev = G.Dev || {};
       step = (mp.caps[id] || 0) + 2;
       if (step > f.steps.length) return null;
     }
-    return { key: id + ':' + step, step, need: Dev.needOf(id, step) };
+    // 패턴 인식기(need.new) = 첫 완성, 시그니처 사전(need.step) = 높은 단계
+    const cut = w && w.dev ? fam(w.dev, step === 1 ? 'need.new' : 'need.step') : 1;
+    return { key: id + ':' + step, step, need: Math.round(Dev.needOf(id, step) * cut) };
   };
   // 그 단계를 지금 분석할 수 없는 까닭(없으면 null): gameSpeed n단계는 spd.clock Lv n, 나머지는 그 행동이 판타지에서 열려야 한다
   const gateWhy = (w, id, step) => {
@@ -170,6 +172,7 @@ G.Dev = G.Dev || {};
       }
       dev.stats.done++;
       ev.push({ type: 'devDone', id, step: nx.step });
+      if (Dev.onShip) ev.push(...Dev.onShip(w, id, nx.step));
       refill(w, s, id);
     }
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
