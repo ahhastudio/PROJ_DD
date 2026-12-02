@@ -93,13 +93,19 @@ G.MPView = G.MPView || {};
   const wal = w => { const x = MP.wallet(w); return x ? x.n : 0; };
 
   V.card = (w, f, dis) => {
-    const mp = w.mp2, own = MP.owned(mp, f.id), on = own && !!mp.on[f.id];
+    const mp = w.mp2, own = MP.owned(mp, f.id), on = own && !!mp.on[f.id] && !MP.isBroken(mp, f.id);
     const switchable = f.kind === 'toggle' || f.kind === 'value' || f.kind === 'edit';
     const head = h('div.mp-card-top', null,
       h('div.mp-card-title', null, h('b.mp-card-name', { text: G.t(f.labelKey) }), ...badges(f)),
-      switchable ? sw(on, dis || !own, () => V.toggle(f.id), G.t(f.labelKey)) : null);
+      switchable ? sw(on, dis || !own || MP.isBroken(mp, f.id), () => V.toggle(f.id), G.t(f.labelKey)) : null);
     const ctl = f.kind === 'value' ? valueCtl(w, f, own, dis) : f.kind === 'edit' ? editCtl(w, f, own, dis) : f.kind === 'action' ? actionCtl(w, f, own, dis) : [];
     const foot = [];
+    const bk = own && MP.isBroken(mp, f.id);
+    if (bk) {
+      const dc = G.Dev && w.dev && G.Dev.card(w, f.id);
+      const pct = dc && dc.need > 0 ? Math.min(99, Math.floor(dc.pts / dc.need * 100)) : 0;
+      foot.push(h('span.mp-need.big.mp-broken', { text: '⚠ ' + G.t('mp.broken', { n: pct }) }));
+    }
     if (!own) {
       const o = MP.offer(w, f.id, null);
       foot.push(o.ok
@@ -111,7 +117,7 @@ G.MPView = G.MPView || {};
       if (dc && dc.need > 0) foot.push(h('small.mp-devprog', { text: G.t('mp.devProg', { pts: G.fmt(Math.floor(dc.pts)), need: G.fmt(dc.need) }) }));
     }
     foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
-    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (f.pro ? '.pro' : ''), { 'data-id': f.id },
+    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : ''), { 'data-id': f.id },
       h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl)),
       h('div.mp-card-foot', null, ...foot));
   };
@@ -156,7 +162,7 @@ G.MPView = G.MPView || {};
     const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
-    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll]);
+    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll]);
     if (sig !== V.sig && !editing()) {
       V.sig = sig;
       labels();

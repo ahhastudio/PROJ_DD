@@ -8,7 +8,7 @@ G.Dev = G.Dev || {};
 
   Dev.newState = () => ({
     v: 1, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], nodes: { 'core.laptop': 1 },
-    seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, hand: 0, auto: 0, done: 0, peak: 0 }, t: { online: 0 },
+    seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, hand: 0, auto: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
     stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, ui: { tab: 'board', sel: null, hl: null },
   });
 
@@ -47,6 +47,11 @@ G.Dev = G.Dev || {};
     if (!f || !P) return null;
     const mp = w && w.mp2;
     let step = 1;
+    // 패치로 깨졌으면 다음 단계 대신 수리 카드(그 기능 마지막 단계 분석량 × fixMul)
+    if (mp && mp.owned && mp.owned[id] && mp.broken && mp.broken[id] === true && Dev.fixNeed) {
+      const last = f.kind === 'value' ? (mp.caps[id] || 0) + 1 : 1;
+      return { key: 'fix:' + id, step: last, need: Dev.fixNeed(w, id, last), fix: true };
+    }
     if (mp && mp.owned && mp.owned[id]) {
       if (f.kind !== 'value') return null;
       step = (mp.caps[id] || 0) + 2;
@@ -80,6 +85,7 @@ G.Dev = G.Dev || {};
     const dev = w && w.dev, pts = (dev && dev.prog && dev.prog[nx.key]) || 0;
     const why = gateWhy(w, id, nx.step);
     const c = { id, state: why ? 'gated' : slotOf(dev, id) >= 0 ? 'dev' : 'open', need: nx.need, pts, req };
+    if (nx.fix) c.fix = true;
     if (why) c.why = why;
     return c;
   };
@@ -169,6 +175,12 @@ G.Dev = G.Dev || {};
       // 완성: 넘친 점수는 버린다
       delete dev.prog[nx.key];
       const mp = w.mp2;
+      if (nx.fix) {
+        if (mp && G.MP) G.MP.fixFeat(mp, id);
+        ev.push({ type: 'devFixed', id });
+        refill(w, s, id);
+        continue;
+      }
       if (mp && mp.owned && G.MP) {
         if (nx.step === 1) G.MP.unlock(mp, id, 'dev'); else G.MP.raise(mp, id, 'dev', now, w, ev);
       }
@@ -177,6 +189,7 @@ G.Dev = G.Dev || {};
       if (Dev.onShip) ev.push(...Dev.onShip(w, id, nx.step));
       refill(w, s, id);
     }
+    if (Dev.patchTick) ev.push(...Dev.patchTick(w, sec));
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
     return ev;
   };

@@ -7,7 +7,7 @@ G.MP = G.MP || {};
   MP.feat = feat;
   MP.SOURCES = MP.SOURCES || {};
   MP.devAll = false; // 실행 깃발(저장 안 함) — 모두 소유, value는 모든 단계 열림
-  MP.newState = () => ({ owned: { master: 'base' }, on: {}, values: {}, caps: {}, gauge: 0, haltUntil: 0, crashes: 0, srcId: 'dev', src: {}, ui: { cat: 'all' } });
+  MP.newState = () => ({ owned: { master: 'base' }, on: {}, values: {}, caps: {}, gauge: 0, haltUntil: 0, crashes: 0, broken: {}, srcId: 'dev', src: {}, ui: { cat: 'all' } });
   MP.halted = (mp, now) => G.Overload.halted(mp, now);
   // 획득 층: 소유는 mp.owned만 본다. 출처가 등록돼 있는지는 보지 않는다.
   MP.owned = (mp, id) => id === 'master' || MP.devAll === true || !!(mp && mp.owned && mp.owned[id]);
@@ -59,6 +59,22 @@ G.MP = G.MP || {};
     }
     return true;
   };
+  // 패치로 깨진 기능: 소유 · 단계 · 값은 그대로, 효과(mods)만 빠지고 켜지지 않는다. 수리하면 꺼진 채로 돌아온다
+  MP.isBroken = (mp, id) => !!(mp && mp.broken && mp.broken[id] === true);
+  MP.breakFeat = (mp, id) => {
+    const f = feat(id);
+    if (!mp || !f || f.kind === 'master' || !(mp.owned && mp.owned[id]) || MP.isBroken(mp, id)) return false;
+    mp.broken = mp.broken || {};
+    mp.broken[id] = true;
+    if (mp.on) mp.on[id] = false;
+    if (mp.thr) delete mp.thr[id];
+    return true;
+  };
+  MP.fixFeat = (mp, id) => {
+    if (!MP.isBroken(mp, id)) return false;
+    delete mp.broken[id];
+    return true;
+  };
   MP.addSource = src => { MP.SOURCES[src.id] = src; };
   MP.source = mp => (mp && MP.SOURCES[mp.srcId]) || null;
   const srcState = (mp, src) => {
@@ -92,7 +108,7 @@ G.MP = G.MP || {};
   MP.toggle = (mp, id, now, w) => {
     const f = feat(id);
     if (!f || !['toggle', 'value', 'edit', 'master'].includes(f.kind)) return false;
-    if (!owns(mp, id) || MP.halted(mp, now)) return false;
+    if (!owns(mp, id) || MP.halted(mp, now) || MP.isBroken(mp, id)) return false;
     mp.on[id] = !mp.on[id];
     if (mp.thr) delete mp.thr[id];   // 플레이어가 만지면 자동 차단 기록은 지운다
     if (mp.on[id]) {
@@ -137,14 +153,14 @@ G.MP = G.MP || {};
   MP.rate = (mp, t) => {
     if (!mp.on.master) return 0;
     let r = 0;
-    for (const f of MP.FEATURES) if (f.kind !== 'master' && mp.on[f.id]) r += risky(mp, t, f);
+    for (const f of MP.FEATURES) if (f.kind !== 'master' && mp.on[f.id] && !MP.isBroken(mp, f.id)) r += risky(mp, t, f);
     return r * (t ? t.rateMul : 1);
   };
   MP.mods = (mp, now) => {
     if (!mp || !mp.on || !mp.on.master || MP.halted(mp, now)) return G.Fan.NO_MODS;
     const mul = {}, flag = {};
     for (const f of MP.FEATURES) {
-      if (f.kind === 'master' || !mp.on[f.id] || !owns(mp, f.id)) continue;
+      if (f.kind === 'master' || !mp.on[f.id] || !owns(mp, f.id) || MP.isBroken(mp, f.id)) continue;
       if (f.kind === 'value') mul[f.key] = MP.curValue(mp, f.id);
       else if (f.kind === 'toggle') flag[f.key] = true;
       else if (f.kind === 'edit') { flag[f.key] = true; mul[f.key + 'Lv'] = MP.curValue(mp, f.id); }
@@ -194,6 +210,7 @@ G.MP = G.MP || {};
     const mp = w && w.mp2, f = feat(id), no = key => ({ ok: false, why: { key } });
     if (!mp || !f || f.kind !== 'action') return no('mp.why.unknown');
     if (!owns(mp, id)) return no('mp.why.notOwned');
+    if (MP.isBroken(mp, id)) return no('mp.why.broken');
     if (!mp.on.master) return no('mp.why.masterOff');
     if (MP.halted(mp, now)) return no('mp.why.halted');
     if (!w.fan || !G.Clock.fanRunning(w)) return no('mp.why.noGame');

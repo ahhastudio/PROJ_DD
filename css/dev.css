@@ -277,3 +277,5 @@
   .dv-menus, .dv-brand { display: none; }
   .dvst.dim { display: none; }
 }
+.dv-notice.mail { opacity: .9; }
+.dvb-badge.st-fix { background: #5a3a12; color: #ffc46b; }

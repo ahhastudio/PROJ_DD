@@ -212,7 +212,7 @@ G.DevView = G.DevView || {};
       const id = s && s.p, nx = id && Dev().next(w, id), gate = nx && Dev().gated(w, id, nx.step);
       if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) })), h('p.dvs-empty', { text: G.t('dev.slot.empty') }));
       return h('div.dvs-slot' + (gate ? '.stall' : ''), { 'data-slot': i },
-        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-step', { text: F.stepText(id, nx.step) }),
+        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
           h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
         h('div.dv-prog', null, h('i', { 'data-k': 'fill' })),
         h('div.dvs-nums', null, h('span', { 'data-k': 'pts' }), h('span', { 'data-k': 'rate' })),
@@ -238,6 +238,7 @@ G.DevView = G.DevView || {};
   const stateLabel = (c, dev) => {
     const qi = dev.queue.indexOf(c.id);
     if (qi >= 0) return ['queued', G.t('dev.card.st.queued', { n: qi + 1 })];
+    if (c.fix && c.state !== 'gated') return ['fix', G.t('dev.card.st.fix')];
     return [c.state, G.t('dev.card.st.' + c.state)];
   };
   const boardView = (w, cards) => {
@@ -255,7 +256,7 @@ G.DevView = G.DevView || {};
           const fullSlots = !dev.slots.some(s => s && s.p == null);
           return h('button.dvb-card.st-' + st + (foc ? '.focus' : '') + (V.flash === id ? '.flash' : ''), { 'data-id': id, onclick: () => V.pick(id) },
             h('div.dvb-top', null, h('b.dvb-name', { text: F.featName(id) }), h('span.dvb-badge.st-' + st, { text: stTxt })),
-            h('div.dvb-mid', null, h('span.dvb-step', { text: nx ? F.stepText(id, nx.step) : G.t('dev.card.allDone') }), h('span.dvb-req', { text: G.t('dev.card.req', { n: G.fmt(c.req) }) })),
+            h('div.dvb-mid', null, h('span.dvb-step', { text: nx ? (nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step)) : G.t('dev.card.allDone') }), h('span.dvb-req', { text: G.t('dev.card.req', { n: G.fmt(c.req) }) })),
             c.state === 'done' ? null : h('div.dv-prog.thin', null, h('i', { 'data-k': 'fill', style: { width: (c.need ? Math.min(100, c.pts / c.need * 100) : 0).toFixed(1) + '%' } })),
             c.state === 'gated' ? h('p.dvb-why', null, ico('lock', 'xs'), F.why(c.why)) : null,
             foc && c.state === 'open' && fullSlots && !dev.queue.includes(id) ? h('p.dvb-again', { text: G.t(queueCap(dev) > 0 ? 'dev.card.againQ' : 'dev.card.againSwap') }) : null);
@@ -337,7 +338,7 @@ G.DevView = G.DevView || {};
     const mp = w.mp2 || {};
     const run = running(w);
     const psz = u.tab === 'tree' ? [E.pane.clientWidth, E.pane.clientHeight] : [0, 0];
-    const sig = JSON.stringify([G.lang, u, nsig, csig, psz.map(v => Math.round(v / 8)), dev.slots.map(s => s && s.p), dev.queue, mp.owned, mp.caps, run, !!V.offline, V.flash,
+    const sig = JSON.stringify([G.lang, u, nsig, csig, psz.map(v => Math.round(v / 8)), dev.slots.map(s => s && s.p), dev.queue, mp.owned, mp.caps, mp.broken, (dev.inbox || []).length, run, !!V.offline, V.flash,
       Math.floor(Math.log2(Dev().income(w) * 3600 + 1) * 2)]);   // 1시간 수입(두 번 누르기 문턱)은 굵게만 — 프레임마다 다시 그리지 않게
     if (sig !== V.sig) {
       V.sig = sig;
@@ -363,6 +364,12 @@ G.DevView = G.DevView || {};
           h('span', { text: G.t('dev.offline.msg', { t: F.dur(r.sec), m: F.money(r.money), p: G.fmt(Math.floor(r.pts)) }) }),
           h('small', { text: G.t('dev.offline.cap', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') }) }),
           h('button.dvs-x', { 'aria-label': 'close', onclick: () => { V.offline = null; V.sig = null; V.render(V.world); } }, '×')));
+      }
+      // 수신함: 가짜 점검 공지(판타지 우편이 아니다) — 최근 3통
+      for (const m of (Array.isArray(dev.inbox) ? dev.inbox : []).slice(-3).reverse()) {
+        if (!m || typeof m.k !== 'string') continue;
+        const names = (Array.isArray(m.ids) ? m.ids : []).map(F.featName).join(', ');
+        E.note.append(h('div.dv-notice.mail', null, ico('moon', 'ic'), h('span', { text: G.t(m.k, { n: names || '-' }) })));
       }
       const first = !((dev.nodes || {})['spd.clock'] > 0);
       if (first) E.note.append(h('div.dv-notice.hint', null, h('span.ic', { text: '▸' }), h('span', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),

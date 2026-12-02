@@ -177,3 +177,6 @@
   .mp-ctrl { grid-template-columns: 1fr; gap: 8px; }
   .mp-grid { grid-template-columns: 1fr; }
 }
+.mp-card.broken { border-color: var(--mp-amber); }
+.mp-card.broken .mp-card-name { text-decoration: line-through; opacity: .7; }
+.mp-need.mp-broken { font-weight: 600; }

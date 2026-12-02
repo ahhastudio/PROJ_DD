@@ -17,7 +17,9 @@ G.Dev = G.Dev || {};
     if (mp && mp.owned) for (const id in mp.owned) {
       const P = Dev.PROJ[id];
       if (!P) continue;
-      sum += CFG().usersPerFeat * P.users * Math.pow(1.5, (mp.caps && mp.caps[id]) || 0);
+      let part = CFG().usersPerFeat * P.users * Math.pow(1.5, (mp.caps && mp.caps[id]) || 0);
+      if (mp.broken && mp.broken[id] === true) part *= 1 - fam(dev, 'patch.loss');   // 깨진 기능: 그 몫이 빠진다(pt.hotfix가 줄인다)
+      sum += part;
     }
     const top = fam(dev, 'users.top');   // us.thatapp: 상한까지 함께 키운다(막힌 ×2는 죽은 노드)
     return Math.min(sum * fam(dev, 'users.mul') * top * ratingF(dev), CFG().usersCap * fam(dev, 'users.cap') * top);
@@ -56,7 +58,8 @@ G.Dev = G.Dev || {};
     }
     return ev;
   };
-  const brokenCount = dev => (dev.broken && typeof dev.broken === 'object' ? Object.keys(dev.broken).length : 0);
+  // 깨진 기능은 ModPal(mp2.broken)에 산다
+  const brokenCount = w => (w && w.mp2 && w.mp2.broken && typeof w.mp2.broken === 'object' ? Object.keys(w.mp2.broken).filter(k => w.mp2.broken[k] === true).length : 0);
 
   // tick(Dev.tick이 부른다): 별점 → 사용자 → 돈. 사건 목록을 돌려준다
   Dev.econTick = (w, sec) => {
@@ -76,8 +79,8 @@ G.Dev = G.Dev || {};
       r -= n * C.crashHit * fam(dev, 'rating.hit');
       hit = true;
     } else if (cr < dev.seen.crash) dev.seen.crash = cr;
-    const min = sec / 60, bk = brokenCount(dev);
-    if (bk > 0) r -= bk * C.brokenHitMin * min;
+    const min = sec / 60, bk = brokenCount(w);
+    if (bk > 0) r -= bk * C.brokenHitMin * fam(dev, 'patch.rating') * min;
     else if (!hit && r < C.ratingAim) r = Math.min(C.ratingAim, r + C.recoverMin * fam(dev, 'rating.rec') * min);
     r = clampR(r);
     if (fam(dev, 'feature')) r = Math.max(r, 3.5);   // qa.feature: 별점 하한
@@ -110,7 +113,12 @@ G.Dev = G.Dev || {};
     dev.money = num(dev.money, 0) + money;
     dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };
     dev.stats.earned = num(dev.stats.earned, 0) + money;
-    let pts = 0;
+    let pts = 0, fixed = [];
+    if (Dev.autofix && w.mp2) {   // pt.autofix: 오프라인에도 상한(sec) 안에서 저절로 수리
+      const ev = [];
+      Dev.autofix(w, sec, ev);
+      fixed = ev.map(e => e.id);
+    }
     if (fam(dev, 'logger') && Array.isArray(dev.slots)) {
       dev.prog = dev.prog || {};
       for (const s of dev.slots) {
@@ -124,6 +132,6 @@ G.Dev = G.Dev || {};
         if (add > 0) { dev.prog[nx.key] = cur + add; pts += add; dev.stats.auto = num(dev.stats.auto, 0) + add; }
       }
     }
-    return { sec, money, pts };
+    return { sec, money, pts, fixed };
   };
 })();

@@ -275,6 +275,8 @@ G.Save = G.Save || {};
 
   const clone = x => JSON.parse(JSON.stringify(x));
   // ModPal 칸(world.mp2) 검증 — 출처 칸(src.<id>)은 여기서 보지 않는다(loadMP가 그 칸만 따로 고친다)
+  // 깨진 기능 칸: 소유한 기능 id → true만. 어긋나면 이 칸만 {}로
+  const validBroken = m => isObj(m.broken) && Object.keys(m.broken).every(id => m.broken[id] === true && id !== 'master' && !!G.MP.feat(id) && !!m.owned[id]);
   const validMP = m => {
     const MP = G.MP;
     if (!MP || !isObj(m) || !isObj(m.owned) || !isObj(m.on) || !isObj(m.values) || !isObj(m.caps) || !isObj(m.src)) return false;
@@ -292,6 +294,7 @@ G.Save = G.Save || {};
     if (!fin(m.gauge) || m.gauge < 0 || m.gauge > 100 || !fin(m.haltUntil) || m.haltUntil < 0) return false;
     if (!Number.isInteger(m.crashes) || m.crashes < 0 || typeof m.srcId !== 'string') return false;
     if (m.stepSrc !== undefined && !(isObj(m.stepSrc) && Object.keys(m.stepSrc).every(k => typeof m.stepSrc[k] === 'string' && m.stepSrc[k].length <= 16))) return false;
+    if (!validBroken(m)) return false;
     return isObj(m.ui);
   };
   S.validMP = validMP;
@@ -300,7 +303,7 @@ G.Save = G.Save || {};
     const MP = G.MP;
     // 벽시계가 뒤로 갔던 저장: 멈춤은 지금부터 최대 haltMs까지만
     if (fin(now) && m.haltUntil > now + MP.CFG.haltMs) m.haltUntil = now + MP.CFG.haltMs;
-    for (const id in m.on) if (id !== 'master' && !m.owned[id]) delete m.on[id];
+    for (const id in m.on) if (id !== 'master' && (!m.owned[id] || m.broken[id])) delete m.on[id];
     for (const id in m.values) {
       const f = MP.feat(id);
       if (f.kind !== 'value') continue;
@@ -316,6 +319,7 @@ G.Save = G.Save || {};
     try {
       if (isObj(got)) {
         m = withDefaults(MP.newState(), clone(got));
+        if (!isObj(m.broken) || !validBroken(m)) m.broken = {};   // 깨진 기능 칸만 비운다(산 기능 · 나머지는 그대로)
         if (m.srcId === 'pal' && MP.SOURCES.dev) m.srcId = 'dev';   // 옛 저장: PAL → 개발 출처(산 기능은 그대로, src.pal 칸은 무시)
         if (validMP(m)) {
           for (const id of Object.keys(m.src)) {
@@ -355,6 +359,7 @@ G.Save = G.Save || {};
     for (const k in d.nodes) { const n = Dev.NODE[k]; if (!n || !Number.isInteger(d.nodes[k]) || d.nodes[k] < 1 || d.nodes[k] > n.max) return false; }
     if (!Array.isArray(d.inbox) || d.inbox.length > 50) return false;
     if (!Number.isInteger(d.stage) || d.stage < 0 || d.stage > 5) return false;
+    if (!isObj(d.patch) || !nn(d.patch.nextAt) || !Number.isInteger(d.patch.n) || d.patch.n < 0 || !fin(d.seed)) return false;
     if (!isObj(d.career) || !fin(d.career.ch) || d.career.ch < 1) return false;
     return isObj(d.seen) && isObj(d.flags) && isObj(d.stats) && isObj(d.t) && isObj(d.ui);
   };
@@ -368,7 +373,7 @@ G.Save = G.Save || {};
       if (typeof v === 'number' && fin(v)) d.nodes[k] = Math.max(1, Math.min(n.max, Math.floor(v)));
     }
     d.nodes['core.laptop'] = 1;
-    for (const k of Object.keys(d.prog)) if (!Dev.PROJ[k.split(':')[0]]) delete d.prog[k];
+    for (const k of Object.keys(d.prog)) if (!Dev.PROJ[k.replace(/^fix:/, '').split(':')[0]]) delete d.prog[k];
   };
   // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
   const loadDev = (got, now, w) => {
