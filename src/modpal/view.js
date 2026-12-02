@@ -1,0 +1,206 @@
+'use strict';
+// ModPal 창 — 넓은 현대 앱: 왼쪽 「내 게임」 사이드바, 오른쪽 게임 머리띠 · 주 스위치 · 게이지 · 기능 카드.
+// 규칙은 G.MP만 부른다. 획득(해금 · 단계)은 G.MP.offer / acquire / acquireStep / wallet — 출처가 무엇인지 모른다.
+G.MPView = G.MPView || {};
+(() => {
+  const V = G.MPView, MP = G.MP, h = G.h;
+  V.sig = null;
+  V.shardHero = null;
+  const now = () => Date.now();
+  const fmtX = v => '×' + (Math.round(v * 100) / 100);
+  const toast = (text, cls) => G.Desktop.toast(text, cls);
+  const whyText = why => G.t(why.key, why.vars);
+  const priceText = p => G.t('mp.price', { cur: G.t('mp.' + p.key), n: G.fmt(p.n) });
+  const changed = () => { G.Desktop.save(); V.sig = null; V.render(V.world); };
+
+  // ── 조작 ──
+  const blocked = () => {
+    const why = MP.blockWhy(V.world, now());
+    if (why) { toast(G.t(why), 'bad'); return true; }
+    return false;
+  };
+  V.toggle = id => {
+    if (blocked()) return false;
+    const mp = V.world.mp2;
+    if (!MP.owned(mp, id)) { toast(G.t('mp.why.notOwned'), 'bad'); return false; }
+    if (!MP.toggle(mp, id, now())) return false;
+    G.Sfx.play('click');
+    changed();
+    return true;
+  };
+  V.setValue = (id, v) => { if (blocked()) return; MP.setValue(V.world.mp2, id, v); G.Sfx.play('click'); changed(); };
+  V.act = (id, arg) => {
+    if (blocked()) return;
+    const r = MP.act(V.world, id, arg, now());
+    if (!r.ok) { toast(whyText(r.why), 'bad'); return; }
+    const f = MP.feat(id);
+    const msg = id === 'shards' ? G.t('mp.done.shards', { hero: G.t('fan.hero.' + arg), n: f.n })
+      : id === 'questRush' ? G.t('mp.done.questRush', { n: r.out.n }) : G.t('mp.done.' + id);
+    toast(msg, 'unlock'); G.Sfx.play('coin');
+    if (r.events && r.events.length) V.onEvents(r.events, V.world);
+    changed();
+  };
+  V.buy = (id, step) => {
+    const r = step ? MP.acquireStep(V.world, id, now()) : MP.acquire(V.world, id, now());
+    if (!r.ok) { toast(whyText(r.why), 'bad'); return; }
+    toast(G.t(step ? 'mp.stepUp' : 'mp.unlocked', { name: G.t(MP.feat(id).labelKey) }), 'unlock');
+    G.Sfx.play(step ? 'buy' : 'unlock');
+    changed();
+  };
+  V.setCat = c => { V.world.mp2.ui = V.world.mp2.ui || {}; V.world.mp2.ui.cat = c; changed(); };
+
+  // ── 조각 ──
+  const sw = (on, dis, onclick, label) => h('button.mp-sw' + (on ? '.on' : ''), { role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': label, disabled: dis, onclick }, h('i'));
+  const badges = f => [f.pro ? h('span.mp-badge.pro', { text: G.t('mp.pro') }) : null, f.cosmetic ? h('span.mp-badge.cos', { text: G.t('mp.cosmetic') }) : null];
+
+  const valueCtl = (w, f, own, dis) => {
+    const mp = w.mp2, cap = own ? MP.capOf(mp, f.id) : -1, cur = own ? MP.curValue(mp, f.id) : null;
+    const chips = h('div.mp-chips', null, ...f.steps.map((v, i) => i <= cap
+      ? h('button.mp-chip' + (v === cur ? '.cur' : ''), { disabled: dis, onclick: () => V.setValue(f.id, v) }, fmtX(v))
+      : h('span.mp-chip.lock', { text: fmtX(v) })));
+    const out = [chips];
+    const n = own ? MP.nextStep(mp, f.id) : null;
+    if (n) {
+      const o = MP.offer(w, f.id, n);
+      out.push(o.ok
+        ? h('button.mp-up' + (wal(w) < o.price.n ? '.poor' : ''), { onclick: () => V.buy(f.id, n) }, '+ ' + fmtX(f.steps[n - 1]) + ' · ' + priceText(o.price))
+        : h('span.mp-need', { text: fmtX(f.steps[n - 1]) + ' · ' + whyText(o.why) }));
+    } else if (own) out.push(h('span.mp-max', { text: G.t('mp.max') }));
+    return out;
+  };
+  const editCtl = (w, f, own, dis) => {
+    const v = own ? MP.curValue(w.mp2, f.id) : f.min;
+    return [h('div.mp-edit', null,
+      h('button.mp-step', { disabled: dis || !own || v <= f.min, 'aria-label': '-', onclick: () => V.setValue(f.id, v - 1) }, '−'),
+      h('b.mp-num', { text: 'VIP ' + v }),
+      h('button.mp-step', { disabled: dis || !own || v >= f.max, 'aria-label': '+', onclick: () => V.setValue(f.id, v + 1) }, '+'))];
+  };
+  const actionCtl = (w, f, own, dis) => {
+    if (f.id !== 'shards') return [h('button.mp-act', { disabled: dis || !own, onclick: () => V.act(f.id) }, G.t('mp.use'))];
+    const ids = Object.keys((w.fan && w.fan.heroes) || {});
+    if (!ids.includes(V.shardHero)) V.shardHero = ids[0] || null;
+    const sel = h('select.mp-pick', { 'aria-label': G.t('mp.pick'), disabled: dis || !own || !ids.length, onchange: e => { V.shardHero = e.target.value; } },
+      ...(ids.length ? ids.map(id => h('option', { value: id, selected: id === V.shardHero, text: G.t('fan.hero.' + id) })) : [h('option', { text: G.t('mp.noHeroes') })]));
+    return [h('div.mp-row', null, sel, h('button.mp-act', { disabled: dis || !own || !ids.length, onclick: () => V.act(f.id, V.shardHero) }, '+' + f.n))];
+  };
+
+  const wal = w => { const x = MP.wallet(w); return x ? x.n : 0; };
+
+  V.card = (w, f, dis) => {
+    const mp = w.mp2, own = MP.owned(mp, f.id), on = own && !!mp.on[f.id];
+    const switchable = f.kind === 'toggle' || f.kind === 'value' || f.kind === 'edit';
+    const head = h('div.mp-card-top', null,
+      h('div.mp-card-title', null, h('b.mp-card-name', { text: G.t(f.labelKey) }), ...badges(f)),
+      switchable ? sw(on, dis || !own, () => V.toggle(f.id), G.t(f.labelKey)) : null);
+    const ctl = f.kind === 'value' ? valueCtl(w, f, own, dis) : f.kind === 'edit' ? editCtl(w, f, own, dis) : f.kind === 'action' ? actionCtl(w, f, own, dis) : [];
+    const foot = [];
+    if (!own) {
+      const o = MP.offer(w, f.id, null);
+      foot.push(o.ok
+        ? h('button.mp-buy' + (wal(w) < o.price.n ? '.poor' : ''), { onclick: () => V.buy(f.id, null) }, G.t('mp.unlock', { price: priceText(o.price) }))
+        : h('span.mp-need.big', { text: '⊘ ' + whyText(o.why) }));
+    }
+    foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
+    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (f.pro ? '.pro' : ''), { 'data-id': f.id },
+      h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl)),
+      h('div.mp-card-foot', null, ...foot));
+  };
+
+  // ── 틀 ──
+  V.mount = (body, w) => {
+    V.world = w;
+    const soon = [1, 2, 3].map(i => h('button.mp-game.soon', { onclick: () => toast(G.t('mp.soonMsg')) },
+      h('span.mp-gico', { text: '?' }), h('span.mp-gname', { 'data-k': 'mp.soon.' + i }), h('small.mp-soon-tag', { 'data-k': 'mp.soonTag' })));
+    V.el = {};
+    V.el.side = h('aside.mp-side', null,
+      h('div.mp-logo', null, h('span.mp-mark', { 'aria-hidden': 'true' }), h('span.mp-word', { text: 'ModPal' })),
+      h('div.mp-sec', { 'data-k': 'mp.games' }),
+      h('div.mp-games', null,
+        h('button.mp-game.sel', null, h('span.mp-gico.mp-gico-fan', { text: '⚔' }), h('span.mp-gname', { 'data-k': 'app.fantasy' }), V.el.dot = h('i.mp-dot')),
+        ...soon),
+      V.el.wallet = h('div.mp-wallet'));
+    V.el.conn = h('div.mp-conn');
+    V.el.master = h('div.mp-master');
+    V.el.gauge = h('div.mp-gauge', null, h('div.mp-g-top', null, h('span.lbl'), h('span.val')), h('div.mp-g-bar', null, h('div.fill')), h('div.mp-g-sub'));
+    V.el.tabs = h('nav.mp-tabs');
+    V.el.grid = h('div.mp-grid');
+    V.el.main = h('main.mp-main', null,
+      h('header.mp-hero', null, h('div.mp-hero-art', { 'aria-hidden': 'true' }, '⚔'),
+        h('div.mp-hero-txt', null, h('h2.mp-hero-name', { 'data-k': 'app.fantasy' }), V.el.conn)),
+      h('div.mp-ctrl', null, V.el.master, V.el.gauge),
+      V.el.tabs, V.el.grid);
+    V.el.root = h('div.modpal', null, V.el.side, V.el.main);
+    body.append(V.el.root);
+    V.installKeys();
+    V.sig = null;
+    V.render(w);
+  };
+
+  const labels = () => { for (const e of V.el.root.querySelectorAll('[data-k]')) e.textContent = G.t(e.dataset.k); };
+  const editing = () => { const a = document.activeElement; return !!(a && V.el.root.contains(a) && (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && a.type === 'text'))); };
+
+  V.render = w => {
+    if (!V.el) return;
+    const mp = w.mp2;
+    if (!mp) return;
+    const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
+    const wl = MP.wallet(w), src = MP.source(mp);
+    const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
+    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll]);
+    if (sig !== V.sig && !editing()) {
+      V.sig = sig;
+      labels();
+      V.el.master.replaceChildren(
+        h('div.mp-m-txt', null, h('b', { text: G.t('mp.master') }), h('small', { text: G.t('mp.masterD') })),
+        h('div.mp-m-sw', null, sw(!!mp.on.master, !!block, () => V.toggle('master'), G.t('mp.master')), h('kbd.mp-key', { text: MP.feat('master').hotkey })));
+      V.el.master.classList.toggle('on', !!mp.on.master);
+      V.el.tabs.replaceChildren(...['all', ...MP.CATS].map(c => h('button.mp-tab' + (c === cat ? '.on' : ''), { onclick: () => V.setCat(c) }, G.t('mp.cat.' + c))));
+      V.el.grid.replaceChildren(...MP.inCat(cat).map(f => V.card(w, f, !!block)));
+      V.el.root.classList.toggle('blocked', !!block);
+    }
+    // 프레임마다: 연결 · 잔고 · 게이지
+    V.el.conn.className = 'mp-conn ' + (run ? 'ok' : 'bad');
+    V.el.conn.textContent = run ? '● ' + G.t('mp.connected') : '○ ' + G.t('mp.noGame');
+    V.el.dot.className = 'mp-dot' + (run ? ' ok' : '');
+    V.el.wallet.replaceChildren(
+      h('small', { text: G.t('mp.src') + ' · ' + (src ? G.t(src.labelKey) : '—') }),
+      wl ? h('div.mp-bal', null, h('span.mp-coin', { text: '◆' }), h('b', { text: G.fmt(wl.n) }), h('span', { text: ' ' + G.t('mp.' + wl.key) })) : null);
+    const g = V.el.gauge, gv = Math.max(0, Math.min(100, mp.gauge));
+    g.querySelector('.lbl').textContent = G.t('mp.gauge');
+    g.querySelector('.val').textContent = Math.floor(gv) + '%';
+    g.querySelector('.fill').style.width = gv.toFixed(1) + '%';
+    g.classList.toggle('hot', gv >= MP.CFG.warn);
+    g.classList.toggle('halt', halted);
+    const r = MP.rate(mp);
+    g.querySelector('.mp-g-sub').textContent = halted ? G.t('mp.recover', { s: MP.haltLeft(mp, t) }) : r > 0 && run ? G.t('mp.rate', { r: Math.round(r * 100) / 100 }) : '';
+  };
+
+  V.onEvents = (events, w) => {
+    for (const e of events) if (e.type === 'palGain') toast(G.t('mp.gain.' + e.why, { n: G.fmt(e.n) }), 'mp-gain');
+    // mpCrash 연출은 Task 7(crash_view.js)
+  };
+
+  // 단축키: Alt+Shift+글자 (G.MP.matchHotkey). ModPal 창이 열려 있을 때만, 글자 입력 중이면 무시, 꾹 눌러도 한 번
+  V.installKeys = () => {
+    if (V.keysOn) return; V.keysOn = true;
+    document.addEventListener('keydown', e => {
+      const tg = e.target, tag = tg && tg.tagName;
+      if ((tag === 'INPUT' && tg.type === 'text') || tag === 'TEXTAREA' || tag === 'SELECT' || (tg && tg.isContentEditable)) return;
+      const id = MP.matchHotkey(e);
+      if (!id) return;
+      const wi = V.world && V.world.wm.wins.modpal;
+      if (!wi || !wi.open) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (V.toggle(id)) {
+        const st = V.world.mp2.on[id];
+        toast(G.t('mp.hk', { name: G.t(MP.feat(id).labelKey), st: G.t(st ? 'mp.st.on' : 'mp.st.off') }), st ? 'unlock' : null);
+      }
+    });
+  };
+
+  V.app = {
+    id: 'modpal', titleKey: 'mp.name', icon: 'desk_modpal', glyph: '◆', rect: { x: 96, y: 36, w: 880, h: 580 },
+    mount: (body, w) => V.mount(body, w), render: w => V.render(w), relabel: w => { V.sig = null; V.render(w); },
+  };
+})();

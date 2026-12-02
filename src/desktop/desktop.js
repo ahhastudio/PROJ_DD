@@ -8,6 +8,7 @@ G.Desktop = G.Desktop || {};
     { id: 'xiuxian', img: 'desk_xiuxian', glyph: '仙', labelKey: 'app.xiuxian', ready: true },
     { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true },
     { id: 'fantasy', img: 'desk_fantasy', glyph: '⚔', labelKey: 'app.fantasy', ready: true },
+    { id: 'modpal', img: 'desk_modpal', glyph: '◆', labelKey: 'app.modpal', ready: true },
     { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false },
   ];
 
@@ -36,7 +37,7 @@ G.Desktop = G.Desktop || {};
   };
 
   DK.renderIcons = () => {
-    DK.el.icons.replaceChildren(...DK.ICONS.map(ic => h('button.desk-icon' + (ic.ready ? '' : '.soon'), {
+    DK.el.icons.replaceChildren(...DK.ICONS.map(ic => h('button.desk-icon.di-' + ic.id + (ic.ready ? '' : '.soon'), {
       ondblclick: () => DK.launch(ic), onclick: e => { if (e.detail === 0 || G.WM.isMobile()) DK.launch(ic); },   // 키보드 Enter · 휴대폰은 한 번 누르면
     }, G.Assets.iconEl(ic.img, ic.glyph), h('span', { text: G.t(ic.labelKey) + (ic.ready ? '' : ' (' + G.t('app.soon') + ')') }))));
   };

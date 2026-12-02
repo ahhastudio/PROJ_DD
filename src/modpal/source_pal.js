@@ -50,5 +50,6 @@ G.MP = G.MP || {};
     newState: () => ({ pts: 0, frac: 0, ch: 0, awaken: 0, spire10: 0, best: 0, stuckSec: 0, init: 0 }),
     valid: st => !!st && typeof st === 'object' && fin(st.pts) && fin(st.frac) && fin(st.ch) && fin(st.awaken) && fin(st.spire10) && fin(st.stuckSec),
     tick, offer, pay,
+    wallet: st => ({ key: 'pal', n: Math.floor(st.pts) }),
   });
 })();

@@ -161,6 +161,37 @@ G.MP = G.MP || {};
     }
     return { ok: true, out, events };
   };
+  // ── 화면 도우미 (DOM 없음) — 화면은 출처를 직접 보지 않고 이것만 부른다 ──
+  // 값만 보는 제안(돈은 안 낸다). step: null = 해금, n = value n단계(1-based)
+  MP.offer = (w, id, step) => {
+    const mp = w && w.mp2, src = MP.source(mp), f = feat(id);
+    if (!src) return { ok: false, why: { key: 'mp.why.noSource' } };
+    if (!f || f.kind === 'master') return { ok: false, why: { key: 'mp.why.unknown' } };
+    return src.offer(w, srcState(mp, src), f, step == null ? null : step);
+  };
+  // 다음에 살 value 단계(1-based). 없거나 끝이면 null
+  MP.nextStep = (mp, id) => {
+    const f = feat(id);
+    if (!mp || !f || f.kind !== 'value' || !owns(mp, id)) return null;
+    const n = MP.capOf(mp, id) + 2;
+    return n > f.steps.length ? null : n;
+  };
+  // 출처 잔고 표시 { key, n } — 출처가 wallet을 안 주면 null
+  MP.wallet = w => {
+    const mp = w && w.mp2, src = MP.source(mp);
+    return src && src.wallet ? src.wallet(srcState(mp, src)) : null;
+  };
+  // 조작(켜기 · 값 · 행동)을 막는 까닭. 해금은 막지 않는다
+  MP.blockWhy = (w, now) => {
+    const mp = w && w.mp2;
+    if (!mp) return 'mp.why.unknown';
+    if (MP.halted(mp, now)) return 'mp.why.halted';
+    if (!w.fan || !G.Clock.fanRunning(w)) return 'mp.why.noGame';
+    return null;
+  };
+  MP.haltLeft = (mp, now) => Math.max(0, Math.ceil((((mp && mp.haltUntil) || 0) - now) / 1000));
+  MP.catOf = mp => { const c = mp && mp.ui && mp.ui.cat; return c === 'all' || MP.CATS.includes(c) ? c : 'all'; };
+  MP.inCat = cat => MP.FEATURES.filter(f => f.kind !== 'master' && (cat === 'all' || f.cat === cat));
   MP.matchHotkey = e => {
     if (!e || !e.altKey || !e.shiftKey || e.ctrlKey || e.metaKey) return null;
     for (const f of MP.FEATURES) if (f.hotkey && e.code === 'Key' + f.hotkey.slice(-1)) return f.id;
