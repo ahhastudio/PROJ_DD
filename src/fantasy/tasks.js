@@ -70,13 +70,41 @@ G.Fan = G.Fan || {};
   };
   Fan.taskRoll = (fan, now = Date.now()) => roll(fan, now);
 
-  // 행동 집계: 일일 · 주간 · 누적을 함께 올린다. now를 빼면 지금 시각
+  // ── 분석 사건 버스(읽기 전용) ──
+  // 판타지는 행동을 내보내기만 한다: 상태를 쓰지 않고 · 결과 · 난수 소비를 바꾸지 않는다. 훅이 없으면 거의 공짜,
+  // 훅이 던져도 게임으로 새지 않는다. 메타(개발 도구)는 받은 사건을 판타지 객체별 수신함(WeakMap)에 모았다가 자기 tick에서 꺼낸다.
+  //   COUNT_KEYS(집계와 같은 키) + 내보내기만 하는 키: battle(캠페인 · 곁 전투 끝) · ult(그 전투의 궁극기 횟수)
+  //   · bossLose(앞에서 짐) · goldEarn(골드가 들어온 보상 1회) · goldSpend(골드를 쓴 행동 1회) · vipView · fakePay
+  //   · questSend · feed · ksUp · journalOpen. 모르는 키는 훅에 가지 않는다.
+  Fan.ACT_KEYS = Fan.COUNT_KEYS.concat(['battle', 'ult', 'bossLose', 'goldEarn', 'goldSpend', 'vipView', 'fakePay', 'questSend', 'feed', 'ksUp', 'journalOpen']);
+  const ACT_SET = new Set(Fan.ACT_KEYS), HOOKS = [];
+  Fan.act = (fan, key, n = 1, now) => {
+    if (!HOOKS.length || !ACT_SET.has(key)) return;
+    for (const h of HOOKS.slice()) { try { h(fan, key, n, now); } catch (e) { /* 훅 오류는 게임에 닿지 않는다 */ } }
+  };
+  Fan.onAct = fn => {
+    if (typeof fn !== 'function') return () => {};
+    HOOKS.push(fn);
+    return () => { const i = HOOKS.indexOf(fn); if (i >= 0) HOOKS.splice(i, 1); };
+  };
+  // 끝난 전투 하나 → battle 1 + 그 전투에서 아군이 쓴 궁극기 수(있으면 ult n)
+  Fan.actBattle = (fan, bt, now) => {
+    if (!HOOKS.length) return;
+    Fan.act(fan, 'battle', 1, now);
+    const u = bt && G.FB && G.FB.ultCount ? G.FB.ultCount(bt) : 0;
+    if (u > 0) Fan.act(fan, 'ult', u, now);
+  };
+  // 보상 묶음(r)에 골드가 있으면 goldEarn 1 · 값(price)에 골드가 있으면 goldSpend 1
+  Fan.actGold = (fan, key, r, now) => { if (HOOKS.length && r && r.gold > 0) Fan.act(fan, key, 1, now); };
+
+  // 행동 집계: 일일 · 주간 · 누적을 함께 올린다. now를 빼면 지금 시각. 같은 키로 사건도 내보낸다
   Fan.count = (fan, key, n = 1, now = Date.now()) => {
     if (!fan || typeof key !== 'string' || !(Number.isFinite(n) && n > 0)) return;
     const t = roll(fan, now);
     t.d[key] = (t.d[key] || 0) + n;
     t.w[key] = (t.w[key] || 0) + n;
     fan.total[key] = (fan.total[key] || 0) + n;
+    Fan.act(fan, key, n, now);
   };
 
   Fan.taskList = (fan, now = Date.now()) => {
@@ -123,7 +151,7 @@ G.Fan = G.Fan || {};
     return new Date(d.getFullYear(), d.getMonth(), d.getDate() - back + (which === 'w' ? 7 : 1)).getTime();
   };
 
-  Fan.payRewards = (fan, r) => { for (const k in r) fan.cur[k] = (fan.cur[k] || 0) + r[k]; };
+  Fan.payRewards = (fan, r, now) => { for (const k in r) fan.cur[k] = (fan.cur[k] || 0) + r[k]; Fan.actGold(fan, 'goldEarn', r, now); };
 
   // 활동 점수 상자(which 'd' | 'w', tier 20~100). 점수가 모자라거나 이미 열었으면 null
   Fan.taskChest = (fan, which, tier, now = Date.now()) => {

@@ -179,6 +179,17 @@ G.Fan = G.Fan || {};
       out = { win: false, dRating: -m.lost, medal: D.medal.lose };
     }
     if (Fan.count) Fan.count(fan, 'duel', 1, now);
+    if (Fan.actBattle) Fan.actBattle(fan, bt, now);
     return out;
+  };
+
+  // 그만두기(끝나기 전에 닫음): 패배는 시작 때 이미 적혔다 → 상태는 그대로, 분석 사건 duel 1만 내보낸다(임무 집계는 안 셈).
+  //   한 전투에 한 번(bt.duel.quit — 살아 있는 전투에만 적고 저장하지 않는다). 끝낸(paid) 전투면 아무것도 안 한다
+  Fan.duelQuit = (fan, bt, now) => {
+    const m = bt && bt.duel;
+    if (!m || m.paid || m.quit) return false;
+    m.quit = true;
+    if (Fan.act) Fan.act(fan, 'duel', 1, now);
+    return true;
   };
 })();

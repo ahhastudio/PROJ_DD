@@ -79,6 +79,7 @@ G.Fan = G.Fan || {};
     fan.cur.gold -= c.gold; fan.cur.xp -= c.xp; fan.cur.dust -= c.dust;
     h.lv++;
     if (Fan.count) Fan.count(fan, 'levelUp');
+    if (Fan.actGold) Fan.actGold(fan, 'goldSpend', c);
     return true;
   };
 

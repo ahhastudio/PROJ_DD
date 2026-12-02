@@ -120,6 +120,7 @@ G.Fan = G.Fan || {};
     if (m.week === h.week && dmg > h.best.dmg) h.best = { dmg, tier };
     if (h.pending && h.pending.seed === m.seed) h.pending = null;
     if (Fan.count) Fan.count(fan, 'hunt', 1, now);
+    if (Fan.actBattle) { Fan.actBattle(fan, bt, now); Fan.actGold(fan, 'goldEarn', rewards, now); }
     return { dmg, tier, rewards };
   };
 })();

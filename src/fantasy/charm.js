@@ -89,6 +89,7 @@ G.FD = G.FD || {};
     if (!(fan.cur.gold >= cost.gold) || !(fan.cur.coin >= cost.coin)) return false;
     fan.cur.gold -= cost.gold; fan.cur.coin -= cost.coin;
     c.lv++;
+    if (Fan.actGold) Fan.actGold(fan, 'goldSpend', cost);
     return true;
   };
 

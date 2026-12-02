@@ -121,6 +121,7 @@ G.FanVipView = G.FanVipView || {};
   };
 
   // ───────── VIP ─────────
+  VV.enter = V => G.Fan.act(V.world.fan, 'vipView', 1, G.FanView.gnow());   // 분석 사건(읽기 전용)
   VV.mount = (V, host) => {
     VV.head = h('div');
     VV.body = h('div.fan-scroll.fan-vipbody');

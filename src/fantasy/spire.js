@@ -127,6 +127,7 @@ G.Fan = G.Fan || {};
     }
     const rewards = Fan.spireReward(floor);
     if (Fan.count) Fan.count(fan, 'spire', 1, now);
+    if (Fan.actBattle) { Fan.actBattle(fan, bt, now); Fan.actGold(fan, 'goldEarn', rewards, now); }
     fan.cur.gold += rewards.gold; fan.cur.dust += rewards.dust; fan.cur.dia += rewards.dia; fan.cur.flyer += rewards.flyer;
     if (rewards.gear) Fan.rollGear(fan, rewards.gear);
     // 25층마다 처음 깰 때 부적 1(층 · 종류 · fan.seed로 시드, 가방이 차면 탐사 주화로 대신 — 얻기는 해금 전에도 된다)

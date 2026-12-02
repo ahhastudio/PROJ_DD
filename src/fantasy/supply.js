@@ -56,6 +56,7 @@ G.Fan = G.Fan || {};
     keepFrac(fan, p);
     fan.supplyAt = now;
     if (Fan.count) Fan.count(fan, 'claimSupply', 1, now);
+    if (Fan.actGold) Fan.actGold(fan, 'goldEarn', p, now);
     return p;
   };
 

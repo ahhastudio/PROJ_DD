@@ -46,6 +46,7 @@ G.Fan = G.Fan || {};
     fan.cur[c.cur] -= c.n;
     if (!fan.keepsake) fan.keepsake = {};
     fan.keepsake[id] = lv + 1;
+    if (Fan.act) { Fan.act(fan, 'ksUp', 1); if (c.cur === 'gold') Fan.act(fan, 'goldSpend', 1); }
     return true;
   };
   // 지금 효과 { atk, hp: 비율, ultMul: 배율(1 = 없음), energy: 시작 에너지 }

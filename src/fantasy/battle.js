@@ -231,7 +231,10 @@ G.FB = G.FB || {};
   };
 
   const canUlt = u => u.alive && !!u.ult && u.energy >= K.E_MAX && !disabled(u) && !has(u, 'silence');
+  const ULTS = new WeakMap();   // 전투별 아군 궁극기 수(분석 사건용, 상태 · 난수와 무관)
+  FB.ultCount = bt => ULTS.get(bt) || 0;
   const ult = (bt, u) => {
+    if (u.side === 'a') ULTS.set(bt, (ULTS.get(bt) || 0) + 1);
     u.energy = 0;
     emit(bt, { t: 'ult', src: u.key, key: u.ult.key });
     cast(bt, u, u.ult, u.ultMul);

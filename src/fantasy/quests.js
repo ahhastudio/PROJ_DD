@@ -113,6 +113,7 @@ G.Fan = G.Fan || {};
     q.startedAt = now; q.heroes = heroIds.slice();
     if (q.team) fan.quests.teamDay = fan.quests.day;
     for (const id of heroIds) fan.quests.busy[id] = q.id;
+    if (Fan.act) Fan.act(fan, 'questSend', 1, now);
     return true;
   };
 
@@ -148,6 +149,7 @@ G.Fan = G.Fan || {};
     fan.cur.gold += r.gold; fan.cur.dust += r.dust; fan.cur.dia += r.dia; fan.cur.flyer += r.flyer; fan.cur.badge += r.badge;
     if (q.tier >= Fan.QUESTS.xpTier) { qs.xp++; qs.level = Fan.questLevel(fan); }
     if (Fan.count) Fan.count(fan, 'quest', 1, now);
+    if (Fan.actGold) Fan.actGold(fan, 'goldEarn', r, now);
     return { rewards: Object.assign({}, r) };
   };
 

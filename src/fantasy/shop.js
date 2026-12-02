@@ -94,9 +94,10 @@ G.Fan = G.Fan || {};
     if (o.gear) {
       gear = Object.assign({}, o.gear, { uid: ++fan.nextUid });
       fan.gearInv.push(gear);
-    } else Fan.payRewards(fan, o.give);
+    } else Fan.payRewards(fan, o.give, now);
     s.bought[slot] = true;
     if (Fan.count) Fan.count(fan, 'shopBuy', 1, now);
+    if (Fan.actGold) Fan.actGold(fan, 'goldSpend', o.price, now);
     return { slot, price: Object.assign({}, o.price), give: o.give ? Object.assign({}, o.give) : null, gear };
   };
 

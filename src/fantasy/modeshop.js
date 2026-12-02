@@ -60,7 +60,7 @@ G.Fan = G.Fan || {};
       const rng = G.rng(Fan.charmSeed(fan, 'modeShop', s.week, key, n));
       const st = FD.stageIndex(fan.best) >= 0 ? fan.best : '1-1';
       fan.gearInv.push(Fan.makeGear(fan, st, rng));
-    } else Fan.payRewards(fan, it.give);
+    } else Fan.payRewards(fan, it.give, now);
     if (Fan.count) Fan.count(fan, 'shopBuy', 1, now);
     return true;
   };

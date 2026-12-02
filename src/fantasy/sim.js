@@ -98,6 +98,7 @@ G.Fan = G.Fan || {};
     if (!r) return events;
     LIVE.delete(fan);
     fan.stats.fights = (fan.stats.fights || 0) + 1;
+    if (Fan.actBattle) Fan.actBattle(fan, bt, now);   // 분석 사건(읽기 전용): 전투 끝 · 궁극기 수
     const stage = fan.stage, si = FD.stageIndex(stage), bi = FD.stageIndex(fan.best);
     if (r === 'win') {
       fan.stats.tries = 0;
@@ -106,6 +107,7 @@ G.Fan = G.Fan || {};
       if (si > bi) {
         const c = Fan.clearStage(fan, stage, now);
         events.push({ type: 'fanClear', stage, rewards: c.rewards });
+        if (Fan.actGold) Fan.actGold(fan, 'goldEarn', c.rewards, now);
         for (const key of c.unlocks) events.push({ type: 'fanUnlock', key, stage });
         if (!next) fan.stats.stopped = true;   // 마지막 스테이지 뒤엔 멈춤(엔딩)
         else if (fan.auto.push) fan.stage = next;
@@ -113,6 +115,7 @@ G.Fan = G.Fan || {};
       }
       const rewards = Fan.payFarm(fan, stage, mods, bt.realSec);
       events.push({ type: 'fanFarm', stage, rewards, sec: bt.realSec });
+      if (Fan.actGold) Fan.actGold(fan, 'goldEarn', rewards, now);
       if (Fan.count) Fan.count(fan, 'farm', 1, now);
       if (fan.auto.push) {
         if (next) fan.stage = next; else fan.stats.stopped = true;
@@ -125,6 +128,7 @@ G.Fan = G.Fan || {};
     fan.stats.tries = (fan.stats.tries || 0) + 1;
     const to = bi >= 0 && si > bi ? fan.best : null;   // 앞에서 진 것만 물러난다. 깬 곳(또는 아무것도 못 깸)에서 지면 그 자리에서 다시
     events.push({ type: 'fanLose', stage, retry: !to });
+    if (to && Fan.act) Fan.act(fan, 'bossLose', 1, now);
     if (to) {
       fan.auto.push = false; fan.stats.fallback = true;
       moveTo(fan, to);

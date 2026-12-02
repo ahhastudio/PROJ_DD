@@ -116,6 +116,7 @@ G.Fan = G.Fan || {};
     fan.cur.stone -= c.stone; fan.cur.gold -= c.gold;
     it.star++;
     if (Fan.count) Fan.count(fan, 'starUp');
+    if (Fan.actGold) Fan.actGold(fan, 'goldSpend', c);
     touch(fan);
     return true;
   };

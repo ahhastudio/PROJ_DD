@@ -106,6 +106,7 @@ G.Fan = G.Fan || {};
     const v = ensure(fan);
     const k = Fan.ERRS[(v.fakeN | 0) % Fan.ERRS.length];
     v.fakeN = (v.fakeN | 0) + 1;
+    if (Fan.act) Fan.act(fan, 'fakePay', 1);
     return { ok: false, err: 'fan.offer.err.' + k };
   };
 })();

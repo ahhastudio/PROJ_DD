@@ -12,6 +12,7 @@ G.FanJournalView = G.FanJournalView || {};
     JV.body = h('div.fan-scroll.fan-jnbody');
     host.append(JV.head, JV.body);
   };
+  JV.enter = V => Fan.act(V.world.fan, 'journalOpen', 1, G.FanView.gnow());   // 분석 사건(읽기 전용)
   JV.dot = (fan, now) => Fan.journalClaimable(fan, now, modsOf()) > 0;
   JV.info = (fan, now) => G.t('fan.jn.lv', { n: Fan.journalLevel(fan, now) }) + ' · ' + G.t('fan.jn.season', { n: Fan.journalDaysLeft(now) });
 

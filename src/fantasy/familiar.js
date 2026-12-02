@@ -71,6 +71,7 @@ G.FD = G.FD || {};
     if (!(fan.cur.treat >= cost)) return false;
     fan.cur.treat -= cost;
     s.own[id] = lv + 1;
+    if (Fan.act) Fan.act(fan, 'feed', 1);
     return true;
   };
 

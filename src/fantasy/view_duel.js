@@ -34,7 +34,7 @@ G.FanDuelView = G.FanDuelView || {};
   DU.info = (fan, now) => { const b = DU.board(fan, now); return G.t('fan.du.infoRank', { r: b.rank, n: leftOf(fan) }); };
 
   const reset = () => { Object.assign(S, { mode: 'list', bt: null, result: null }); if (S.side) S.side.stop(); };
-  Side.register('duel', () => reset());   // 시작할 때 이미 진 것으로 적혔다 → 닫기만
+  Side.register('duel', (V, fan, bt) => { Fan.duelQuit(fan, bt, G.FanView.gnow()); reset(); });   // 시작할 때 이미 진 것으로 적혔다 → 닫기만(그만두기 사건만)
   DU.enter = () => {};
   DU.beforeLeave = (V, proceed) => {
     if (!(S.side && S.side.live())) return true;
@@ -43,7 +43,7 @@ G.FanDuelView = G.FanDuelView || {};
   };
   DU.leave = V => {
     const fan = fanOf(V), live = Fan.sideLive(fan);
-    if (live && live.mode === 'duel' && S.bt && live.bt === S.bt) Fan.sideClose(fan);
+    if (live && live.mode === 'duel' && S.bt && live.bt === S.bt) { Fan.duelQuit(fan, S.bt, G.FanView.gnow()); Fan.sideClose(fan); }
     reset();
   };
 

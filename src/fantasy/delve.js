@@ -299,6 +299,7 @@ G.Fan = G.Fan || {};
     const es = G.FB.endState(bt), cell = R.grid[m.r][m.c];
     for (const ref in es.a) { R.hp[ref] = es.a[ref].hp; R.en[ref] = es.a[ref].energy; }
     R.fight = null;
+    if (Fan.actBattle) Fan.actBattle(fan, bt, now);
     if (G.FB.over(bt) !== 'win') {
       const fh = new Array(m.nFoes).fill(0);
       m.foeIdx.forEach((i, j) => { fh[i] = es.f[j]; });
