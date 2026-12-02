@@ -143,30 +143,50 @@ G.Dev = G.Dev || {};
     if (c && c.state === 'open') s.p = id;
   };
 
-  // tick: ① 손 분석(수신함) ② 판타지가 도는 동안 방치 분석 ③ 닫혀도 logger면 방치 × closedMul ④ 완성 → 자동 배포
+  // 개발 칸 수 = 다중 실행기 단계([1, 2, 4, 8]). 칸 0 = 진짜 방치 용사단 창, 칸 1+ = 작은 창(분석만)
+  Dev.slotCount = dev => Math.max(1, Math.min(8, 1 + (fam(dev, 'slots') || 0)));
+  // 칸 배열을 칸 수에 맞춘다(노드는 안 팔리므로 늘기만 한다. 넘치는 칸은 고친 저장에서만 생긴다)
+  Dev.syncSlots = dev => {
+    if (!dev || !Array.isArray(dev.slots)) return;
+    const n = Dev.slotCount(dev);
+    while (dev.slots.length < n) dev.slots.push({ p: null });
+    if (dev.slots.length > n) dev.slots.length = n;
+  };
+  // 칸 i가 받는 방치 분석/초 — 칸 0: 창이 돌면 idleRate × ana.idle(gameSpeed는 손 몫), 닫혀도 logger면 × closedMul.
+  //   칸 1+(작은 창): 늘 idleRate × closedMul × ana.idle. 반환 [손 몫, 자동 몫]
+  Dev.idleRate = (w, i, id, running) => {
+    const dev = w.dev, C = CFG(), idle = C.idleRate * fam(dev, 'ana.idle');
+    if (i > 0) return [0, idle * C.closedMul];
+    const spd = id === 'gameSpeed', rate = spd ? Dev.PROJ[id].acts.idleSec * fam(dev, 'ana.hand') : idle;
+    if (running) return spd ? [rate, 0] : [0, rate];
+    return [0, fam(dev, 'logger') ? rate * C.closedMul : 0];
+  };
+
+  // tick: ① 손 분석(수신함, 칸 0만) ② 방치 분석(칸 0 · 작은 창) ③ 매크로(창이 닫혀도) ④ 완성 → 자동 배포
   Dev.tick = (w, sec, now, running) => {
     const ev = [], dev = w && w.dev;
     if (!dev || typeof dev !== 'object' || !Array.isArray(dev.slots)) return ev;
     if (!(typeof sec === 'number' && sec > 0 && isFinite(sec))) sec = 0;
+    Dev.syncSlots(dev);
     const box = takeInbox(w.fan);
-    const hand = fam(dev, 'ana.hand'), wall = fam(dev, 'ana.wall'), idle = fam(dev, 'ana.idle'), logger = !!fam(dev, 'logger');
+    const hand = fam(dev, 'ana.hand'), wall = fam(dev, 'ana.wall');
     dev.prog = dev.prog || {};
     dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };
-    for (const s of dev.slots) {
+    for (let i = 0; i < dev.slots.length; i++) {
+      const s = dev.slots[i];
       if (!s || s.p == null) continue;
       const id = s.p, P = Dev.PROJ[id], nx = P && Dev.next(w, id);
       if (!nx) { s.p = null; continue; }
       if (gateWhy(w, id, nx.step)) continue;
       let h = 0, a = 0;
-      if (box) for (const k in box) {
+      if (box && i === 0) for (const k in box) {
         const pts = P.acts[k];
         if (pts) h += box[k] * pts * hand * (Dev.WALL[k] ? wall : 1);
       }
       if (sec > 0) {
-        const spd = id === 'gameSpeed';
-        const rate = spd ? P.acts.idleSec * hand : CFG().idleRate * idle;
-        if (running) { if (spd) h += rate * sec; else a += rate * sec; }
-        else if (logger) a += rate * CFG().closedMul * sec;
+        const r = Dev.idleRate(w, i, id, running);
+        h += r[0] * sec; a += r[1] * sec;
+        if (Dev.macroRate) a += Dev.macroRate(w, id) * sec;
       }
       if (!(h + a > 0)) continue;
       dev.stats.hand += h; dev.stats.auto += a;

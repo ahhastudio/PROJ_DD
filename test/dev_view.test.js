@@ -88,10 +88,10 @@ test('nodeview_lists_every_requirement_and_real_condition', () => {
   const w = world();
   let v = Dev.nodeView(w, 'ana.m.recruit');
   assert.strictEqual(v.state, 'locked');
-  assert.deepStrictEqual(P(v.later), { key: 'dev.cond.act.recruit', vars: {} }, 'soon node shows its real condition');
-  assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok])), [['dev.cond.soon', false], ['dev.cond.pre', false]]);
+  assert.strictEqual(v.later, undefined, 'macro nodes are live (Task 13): the real condition is the condition');
+  assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok])), [['dev.cond.act.recruit', false], ['dev.cond.pre', false]]);
   assert.strictEqual(v.tier, 3);
-  v = Dev.nodeView(w, 'ana.m.battle');
+  v = Dev.nodeView(w, 'us.cm');
   assert.strictEqual(v.later, null, 'soon without a later condition');
   v = Dev.nodeView(w, 'us.vault');
   assert.strictEqual(v.later, undefined, 'not a soon node');

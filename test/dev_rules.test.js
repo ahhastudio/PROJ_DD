@@ -118,17 +118,17 @@ test('dev_switch_keeps_progress', () => {
 
 test('dev_same_feature_one_slot', () => {
   const w = world();
-  w.dev.slots.push({ p: null });
+  w.dev.nodes['ana.multi'] = 1; Dev.syncSlots(w.dev);
   assert.ok(Dev.assign(w, 0, 'gold').ok);
   const r = Dev.assign(w, 1, 'gold');
   assert.strictEqual(r.ok, false);
   assert.strictEqual(r.why.key, 'dev.why.busy');
   assert.ok(Dev.assign(w, 1, 'xp').ok);
-  // 두 칸 모두 같은 행동에서 점수를 받는다(동시 개발)
+  // 손 행동은 칸 0(진짜 게임 창)만 받는다 — 칸 1은 작은 창(Task 13)
   acts(w, 'levelUp', 2);
   Dev.tick(w, 0, NOW, false);
   assert.strictEqual(Dev.card(w, 'gold').pts, 6);
-  assert.strictEqual(Dev.card(w, 'xp').pts, 6);
+  assert.strictEqual(Dev.card(w, 'xp').pts, 0);
   assert.strictEqual(Dev.assign(w, 5, 'idle').ok, false);
 });
 

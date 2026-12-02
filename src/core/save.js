@@ -352,6 +352,8 @@ G.Save = G.Save || {};
     if (!nn(d.money) || !nn(d.users) || !fin(d.rating) || d.rating < 1 || d.rating > 5) return false;
     if (!Array.isArray(d.slots) || d.slots.length < 1 || d.slots.length > 8) return false;
     for (const s of d.slots) if (!isObj(s) || !(s.p === null || (typeof s.p === 'string' && Dev.PROJ[s.p]))) return false;
+    const ps = d.slots.map(s => s.p).filter(p => p !== null);
+    if (new Set(ps).size !== ps.length) return false;   // 같은 기능은 한 칸에만(다중 실행기)
     if (!isObj(d.prog)) return false;
     for (const k in d.prog) if (!nn(d.prog[k])) return false;
     if (!Array.isArray(d.queue) || d.queue.length > 3 || d.queue.some(id => typeof id !== 'string' || !Dev.PROJ[id])) return false;

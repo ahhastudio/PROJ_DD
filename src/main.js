@@ -28,12 +28,14 @@
   G.WM.register(G.FanView.app);
   if (G.MPView) G.WM.register(G.MPView.app);
   if (G.DevView && world.dev) G.WM.register(G.DevView.app);
+  if (G.DevInst && world.dev) for (let i = 1; i <= G.DevInst.MAX; i++) G.WM.register(G.DevInst.app(i));   // 다중 실행기 작은 창 devinst1~7
   // 처음엔 창을 열어 두지 않는다 — 플레이어가 바탕화면 아이콘으로 직접 연다 (2026-12-01 사용자 요청)
   // 오프라인 정산: 게임 창이 열린 채로 꺼졌다면 비운 시간만큼 (최대 8시간, 트레이너 없이)
   const away = world.savedAt ? Date.now() - world.savedAt : 0;
   const off = G.Offline.apply(world, away);
   const devOff = world.dev && G.Dev && G.Dev.offline ? G.Dev.offline(world, away) : null;   // 개발 도구 돈 · 방치 분석(실제 시각, 상한 있음)
   G.Desktop.mount(document.getElementById('desktop'), world, save);
+  if (G.DevInst && world.dev) G.DevInst.sync(world);   // 칸이 있는데 한 번도 안 연 작은 창이 있으면 연다
   G.Xiu.checkUnlocks(world.xiu, []);
   G.Ach.check(world);
   G.GuideView.mount(document.getElementById('desktop'), world);

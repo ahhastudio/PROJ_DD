@@ -103,7 +103,7 @@ G.Dev = G.Dev || {};
     return ev;
   };
 
-  // 오프라인: 돈(지금 사용자 · 단가) + logger면 칸마다 방치 분석 × closedMul(완성 직전까지만, 안 넘친다)
+  // 오프라인: 돈(지금 사용자 · 단가) + 칸마다 방치 분석 × closedMul(칸 0은 logger 뒤) + 매크로(완성 직전까지만, 안 넘친다)
   Dev.offline = (w, awayMs) => {
     const dev = w && w.dev;
     if (!dev || !(typeof awayMs === 'number' && isFinite(awayMs)) || awayMs < 60000) return null;
@@ -119,18 +119,21 @@ G.Dev = G.Dev || {};
       Dev.autofix(w, sec, ev);
       fixed = ev.map(e => e.id);
     }
-    if (fam(dev, 'logger') && Array.isArray(dev.slots)) {
+    // 칸마다: 방치(칸 0은 logger면 × closedMul, 작은 창은 늘 × closedMul) + 매크로. 완성 직전까지만
+    if (Array.isArray(dev.slots)) {
+      if (Dev.syncSlots) Dev.syncSlots(dev);
       dev.prog = dev.prog || {};
-      for (const s of dev.slots) {
-        if (!s || s.p == null) continue;
+      dev.slots.forEach((s, i) => {
+        if (!s || s.p == null) return;
         const P = Dev.PROJ[s.p], nx = P && Dev.next(w, s.p);
-        if (!nx) continue;
-        if (Dev.gated && Dev.gated(w, s.p, nx.step)) continue;
-        const rate = s.p === 'gameSpeed' ? P.acts.idleSec * fam(dev, 'ana.hand') : C.idleRate * fam(dev, 'ana.idle');
+        if (!nx) return;
+        if (Dev.gated && Dev.gated(w, s.p, nx.step)) return;
+        const r = Dev.idleRate(w, i, s.p, false);
+        const rate = r[0] + r[1] + (Dev.macroRate ? Dev.macroRate(w, s.p) : 0);
         const cur = dev.prog[nx.key] || 0;
-        const add = Math.max(0, Math.min(rate * C.closedMul * sec, nx.need - cur));
+        const add = Math.max(0, Math.min(rate * sec, nx.need - cur));
         if (add > 0) { dev.prog[nx.key] = cur + add; pts += add; dev.stats.auto = num(dev.stats.auto, 0) + add; }
-      }
+      });
     }
     return { sec, money, pts, fixed };
   };

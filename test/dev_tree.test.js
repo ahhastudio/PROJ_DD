@@ -66,10 +66,9 @@ test('tree_all_reachable_no_hidden', () => {
   } finally { Dev.condMet = orig; }
   // soon(Phase 2가 지운다): 소비자가 아직 없는 가지만
   const soon = Dev.NODES.filter(n => n.cond === 'soon').map(n => n.id).sort();
-  const want = Dev.NODES.filter(n => /^ana\.(m\.|multi|intern)/.test(n.id) ||
-    ['us.cm', 'us.meme'].includes(n.id)).map(n => n.id).sort();
+  const want = Dev.NODES.filter(n => ['us.cm', 'us.meme'].includes(n.id)).map(n => n.id).sort();   // A 가지(매크로 · 다중 실행기)는 Task 13이 열었다
   assert.deepStrictEqual(soon, want);
-  assert.strictEqual(Dev.nodeView(w, 'ana.m.battle').why.key, 'dev.cond.soon');
+  assert.strictEqual(Dev.nodeView(w, 'us.cm').why.key, 'dev.cond.soon');
 });
 
 test('tree_first_click_speed', () => {
@@ -181,7 +180,8 @@ test('tree_buy_rules', () => {
   assert.strictEqual(fv.state, 'locked');
   assert.strictEqual(fv.why.key, 'dev.cond.feat');
   // 조건: soon · act
-  assert.strictEqual(Dev.nodeView(w2, 'ana.m.battle').why.key, 'dev.cond.soon');
+  assert.strictEqual(Dev.nodeView(w2, 'us.meme').why.key, 'dev.cond.soon');
+  assert.strictEqual(Dev.nodeView(w2, 'ana.m.duel').why.key, 'dev.cond.act.duel');
   assert.strictEqual(Dev.condMet(w2, 'act:duel'), false);
   w2.fan.unlocked.duel = true;
   assert.strictEqual(Dev.condMet(w2, 'act:duel'), true);

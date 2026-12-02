@@ -149,6 +149,7 @@ G.Dev = G.Dev || {};
     if (!dev.nodes || typeof dev.nodes !== 'object') dev.nodes = {};
     dev.money = num(dev.money, 0) - v.cost;
     dev.nodes[id] = v.lv + 1;
+    if (Dev.syncSlots) Dev.syncSlots(dev);   // 다중 실행기: 칸이 그 자리에서 생긴다
     return { ok: true, ev: { type: 'devBuy', id, lv: v.lv + 1 } };
   };
 
@@ -160,7 +161,7 @@ G.Dev = G.Dev || {};
 
   // ── 통계 한 줄 ──
   //   ana: acts = 칸에 걸린 기능들의 행동 점수 합(배율 전) · hand · wall · macro 배율 · idle = 칸당 방치 분석/초(창이 돌 때)
-  //        slots = 칸 수 · total = 자동 분석/초(창이 돌 때, Phase 1은 방치만)
+  //        slots = 칸 수 · total = 자동 분석/초(창이 돌 때, 방치 + 매크로)
   //   money: users × price = total(초당 $)
   Dev.statsLine = w => {
     const dev = w && w.dev && typeof w.dev === 'object' ? w.dev : null;
@@ -174,9 +175,16 @@ G.Dev = G.Dev || {};
     for (const k in Dev.FAMS) if (k.indexOf('ana.macro.') === 0) macro += Dev.fam(dev, k);
     macro *= Dev.fam(dev, 'ana.macro');
     const idle = CFG().idleRate * Dev.fam(dev, 'ana.idle'), n = Math.max(1, slots.length);
+    // total = 지금 칸들이 받는 자동 분석/초(창이 돌 때): 방치(칸 0 · 작은 창) + 매크로. 빈 칸 · 막힌 칸은 0
+    let total = 0;
+    slots.forEach((s, i) => {
+      const id = s && s.p, nx = id && Dev.PROJ[id] && Dev.next(w, id);
+      if (!nx || Dev.gated(w, id, nx.step)) return;
+      total += Dev.idleRate(w, i, id, true)[1] + (Dev.macroRate ? Dev.macroRate(w, id) : 0);
+    });
     const users = Math.max(0, num(dev && dev.users, 0)), price = Dev.unitPrice ? Dev.unitPrice(w) : 0;
     return {
-      ana: { acts, hand: Dev.fam(dev, 'ana.hand'), wall: Dev.fam(dev, 'ana.wall'), idle, macro, slots: n, total: idle * n },
+      ana: { acts, hand: Dev.fam(dev, 'ana.hand'), wall: Dev.fam(dev, 'ana.wall'), idle, macro, slots: n, total },
       money: { users, price, total: users * price },
     };
   };

@@ -112,8 +112,8 @@
 .dvs-slot.stall { border-left-color: var(--dv-warn); }
 .dvs-sh { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .dvs-n { font: 10.5px var(--mono); color: var(--dv-ink3); flex: none; }
-.dvs-name { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dvs-step { color: var(--dv-acc2); font: 11px var(--mono); flex: none; }
+.dvs-name { font-weight: 700; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dvs-step { color: var(--dv-acc2); font: 11px var(--mono); flex: 0 6 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dvs-sh .dvs-x { margin-left: auto; }
 .dvs-nums { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--dv-ink2); }
 .dvs-feeds, .dvs-stall, .dvs-empty { margin: 0; font-size: 11.5px; color: var(--dv-ink2); }
@@ -279,3 +279,53 @@
 }
 .dv-notice.mail { opacity: .9; }
 .dvb-badge.st-fix { background: #5a3a12; color: #ffc46b; }
+
+/* ── 다중 실행기 작은 창(devinst1~7): 방치 용사단을 여러 개 띄운 앱 플레이어 — 게임 창과 같은 보라 제목줄, 작고 어두운 화면 ── */
+.win-inst { min-width: 0; border-radius: 6px; border-color: #241f66; background: #101116; box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.win-inst .win-title { height: 24px; gap: 6px; padding: 0 2px 0 7px; font-size: 11.5px; background: linear-gradient(#5d55e0, #3f39b8); color: #fff; border-bottom: 1px solid #1d1960; }
+.win-inst:not(.active) .win-title { color: #d8d6ff; filter: saturate(.75); }
+.win-inst .win-title .ico { width: 14px; height: 14px; font-size: 9px; }
+.win-inst .win-btns button { width: 22px; height: 20px; color: #e8e6ff; }
+.win-inst .wb-max { display: none; }
+.dvn { position: absolute; inset: 0; display: flex; flex-direction: column; background: #101116; color: #d8dbe2; font: 11px/1.3 var(--ui); }
+.dvn button { font: inherit; cursor: pointer; }
+.dvn-head { flex: none; height: 20px; display: flex; align-items: center; gap: 5px; padding: 0 6px; background: #17191f; border-bottom: 1px solid #000; min-width: 0; }
+.dvn-no { flex: none; font: 700 10px var(--mono); color: #8a93a3; }
+.dvn-name { flex: 1; min-width: 0; border: 0; background: none; padding: 0; text-align: left; color: #e7eaf0; font-weight: 700 !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dvn.empty .dvn-name { color: #6d7482; font-weight: 400 !important; }
+.dvn-name:hover { color: #9cc4ff; }
+.dvn-tag { flex: none; font: 700 9px var(--mono); padding: 1px 5px; border-radius: 8px; color: #5fd38d; background: rgba(95,211,141,.12); }
+.dvn-tag.mac { color: #ff7b7b; background: rgba(255,93,93,.14); }
+.dvn-scr { position: relative; flex: none; height: 92px; background: #000; }
+.dvn-cv { display: block; width: 100%; height: 92px; image-rendering: pixelated; }
+.dvn-cta { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); border: 1px solid #3d8bfd; background: rgba(61,139,253,.18); color: #cfe2ff; padding: 5px 12px; border-radius: 4px; white-space: nowrap; font-weight: 700 !important; }
+.dvn-cta:hover { background: rgba(61,139,253,.35); }
+.dvn-foot { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 7px; background: #15171c; border-top: 1px solid #000; min-width: 0; }
+.dvn-bar { height: 5px; border-radius: 3px; background: #262a33; overflow: hidden; }
+.dvn-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3d8bfd, #4fd1e8); transition: width .25s linear; }
+.dvn.stall .dvn-bar i { background: #f5b84b; }
+.dvn-nums { font: 10px var(--mono); color: #9aa1ae; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 고르기 팝업(게시판 카드 목록) */
+.dvi-pop { position: absolute; z-index: 9000; display: flex; flex-direction: column; background: #1b1d23; color: #d8dbe2; border: 1px solid #0a0b0e; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.5); font: 12px/1.35 var(--ui); overflow: hidden; }
+.dvi-ph { flex: none; display: flex; align-items: center; justify-content: space-between; height: 28px; padding: 0 4px 0 10px; background: #111317; border-bottom: 1px solid #000; font-weight: 700; }
+.dvi-px { border: 0; background: none; color: #9aa1ae; width: 22px; height: 22px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+.dvi-px:hover { background: rgba(255,255,255,.08); color: #fff; }
+.dvi-pl { flex: 1; overflow-y: auto; padding: 4px 0; }
+.dvi-pg { padding: 6px 10px 2px; font: 700 10px var(--mono); color: #656c79; text-transform: uppercase; letter-spacing: .04em; }
+.dvi-pr { display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: 0; border-left: 3px solid transparent; background: none; color: inherit; padding: 4px 10px; text-align: left; cursor: pointer; font: inherit; }
+.dvi-pr small { color: #9aa1ae; font-size: 10.5px; }
+.dvi-pr:not(:disabled):hover { background: rgba(61,139,253,.14); border-left-color: #3d8bfd; }
+.dvi-pr:disabled { cursor: default; opacity: .55; }
+.dvi-pr.st-gated small { color: #f5b84b; }
+.dvi-pr.cur { border-left-color: #5fd38d; opacity: .8; }
+.dvi-pclear { flex: none; border: 0; border-top: 1px solid #2b2f38; background: #16181d; color: #ff8f8f; padding: 7px; cursor: pointer; font: inherit; }
+.dvi-pclear:hover { background: #221a1d; }
+/* 탐색기 칸: 작은 창 보기 단추 */
+.dvs-win { border: 0; background: none; width: 20px; height: 20px; border-radius: 4px; color: var(--dv-acc2) !important; font-size: 12px; line-height: 1; padding: 0; flex: none; }
+.dvs-win:hover { background: rgba(255,255,255,.08); }
+.dvs-sh .dvs-sp { margin-left: auto; }
+.dvs-sh .dvs-sp + .dvs-win { margin-left: 0; }
+.dvs-sh .dvs-win + .dvs-x { margin-left: 0; }
+.dvs-sh .dvs-win { margin-left: auto; }
+.dvs-slot.mini { border-left-color: #8a5cff; }
+.task.grp { box-shadow: inset 0 -2px 0 #8a7dff; }

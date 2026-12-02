@@ -43,6 +43,20 @@ G.WM = G.WM || {};
     const devtools = { x: dx, y: g + W.TITLE + 8, w: avail - peek, h: H - W.TITLE - 8 };
     return { fantasy, devtools, modpal };
   };
+  // 작은 게임 창(다중 실행기 칸 i = 1..n): 240×170. 바탕화면 아래쪽 띠에 계단식으로 —
+  //   게임 창은 덮지 않고(큰 화면은 게임 창 아래 빈 곳부터, 작은 화면은 게임 창 오른쪽부터), 개발 도구 · ModPal은 아래 170px 남짓만 가린다.
+  //   다 안 들어가면 겹쳐(오른쪽이 위) 조금씩 올라간다.
+  W.INST = { w: 240, h: 170 };
+  W.layoutInst = (i, n, vw, vh) => {
+    vw = Math.max(900, vw || 1280); vh = Math.max(500, vh || 676);
+    const g = W.GAP, f = W.layout(vw, vh).fantasy, iw = W.INST.w, ih = W.INST.h;
+    // 게임 창 아래가 비어 있으면(큰 화면) 띠를 게임 창 왼쪽 끝부터 — 아니면 게임 창 오른쪽부터
+    const below = f.y + f.h + g <= vh - g - ih - 60, x0 = below ? f.x : f.x + f.w + g, avail = vw - g - x0;
+    n = Math.max(1, Math.min(7, n | 0)); i = G.clamp(i | 0, 1, n);
+    const step = n > 1 ? Math.min(iw + g, Math.floor((avail - iw) / (n - 1))) : 0;
+    const rise = step < iw + g ? 10 : 0;
+    return { x: x0 + (i - 1) * step, y: vh - g - ih - (i - 1) * rise, w: iw, h: ih };
+  };
   W.rectOf = (app, vw, vh) => (typeof app.rect === 'function' ? app.rect(vw, vh) : app.rect);
 
   W.top = s => {

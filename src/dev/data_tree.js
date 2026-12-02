@@ -16,7 +16,7 @@ G.Dev = G.Dev || {};
   const N = (id, br, x, y, max, tier, pre, eff, o) => Object.assign({ id, br, x, y, pre, cond: null, max, tier, eff }, o || {});
   const soon = later => ({ cond: 'soon', later: later || null });
   const mac = (grp, x, y, tier, pre, later) =>
-    N('ana.m.' + grp, 'A', x, y, 5, tier, pre, [{ fam: 'ana.macro.' + grp, add: 1 }], soon(later));
+    N('ana.m.' + grp, 'A', x, y, 5, tier, pre, [{ fam: 'ana.macro.' + grp, add: 1 }], { cond: later || null });
   G.Dev.NODES = [
     // ── C 중심 ──
     N('core.laptop', 'C', 12, 8, 1, 0, [], [{ flag: 'laptop' }]),
@@ -33,7 +33,7 @@ G.Dev = G.Dev || {};
     N('ana.queue', 'A', 4, 7, 3, 2, ['ana.logbuf'], [{ fam: 'queue', add: 1 }]),
     N('ana.pattern', 'A', 6, 9, 3, 3, ['ana.logbuf'], [{ fam: 'need.new', add: 0.1 }]),
     N('ana.dict', 'A', 4, 9, 3, 4, ['ana.pattern'], [{ fam: 'need.step', add: 0.1 }]),
-    // 매크로(Task 13): Lv1 = 그 묶음 자동 행동 켜기, Lv당 ana.macro.<grp> +1. 짝 행동이 판타지에서 열려야 효과(later)
+    // 매크로(Task 13, macro.js): Lv1 = 그 묶음 자동 행동 켜기, Lv당 ana.macro.<grp> +1. 짝 행동이 판타지에서 열려야 살 수 있다(cond)
     mac('battle', 8, 5, 2, ['ana.logger']),
     mac('supply', 6, 5, 2, ['ana.logger']),
     mac('gold', 8, 3, 2, ['ana.m.battle']),
@@ -45,9 +45,9 @@ G.Dev = G.Dev || {};
     mac('chores', 4, 1, 5, ['ana.m.bounty', 'ana.m.duel'], 'act:delve'),
     // 다중 실행기 = 동시 개발 칸 1 → 2 · 4 · 8 (Task 13)
     N('ana.multi', 'A', 7, 4, 3, 3, ['ana.m.battle', 'ana.m.supply'], [{ fam: 'slots', add: [1, 2, 4] }],
-      Object.assign({ lvPre: { 2: ['qa.stab'], 3: ['qa.beta'] } }, soon())),
+      { lvPre: { 2: ['qa.stab'], 3: ['qa.beta'] } }),
     N('ana.intern', 'A', 2, 5, 1, 7, ['ana.m.chores', { id: 'ana.multi', lv: 3 }, 'ana.queue'],
-      [{ fam: 'ana.macro', add: 1 }, { flag: 'intern' }], Object.assign({ cap: true }, soon())),
+      [{ fam: 'ana.macro', add: 1 }, { flag: 'intern' }], { cap: true }),
     // ── Q 품질(Task 11) ──
     N('qa.trycatch', 'Q', 10, 11, 3, 1, ['core.laptop'], [{ fam: 'gauge.rate', add: 0.1 }], { cond: 'firstCrash' }),
     N('qa.restart', 'Q', 8, 11, 2, 2, ['qa.trycatch'], [{ fam: 'halt.ms', add: -20000 }]),

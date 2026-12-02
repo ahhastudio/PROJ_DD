@@ -46,10 +46,21 @@ G.Desktop = G.Desktop || {};
 
   DK.renderTasks = () => {
     const st = DK.world.wm, top = G.WM.top(st);
-    DK.el.tasks.replaceChildren(...Object.keys(st.wins).filter(id => st.wins[id].open && G.WM.apps[id]).map(id =>
+    const open = Object.keys(st.wins).filter(id => st.wins[id].open && G.WM.apps[id]);
+    const solo = open.filter(id => !G.WM.apps[id].group), groups = {};
+    for (const id of open) { const g = G.WM.apps[id].group; if (g) (groups[g] = groups[g] || []).push(id); }
+    // 묶음 창(다중 실행기 작은 창들)은 단추 하나: 누르면 모두 내리기 / 모두 올리기
+    const groupBtn = (g, ids) => {
+      const shown = ids.filter(id => !st.wins[id].min);
+      return h('button.task.grp' + (shown.length ? '.on' : '.min'), {
+        onclick: () => { for (const id of ids) { if (shown.length) G.WM.minimize(st, id); else G.WM.focus(st, id); } G.WM.sync(); DK.renderTasks(); },
+      }, G.Assets.iconEl(G.WM.apps[ids[0]].icon, G.WM.apps[ids[0]].glyph), h('span', { text: G.t('dev.inst.group', { n: ids.length }) }));
+    };
+    DK.el.tasks.replaceChildren(...solo.map(id =>
       h('button.task' + (id === top ? '.on' : '') + (st.wins[id].min ? '.min' : ''), {
         onclick: () => { if (id === top) G.WM.minimize(st, id); else G.WM.focus(st, id); G.WM.sync(); DK.renderTasks(); },
-      }, G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: G.WM.apps[id].title ? G.WM.apps[id].title(DK.world) : G.t(G.WM.apps[id].titleKey) }))));
+      }, G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: G.WM.apps[id].title ? G.WM.apps[id].title(DK.world) : G.t(G.WM.apps[id].titleKey) }))),
+    ...Object.keys(groups).map(g => groupBtn(g, groups[g])));
   };
 
   DK.render = () => {

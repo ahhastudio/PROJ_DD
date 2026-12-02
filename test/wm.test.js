@@ -37,3 +37,24 @@ test('wm_suffix_not_saved', () => {
   assert.deepEqual(Object.keys(s).sort(), ['topZ', 'wins']);
   delete G.WM.suffix.a;
 });
+
+test('mini game windows dock in a strip right of the game window, inside the desktop', () => {
+  for (const [vw, vh] of [[1280, 676], [1920, 1036], [1366, 724]]) {
+    const L = G.WM.layout(vw, vh);
+    for (const n of [1, 3, 7]) {
+      const rs = [];
+      for (let i = 1; i <= n; i++) rs.push(G.WM.layoutInst(i, n, vw, vh));
+      for (const r of rs) {
+        assert.equal(r.w, 240); assert.equal(r.h, 170);
+        const f = L.fantasy, hit = r.x < f.x + f.w && r.x + r.w > f.x && r.y < f.y + f.h && r.y + r.h > f.y;
+        assert.ok(!hit, 'does not cover the game window ' + vw + 'x' + vh);
+        assert.ok(r.x >= f.x, 'right of the icon column');
+        assert.ok(r.x + r.w <= vw && r.y >= 0 && r.y + r.h <= vh, 'inside ' + vw + 'x' + vh);
+        assert.ok(r.y > vh / 2, 'bottom strip');
+      }
+      for (let i = 1; i < n; i++) assert.ok(rs[i].x > rs[i - 1].x, 'staircase');
+      if (vw >= 1900) for (let i = 1; i < n; i++) assert.ok(rs[i].x >= rs[i - 1].x + 240, 'wide desktop: no overlap even with 7');
+      if (n <= 3 && vw >= 1280) for (let i = 1; i < n; i++) assert.ok(rs[i].x >= rs[i - 1].x + 240, 'few minis do not overlap');
+    }
+  }
+});

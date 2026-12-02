@@ -210,13 +210,16 @@ G.DevView = G.DevView || {};
     const dev = w.dev, cap = queueCap(dev), qmax = Dev().CFG.queueMax;
     const slots = dev.slots.map((s, i) => {
       const id = s && s.p, nx = id && Dev().next(w, id), gate = nx && Dev().gated(w, id, nx.step);
-      if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) })), h('p.dvs-empty', { text: G.t('dev.slot.empty') }));
-      return h('div.dvs-slot' + (gate ? '.stall' : ''), { 'data-slot': i },
+      // 칸 1+ = 다중 실행기 작은 창: 창 보기 단추(창을 닫아도 칸은 돈다)
+      const win = i > 0 && G.DevInst ? h('button.dvs-win', { title: G.t('dev.inst.open'), 'aria-label': G.t('dev.inst.open'), onclick: () => G.DevInst.show(i) }, '▣') : null;
+      if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('span.dvs-sp'), win), h('p.dvs-empty', { text: G.t(i > 0 ? 'dev.slot.emptyMini' : 'dev.slot.empty') }));
+      return h('div.dvs-slot' + (gate ? '.stall' : '') + (i > 0 ? '.mini' : ''), { 'data-slot': i },
         h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
-          h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
+          win, h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
         h('div.dv-prog', null, h('i', { 'data-k': 'fill' })),
         h('div.dvs-nums', null, h('span', { 'data-k': 'pts' }), h('span', { 'data-k': 'rate' })),
-        gate ? h('p.dvs-stall', { text: '⚠ ' + F.why(gate) }) : h('p.dvs-feeds', null, h('span.dvs-lbl', { text: G.t('dev.slot.feeds') }), ' ' + actsLine(id)));
+        gate ? h('p.dvs-stall', { text: '⚠ ' + F.why(gate) }) : i > 0 ? h('p.dvs-feeds', null, h('span.dvs-lbl', { text: G.t('dev.slot.mini', { m: Dev().CFG.closedMul }) }))
+          : h('p.dvs-feeds', null, h('span.dvs-lbl', { text: G.t('dev.slot.feeds') }), ' ' + actsLine(id)));
     });
     const qs = [];
     for (let i = 0; i < qmax; i++) {
@@ -436,7 +439,10 @@ G.DevView = G.DevView || {};
         toast(G.t('dev.toast.done', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : ''), n: G.fmt(n) }), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
         V.sig = null;
-      } else if (e.type === 'devBuy') toast(G.t('dev.toast.buy', { name: G.t('dev.n.' + e.id), lv: e.lv }), 'unlock');
+      } else if (e.type === 'devBuy') {
+        toast(G.t('dev.toast.buy', { name: G.t('dev.n.' + e.id), lv: e.lv }), 'unlock');
+        if (e.id === 'ana.multi' && G.DevInst && G.DevInst.sync(w) > 0) toast(G.t('dev.toast.multi', { n: w.dev.slots.length }), 'unlock');
+      }
       else if (e.type === 'devVote') toast(G.t('dev.toast.vote', { n: G.fmt(Math.round(e.n)) }), 'unlock');
       else if (e.type === 'devBurst') toast(G.t('dev.toast.burst', { n: G.fmt(Math.round(e.n)) }));
       else if (e.type === 'devRating') toast(G.t('dev.toast.rating', { d: (Math.round(e.d * 100) / 100).toFixed(2) }), 'bad');
