@@ -7,7 +7,7 @@ G.MP = G.MP || {};
   MP.feat = feat;
   MP.SOURCES = MP.SOURCES || {};
   MP.devAll = false; // 실행 깃발(저장 안 함) — 모두 소유, value는 모든 단계 열림
-  MP.newState = () => ({ owned: { master: 'base' }, on: {}, values: {}, caps: {}, gauge: 0, haltUntil: 0, crashes: 0, srcId: 'pal', src: {}, ui: { cat: 'all' } });
+  MP.newState = () => ({ owned: { master: 'base' }, on: {}, values: {}, caps: {}, gauge: 0, haltUntil: 0, crashes: 0, srcId: 'dev', src: {}, ui: { cat: 'all' } });
   MP.halted = (mp, now) => G.Overload.halted(mp, now);
   // 획득 층: 소유는 mp.owned만 본다. 출처가 등록돼 있는지는 보지 않는다.
   MP.owned = (mp, id) => id === 'master' || MP.devAll === true || !!(mp && mp.owned && mp.owned[id]);
@@ -195,7 +195,7 @@ G.MP = G.MP || {};
   // 출처 잔고 표시 { key, n } — 출처가 wallet을 안 주면 null
   MP.wallet = w => {
     const mp = w && w.mp2, src = MP.source(mp);
-    return src && src.wallet ? src.wallet(srcState(mp, src)) : null;
+    return src && src.wallet ? src.wallet(srcState(mp, src), w) : null;
   };
   // 조작(켜기 · 값 · 행동)을 막는 까닭. 해금은 막지 않는다
   MP.blockWhy = (w, now) => {

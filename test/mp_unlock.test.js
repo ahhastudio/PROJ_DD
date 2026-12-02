@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const NOW = new Date(2026, 11, 2, 12).getTime();
-const mkw = (best = '2-12') => { const fan = G.Fan.newGame(1, NOW); fan.best = best; return { fan, mp2: G.MP.newState() }; };
+const mkw = (best = '2-12') => { const fan = G.Fan.newGame(1, NOW); fan.best = best; const mp2 = G.MP.newState(); mp2.srcId = 'pal'; return { fan, mp2 }; };
 const run = (w, min, running = true, now = 0) => { const ev = []; for (let i = 0; i < min; i++) ev.push(...G.MP.tick(w, 60, now + i * 60000, running)); return ev; };
 const pts = w => w.mp2.src.pal.pts;
 const SRC = G.MP.SOURCES;

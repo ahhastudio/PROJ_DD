@@ -16,10 +16,9 @@
   document.title = G.t('app.xiuxian');
   if (q.get('dev')) { world.xiu.stones += 1e6; world.tr.mp += 1e5; G.Clock.TIME_MUL = 20; Object.assign(world.fan.cur, { dia: world.fan.cur.dia + 1e5, flyer: world.fan.cur.flyer + 100, gold: world.fan.cur.gold + 1e6, xp: world.fan.cur.xp + 1e6 }); }
 
-  if (q.get('dev') && G.MP) { // devAll은 실행 깃발(저장 안 함). PAL 보너스는 출처 상태(mp2.src.pal)에 들어가므로 저장된다 — 개발용(?dev) 전용
+  if (q.get('dev') && G.MP) { // devAll은 실행 깃발(저장 안 함). 돈은 world.dev에 들어가므로 저장된다 — 개발용(?dev) 전용
     G.MP.devAll = true;
-    const mp = world.mp2, pal = G.MP.SOURCES.pal;
-    if (mp && pal) { mp.src = mp.src || {}; if (!mp.src.pal || !pal.valid(mp.src.pal)) mp.src.pal = pal.newState(); mp.src.pal.pts += 1e5; }
+    if (world.dev) world.dev.money += 1e7;   // 개발용(?dev) 전용 — 개발 출처 돈
   }
 
   const save = () => G.Save.save(localStorage, world);

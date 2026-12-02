@@ -101,7 +101,7 @@ test('save_compat_mp2_broken', () => {
 });
 
 test('save_compat_mp2_bad_source', () => {
-  const w = savedWorld();
+  const w = savedWorld(); w.mp2.src.pal = Object.assign(G.MP.SOURCES.pal.newState(), { init: 1 });   // PAL은 더는 기본 출처가 아니니 칸을 직접 만든다
   G.MP.unlock(w.mp2, 'gold', 'pal'); G.MP.raise(w.mp2, 'gold', 'pal');
   const o = JSON.parse(G.Save.serialize(w));
   assert.ok(o.mp2.src.pal && o.mp2.src.pal.init, 'PAL 칸이 생겨 있다');

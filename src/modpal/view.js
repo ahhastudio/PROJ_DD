@@ -88,6 +88,8 @@ G.MPView = G.MPView || {};
     return [h('div.mp-row', null, sel, h('button.mp-act', { disabled: dis || !own || !ids.length, onclick: () => V.act(f.id, V.shardHero) }, '+' + f.n))];
   };
 
+  // 개발 진행률(안 가진 기능만) — 서명에 넣어 진행이 보이게
+  const devSig = w => (G.Dev && w.dev ? Object.keys(w.dev.prog || {}).map(k => k + ':' + Math.floor(w.dev.prog[k] || 0)).join(',') : '');
   const wal = w => { const x = MP.wallet(w); return x ? x.n : 0; };
 
   V.card = (w, f, dis) => {
@@ -103,6 +105,8 @@ G.MPView = G.MPView || {};
       foot.push(o.ok
         ? h('button.mp-buy' + (wal(w) < o.price.n ? '.poor' : ''), { onclick: () => V.buy(f.id, null) }, G.t('mp.unlock', { price: priceText(o.price) }))
         : h('span.mp-need.big', { text: '⊘ ' + whyText(o.why) }));
+      const dc = G.Dev && w.dev && G.Dev.card(w, f.id);
+      if (dc && dc.need > 0) foot.push(h('small.mp-devprog', { text: G.t('mp.devProg', { pts: G.fmt(Math.floor(dc.pts)), need: G.fmt(dc.need) }) }));
     }
     foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
     return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (f.pro ? '.pro' : ''), { 'data-id': f.id },
@@ -150,7 +154,7 @@ G.MPView = G.MPView || {};
     const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
-    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll]);
+    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll]);
     if (sig !== V.sig && !editing()) {
       V.sig = sig;
       labels();

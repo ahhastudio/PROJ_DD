@@ -316,6 +316,7 @@ G.Save = G.Save || {};
     try {
       if (isObj(got)) {
         m = withDefaults(MP.newState(), clone(got));
+        if (m.srcId === 'pal' && MP.SOURCES.dev) m.srcId = 'dev';   // 옛 저장: PAL → 개발 출처(산 기능은 그대로, src.pal 칸은 무시)
         if (validMP(m)) {
           for (const id of Object.keys(m.src)) {
             const src = MP.SOURCES[id], st = m.src[id];
@@ -324,6 +325,14 @@ G.Save = G.Save || {};
           }
           normalizeMP(m, now);
           const tw = { fan: fan ? clone(fan) : undefined, mp2: clone(m) };
+          // 출처 칸마다 따로 시험 운전: 던지는 칸만 새로(owned · 다른 칸은 그대로)
+          for (const id of Object.keys(m.src)) {
+            const src = MP.SOURCES[id];
+            if (!src || !src.tick) continue;
+            try { src.tick({ fan: tw.fan, mp2: clone(m), dev: undefined }, clone(m.src[id]), 0.25, now, true); }
+            catch (e) { m.src[id] = src.newState(); }
+          }
+          tw.mp2 = clone(m);
           MP.tick(tw, 0.25, now, true);
           MP.mods(tw.mp2, now);
         } else m = null;

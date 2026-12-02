@@ -6,7 +6,7 @@ const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const ROOT = path.join(__dirname, '..');
 const NOW = new Date(2026, 11, 2, 12).getTime();
-const mkw = (best = '2-12') => { const fan = G.Fan.newGame(1, NOW); fan.best = best; return { fan, mp2: G.MP.newState() }; };
+const mkw = (best = '2-12') => { const fan = G.Fan.newGame(1, NOW); fan.best = best; const mp2 = G.MP.newState(); mp2.srcId = 'pal'; return { fan, mp2 }; };
 const pal = (w, pts) => { w.mp2.src.pal = { pts, frac: 0, ch: G.Fan.chapterOf(w.fan), awaken: 0, spire10: 0, best: w.fan.best, stuckSec: 0, init: 1 }; };
 
 test('mp_offer_does_not_pay', () => {
