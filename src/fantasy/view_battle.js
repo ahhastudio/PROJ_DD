@@ -245,7 +245,9 @@ G.FanBattleView = G.FanBattleView || {};
     S.chest = h('button.fan-chest', { onclick: () => G.FanMisc.supply(V) }, V.icon('chest', 'big'), h('span.cw', null, h('span.ct'), h('span.cbar', null, h('i'))));
     S.end = null;
     S.endEl = h('div.fan-end', { hidden: true });
-    const scene = h('div.fan-scene', null, S.canvas, S.banner, S.ctrl, S.chest, S.endEl);
+    // 전투 기록은 메인 화면에 늘어놓지 않고 버튼 → 팝업(장면을 크게 쓴다)
+    const statBtn = h('button.fan-statbtn', { onclick: () => openStats(V), title: G.t('fan.ui.bstats') }, V.icon('stats'));
+    const scene = h('div.fan-scene', null, S.canvas, S.banner, S.ctrl, S.chest, statBtn, S.endEl);
     S.act = h('div.fan-actbar');
     S.pt = h('div.fan-ptbar');
     S.info = h('div.fan-binfo');
@@ -317,6 +319,14 @@ G.FanBattleView = G.FanBattleView || {};
     }, V.portrait(u.ref, 52), h('span.ult', null, G.t('fan.ui.ult')), h('span.hp', null, h('i')), h('span.en', null, h('i')))));
   };
 
+  const openStats = V => {
+    S.statsEl = h('div.fan-stats');
+    const bt = G.Fan.battle(V.world.fan) || S.bt;
+    if (bt) S.statsEl.replaceChildren(...statRows(V, bt));
+    S.lastStats = performance.now();
+    V.modal(h('div', null, h('div.fan-mh', null, V.icon('stats', 'big'), h('b', null, G.t('fan.ui.bstats'))), S.statsEl),
+      { onClose: () => { S.statsEl = null; } });
+  };
   const statRows = (V, bt) => {
     const st = G.FB.stats(bt).allies, max = Math.max(1, ...st.map(r => Math.max(r.dmg, r.heal, r.taken)));
     return st.map(r => h('div.fan-srow', null, V.portrait(r.ref, 26), h('div.sb', null,
@@ -356,13 +366,11 @@ G.FanBattleView = G.FanBattleView || {};
     ]);
     renderSel(V, fan);
     const lostLast = !!fan.stats.stopped || (fan.stats.tries || 0) > 0 || !!fan.stats.fallback;
-    V.rebuild(S.info, JSON.stringify([G.lang, lostLast, fan.stats.stopped, U.rush, lostLast && G.FanMisc.tipSig(fan), V.partsTick]), () => {
-      S.statsEl = h('div.fan-stats');
-      return [
-        lostLast ? G.FanMisc.tips(V, w) : null,
-        h('div.fan-card', null, h('div.fan-h', null, V.icon('stats'), G.t('fan.ui.bstats')), S.statsEl),
-      ];
-    });
+    // 아래 정보: 졌을 때 「강해지는 법」만(평소엔 비워 장면이 화면을 채운다)
+    S.info.hidden = !lostLast;
+    V.rebuild(S.info, JSON.stringify([G.lang, lostLast, fan.stats.stopped, U.rush, lostLast && G.FanMisc.tipSig(fan), V.partsTick]), () => [
+      lostLast ? G.FanMisc.tips(V, w) : null,
+    ]);
   };
 
   // ── 스테이지 선택: 장 목록(B.page = 'ch') → 스테이지 칸(B.page = 장 번호). 깬 곳은 눌러 거기서 반복, 앞은 도전 ──
