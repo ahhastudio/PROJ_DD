@@ -154,8 +154,13 @@ G.FanBattleView = G.FanBattleView || {};
           g.drawImage(img, -iw / 2, top, iw, ih); g.restore();
         } else g.drawImage(img, x - iw / 2 + lunge + shake, top, iw, ih);
       }
-      if (u.alive) bars(g, u, x, y - (heroish ? size * 0.98 : (img ? img.height * 0.95 : size)) - 4 * dpr, size, dpr);
+      if (u.alive) {
+        const by = y - (heroish ? size * 0.98 : (img ? img.height * 0.95 : size)) - 4 * dpr;
+        bars(g, u, x, by, size, dpr);
+        if (G.FanModFx) G.FanModFx.paintBar(g, u, x, by, size, dpr, now);
+      }
     }
+    if (G.FanModFx) G.FanModFx.paint(g, bt, W, H, size, dpr, now, slotXY);
     // 효과: 베기 · 사라짐 · 스킬 이름
     S.fx = S.fx.filter(f => now - f.at < 600);
     for (const f of S.fx) {
@@ -280,7 +285,10 @@ G.FanBattleView = G.FanBattleView || {};
       S.endEl.hidden = !key;
       S.endEl.className = 'fan-end' + (showing ? (e.result === 'win' ? ' won' : ' lose') : stopped ? ' lose stop' : '');   // 'win'은 바탕화면 창 규칙과 겹쳐 'won'
       if (showing) S.endEl.replaceChildren(...[h('div.big', null, G.t(e.result === 'win' ? 'fan.ui.win' : 'fan.ui.lose')),
-        e.rewards ? h('div.rw', null, ...Object.keys(e.rewards).filter(k => e.rewards[k] > 0).map(k => h('span.fan-cost', null, V.icon(V.CUR_ICON[k] || 'weapon'), '+' + V.fmt(e.rewards[k])))) : null].filter(Boolean));
+        e.rewards ? h('div.rw', null, ...Object.keys(e.rewards).filter(k => e.rewards[k] > 0).map(k => {
+          const mx = G.FanModFx && (k === 'gold' || k === 'xp') ? G.FanModFx.now()[k] : 0;   // ModPal 배수가 붙은 보상
+          return h('span.fan-cost' + (mx ? '.modded' : ''), null, V.icon(V.CUR_ICON[k] || 'weapon'), '+' + V.fmt(e.rewards[k]), mx ? h('i.fan-modx', null, '×' + mx) : null);
+        })) : null].filter(Boolean));
       else if (stopped) S.endEl.replaceChildren(h('div.big', null, G.t(G.Fan.allCleared(fan) ? 'fan.ui.allClear' : 'fan.ui.lose')),
         h('button.fan-btn.y', { onclick: () => { G.Fan.restart(fan); S.end = null; V.dirty(); } }, G.t('fan.ui.retryNow')));
     }
@@ -292,6 +300,8 @@ G.FanBattleView = G.FanBattleView || {};
       S.chest.querySelector('.cbar i').style.width = (100 * p.sec / G.Fan.SUPPLY.cap) + '%';
       S.chest.classList.toggle('glow', p.sec >= 1800);
       S.chest.classList.toggle('full', p.sec >= G.Fan.SUPPLY.cap);
+      const ix = G.FanModFx ? G.FanModFx.now().idle : 0;   // ModPal 방치 보상 배수
+      S.chest.dataset.mod = ix ? '×' + ix : '';
     }
     // 전투 통계(0.5초마다)
     if (bt && now - S.lastStats > 500 && S.statsEl && !V.busy()) { S.lastStats = now; S.statsEl.replaceChildren(...statRows(V, bt)); }

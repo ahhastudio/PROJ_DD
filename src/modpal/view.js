@@ -41,6 +41,7 @@ G.MPView = G.MPView || {};
     const msg = id === 'shards' ? G.t('mp.done.shards', { hero: G.t('fan.hero.' + arg), n: f.n })
       : id === 'questRush' ? G.t('mp.done.questRush', { n: r.out.n }) : G.t('mp.done.' + id);
     toast(msg, 'unlock'); G.Sfx.play('coin');
+    if (G.FanModFx) G.FanModFx.burst(id);   // 방치 용사단 화면에 주입 연출
     if (r.events && r.events.length) {
       V.onEvents(r.events, V.world);
       if (G.MPCrash) G.MPCrash.onEvents(r.events, V.world);

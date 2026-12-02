@@ -206,7 +206,8 @@ G.FanView = G.FanView || {};
     const fan = w.fan;
     const mails = G.Fan.mailPending(fan);
     const whale = G.Fan.whaleOn(G.Clock.fanMods(w, Date.now()));   // ModPal 큰손 띠: 연출만
-    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails, whale]);
+    const mx = G.FanModFx ? G.FanModFx.now() : {};   // ModPal 골드 · 경험치 배수: 재화 옆 초록 ×N
+    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails, whale, mx.gold, mx.xp]);
     if (V.sig.top === sig) return;
     V.sig.top = sig;
     V.whale.hidden = !whale;
@@ -216,7 +217,7 @@ G.FanView = G.FanView || {};
     }
     V.top.replaceChildren(
       h('div.fan-power' + (whale ? '.whale' : ''), { title: G.t('fan.ui.teamPower') }, whale ? h('i.crown', { title: G.t('fan.whale.crown') }, V.icon('crown')) : null, h('b', null, '⚡'), V.fmt(G.Fan.teamPower(fan))),
-      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur', { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c]))))),
+      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur' + (mx[c] ? '.modded' : ''), { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c])), mx[c] ? h('i.fan-modx', null, '×' + mx[c]) : null))),
       // 우편: 안 받은 보상 수 배지
       h('button.fan-topmail', { title: G.t('fan.mail.title'), onclick: () => G.FanAdv.open(V, 'mail') }, V.icon('mail'), mails ? h('span.n', null, mails > 99 ? '99+' : String(mails)) : null));
   };
@@ -238,6 +239,7 @@ G.FanView = G.FanView || {};
 
   V.render = w => {
     if (!V.root) return;
+    if (G.FanModFx) G.FanModFx.frame(V, w);   // ModPal 주입 연출(켜진 기능 → class · 값)
     renderTop(w);
     // 출석: 현지 날짜마다 창을 처음 볼 때 한 번(받을 게 있을 때만)
     const dk = G.Fan.dayKey(V.gnow());
