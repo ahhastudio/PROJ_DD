@@ -14,7 +14,7 @@ G.FanBondView = G.FanBondView || {};
   const slotAt = (fan, i) => (fan.bond && fan.bond.slots && fan.bond.slots[i]) || { id: null, cdUntil: 0 };
 
   BV.render = (V, w) => {
-    const fan = w.fan, now = Date.now(), n = G.Fan.bondSlots(fan);
+    const fan = w.fan, now = G.FanView.gnow(), n = G.Fan.bondSlots(fan);
     V.rebuild(BV.head, G.lang, () => A.head(V, G.t('fan.adv.bond')));
     const slots = Array.from({ length: n }, (_, i) => { const s = slotAt(fan, i); return [s.id, s.cdUntil > now]; });
     const anchors = G.Fan.bondAnchors(fan);
@@ -64,7 +64,7 @@ G.FanBondView = G.FanBondView || {};
     if (s.cdUntil > now) return h('div.fan-bdslot.cool', null,
       V.icon('lock'), h('span.cd', { 'data-i': String(i) }, V.dur((s.cdUntil - now) / 1000)),
       h('button.fan-btn.b.sm', { disabled: fan.cur.dia < B.skipDia, onclick: () => {
-        if (!G.Fan.bondSkip(fan, i, Date.now())) { V.toast(G.t('fan.ui.noDia')); return; }
+        if (!G.Fan.bondSkip(fan, i, G.FanView.gnow())) { V.toast(G.t('fan.ui.noDia')); return; }
         A.forget(); V.dirty();
       } }, G.t('fan.bd.skip'), V.cost(fan, 'dia', B.skipDia)));
     return h('button.fan-bdslot.vac', { onclick: () => pick(V, i) }, h('span.plus', null, '+'), h('span', null, G.t('fan.bd.put')));
@@ -77,7 +77,7 @@ G.FanBondView = G.FanBondView || {};
       h('div.fan-sub', null, G.t('fan.bd.takeQ', { h: Math.round(G.Fan.BOND.cooldown / 3600000) })),
       h('div.fan-btns', null,
         h('button.fan-btn.b', { onclick: () => close() }, G.t('fan.bd.cancel')),
-        h('button.fan-btn.r', { onclick: () => { if (G.Fan.bondTake(fan, i, Date.now())) { A.forget(); V.dirty(); } close(); } }, G.t('fan.bd.take')))));
+        h('button.fan-btn.r', { onclick: () => { if (G.Fan.bondTake(fan, i, G.FanView.gnow())) { A.forget(); V.dirty(); } close(); } }, G.t('fan.bd.take')))));
   };
 
   // 넣을 영웅 고르기: 기준 5명 · 이미 칸에 있는 영웅은 못 넣는다. 레벨 낮은 순(공유 이득이 큰 쪽 먼저)
@@ -88,7 +88,7 @@ G.FanBondView = G.FanBondView || {};
     const close = V.modal(h('div.fan-bdpick', null,
       h('div.fan-mh', null, V.icon('bond', 'big'), h('div', null, h('b', null, G.t('fan.bd.pick')), h('div.fan-sub', null, G.t('fan.bd.pickD', { lv: G.Fan.bondLevel(fan) })))),
       ids.length ? h('div.fan-hgrid.sm', null, ...ids.map(id => G.FanHeroView.card(V, fan, id, { up: false, team: false, onclick: () => {
-        if (!G.Fan.bondPut(fan, i, id, Date.now())) { V.toast(G.t('fan.bd.cant')); return; }
+        if (!G.Fan.bondPut(fan, i, id, G.FanView.gnow())) { V.toast(G.t('fan.bd.cant')); return; }
         close(); V.toast(G.t('fan.bd.done', { name: V.shortName(id), lv: G.Fan.levelOf(fan, id) })); A.forget(); V.dirty();
       } }))) : h('div.fan-empty', null, G.t('fan.bd.none'))));
   };

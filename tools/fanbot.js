@@ -441,6 +441,8 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
   Fan.count = (f, key, n = 1, now) => count0(f, key, n, now === undefined ? simNow : now);
   const hours = SESSION_HOURS[sessionsPerDay] || SESSION_HOURS[3];
   const fan = Fan.newGame(seed, day0 + hours[0] * HOUR);
+  // 판타지 규칙엔 게임 시각(가짜 실제 시각 + fan.clockOff). 봇은 배속이 없어 clockOff = 0 → 가짜 시각 그대로
+  const gt = t => Fan.gameNow(fan, t);
   const byDay = [], reach = {};   // reach[장] = 처음 그 장에 들어선 날(1부터)
   let endDay = null, battles = 0, lastCh = 0, streak = 0, wall = { n: 0, stage: null, day: 0 };
   const note = d => {
@@ -456,13 +458,13 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
       const len = sessionMin ? sessionMin * 60 : rlen;
       fan.auto.speed = speed;
       const before = fan.best;
-      simNow = t0;
-      P.manage(fan, t0, rng);
+      simNow = gt(t0);
+      P.manage(fan, gt(t0), rng);
       // 접속 중: 1초씩 전투. 중간(10분마다)에 다시 정리한다 — 깬 보상으로 레벨 · 각성
       for (let s = 0; s < len; s++) {
-        simNow = t0 + s * 1000;
+        simNow = gt(t0 + s * 1000);
         const d0 = fan.cur.dia;
-        const ev = Fan.tick(fan, speed, Fan.NO_MODS, t0 + s * 1000);   // 시계처럼: 실제 1초 × 전투 속도
+        const ev = Fan.tick(fan, speed, Fan.NO_MODS, gt(t0 + s * 1000));   // 시계처럼: 실제 1초 × 전투 속도
         if (fan.cur.dia > d0) P.tally.diaIn.clear = (P.tally.diaIn.clear || 0) + fan.cur.dia - d0;   // 전투 중 다이아 = 첫 클리어(정예 · 보스)
         for (const e of ev) {
           if (e.type === 'fanClear' || e.type === 'fanLose' || e.type === 'fanFarm') battles++;
@@ -470,7 +472,7 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
           if (src && e.rewards) { P.tally.gold[src] += e.rewards.gold || 0; P.tally.xp[src] += e.rewards.xp || 0; }
         }
         if (fan.stats.stopped) break;
-        if (s % 600 === 599) P.manage(fan, t0 + s * 1000, rng);
+        if (s % 600 === 599) P.manage(fan, gt(t0 + s * 1000), rng);
       }
       note(d);
       // 벽: 한 접속 내내 가장 멀리 깬 곳이 그대로였던 횟수(연속). 벽 = 그 다음 스테이지

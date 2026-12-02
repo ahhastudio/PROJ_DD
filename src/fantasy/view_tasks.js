@@ -22,7 +22,7 @@ G.FanCheckinView = G.FanCheckinView || {};
   };
 
   TV.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     const cd = G.Fan.taskClaimable(fan, now, 'd'), cw = G.Fan.taskClaimable(fan, now, 'w'), ca = G.Fan.achClaimable(fan);
     V.rebuild(TV.head, JSON.stringify([G.lang]), () => A.head(V, G.t('fan.adv.tasks')));
     V.rebuild(TV.seg, JSON.stringify([G.lang, TV.tab, cd, cw, ca]), () => h('div.fan-seg', null,
@@ -60,7 +60,7 @@ G.FanCheckinView = G.FanCheckinView || {};
         h('div.fan-sub', null, G.t(st === 'open' ? 'fan.task.opened' : which === 'w' ? 'fan.task.needW' : 'fan.task.need', { n: tier }))));
       return;
     }
-    const r = G.Fan.taskChest(fan, which, tier, Date.now());
+    const r = G.Fan.taskChest(fan, which, tier, G.FanView.gnow());
     if (!r) return;
     G.Sfx && G.Sfx.play('coin');
     if (r.mailed) V.toast(G.t('fan.task.mailed'));
@@ -82,7 +82,7 @@ G.FanCheckinView = G.FanCheckinView || {};
         h('span.tp', null, '+' + t.pts),
         t.claimed ? h('span.fan-tok', null, G.t('fan.task.got'))
           : h('button.fan-btn.sm' + (t.done ? '.g' : '.b'), { disabled: !t.done, onclick: () => {
-            const r = G.Fan.taskClaim(fan, t.id, Date.now());
+            const r = G.Fan.taskClaim(fan, t.id, G.FanView.gnow());
             if (!r) return;
             G.Sfx && G.Sfx.play('coin');
             V.toast(G.t('fan.task.ptsGot', { n: r.pts, total: r.total }));
@@ -129,7 +129,7 @@ G.FanCheckinView = G.FanCheckinView || {};
       h('span.d', null, label), h('div.ri', null, ...REW.filter(([k]) => r[k] > 0).slice(-2).reverse().map(([k, ico]) => h('span.r', null, V.icon(ico), V.fmt(r[k])))),
       state === 'got' ? h('span.ok', null, '✔') : null);
     const claim = () => {
-      const r = G.Fan.checkinClaim(fan, Date.now());
+      const r = G.Fan.checkinClaim(fan, G.FanView.gnow());
       if (!r) return;
       G.Sfx && G.Sfx.play('coin');
       G.FanMisc.gain(V, sum(r.reward, r.newbie), G.t('fan.checkin.got', { n: r.day }));
@@ -155,7 +155,7 @@ G.FanCheckinView = G.FanCheckinView || {};
     host.append(CV.head, CV.body);
   };
   CV.render = (V, w) => {
-    const fan = w.fan, now = Date.now(), st = G.Fan.checkinState(fan, now);
+    const fan = w.fan, now = G.FanView.gnow(), st = G.Fan.checkinState(fan, now);
     V.rebuild(CV.head, JSON.stringify([G.lang]), () => A.head(V, G.t('fan.adv.checkin')));
     V.rebuild(CV.body, JSON.stringify([G.lang, st.can, st.n, st.nbGot]), () => CV.calendar(V, fan, now));
   };
@@ -163,9 +163,9 @@ G.FanCheckinView = G.FanCheckinView || {};
   CV.popup = V => {
     const fan = V.world.fan;
     // 다른 창(결제 팝업 · 획득 · 출석 등)이 떠 있으면 겹치지 않게 건너뛴다(다음 날 다시)
-    if (!G.Fan.checkinState(fan).can || V.root.querySelector('.fan-ov')) return;
+    if (!G.Fan.checkinState(fan, G.FanView.gnow()).can || V.root.querySelector('.fan-ov')) return;
     let close = null;
-    const box = h('div.fan-cipop', null, ...CV.calendar(V, fan, Date.now(), () => close && close()),
+    const box = h('div.fan-cipop', null, ...CV.calendar(V, fan, G.FanView.gnow(), () => close && close()),
       h('button.fan-btn.b.sm.fan-cix', { onclick: () => close() }, '✕'));
     close = V.modal(box, { cls: 'ci' });
   };

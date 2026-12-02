@@ -20,7 +20,7 @@ G.FanMisc = G.FanMisc || {};
     const time = h('b.st'), bar = h('i'), vals = {};
     const rows = ROWS.map(([k, ico]) => h('div.fan-rwrow', null, V.icon(ico), h('span.lb', null, G.t(k === 'gear' ? 'fan.ui.gearDrop' : 'fan.cur.' + k)), vals[k] = h('b')));
     const upd = () => {
-      const m = G.Clock.fanMods(V.world, Date.now()), p = G.Fan.supplyPending(fan, Date.now(), m);
+      const m = G.Clock.fanMods(V.world, Date.now()), p = G.Fan.supplyPending(fan, G.FanView.gnow(), m);
       const cap = m.flag('idleUncap') ? Math.max(G.Fan.SUPPLY.cap, p.sec) : G.Fan.SUPPLY.cap + G.Fan.vipPerks(fan, m).supplyH * 3600;
       time.textContent = V.dur(p.sec) + ' / ' + V.dur(cap);
       bar.style.width = Math.min(100, 100 * p.sec / cap) + '%';
@@ -31,7 +31,7 @@ G.FanMisc = G.FanMisc || {};
     };
     const rateEl = h('div.fan-sub');
     const claim = h('button.fan-btn.g.wide', { onclick: () => {
-      const p = G.Fan.claimSupply(fan, Date.now(), G.Clock.fanMods(V.world, Date.now()));
+      const p = G.Fan.claimSupply(fan, G.FanView.gnow(), G.Clock.fanMods(V.world, Date.now()));
       G.Sfx && G.Sfx.play('coin');
       showGain(V, p, G.t('fan.ui.claimed'));
       close(); V.dirty();
@@ -49,13 +49,13 @@ G.FanMisc = G.FanMisc || {};
   };
 
   const rushBlock = (V, close) => {
-    const fan = V.world.fan, now = Date.now();
+    const fan = V.world.fan, now = G.FanView.gnow();
     if (!fan.unlocked.rush) return h('div.fan-rush.locked', null, V.icon('lock'), h('div', null, h('b', null, G.t('fan.ui.rush')), h('div.fan-sub', null, V.lockMsg('rush'))));
     const cost = G.Fan.rushCost(fan, now, G.Clock.fanMods(V.world, Date.now()));
     return h('div.fan-rush', null,
       h('div', null, h('b', null, G.t('fan.ui.rush')), h('div.fan-sub', null, G.t('fan.ui.rushD', { h: G.Fan.RUSH.hours, n: fan.daily.rush || 0 }))),
       cost == null ? h('button.fan-btn.b', { disabled: true }, G.t('fan.ui.rushDone')) : h('button.fan-btn.b', { disabled: fan.cur.dia < cost, onclick: () => {
-        const r = G.Fan.rush(fan, Date.now(), G.Clock.fanMods(V.world, Date.now()));
+        const r = G.Fan.rush(fan, G.FanView.gnow(), G.Clock.fanMods(V.world, Date.now()));
         if (!r.ok) { V.toast(G.t('fan.ui.noDia')); return; }
         G.Sfx && G.Sfx.play('coin');
         showGain(V, r.gain, G.t('fan.ui.rushed'));
@@ -87,7 +87,7 @@ G.FanMisc = G.FanMisc || {};
       if (G.Fan.teamPower(c) > G.Fan.teamPower(fan)) out.push('gear');
     }
     if (team.some(id => G.Fan.canLevel(fan, id))) out.push('level');
-    if (G.Fan.supplyPending(fan, Date.now(), wmods()).sec >= 600) out.push('supply');
+    if (G.Fan.supplyPending(fan, G.FanView.gnow(), wmods()).sec >= 600) out.push('supply');
     if (fan.unlocked.recruit && (fan.cur.flyer > 0 || fan.cur.dia >= G.Fan.RECRUIT.dia)) out.push('recruit');
     if (!out.length) out.push('wait');
     return out.slice(0, 3);
@@ -98,7 +98,7 @@ G.FanMisc = G.FanMisc || {};
     const key = JSON.stringify([fan.stage, fan.stats.tries, fan.stats.stopped, fan.team, fan.gearInv.length, fan.unlocked, fan.bond,
       Object.keys(fan.heroes).map(id => { const x = fan.heroes[id]; return x.lv + '.' + x.tier + '.' + x.copies + '.' + Object.values(x.gear).join(','); }),
       ['gold', 'xp', 'dust', 'dia', 'flyer'].map(c => Math.floor(Math.log2(fan.cur[c] + 1))),
-      Math.floor(G.Fan.supplyPending(fan, Date.now(), wmods()).sec / 600)]);
+      Math.floor(G.Fan.supplyPending(fan, G.FanView.gnow(), wmods()).sec / 600)]);
     if (tipCache.key !== key) tipCache = { key, out: advice(fan) };
     return tipCache.out;
   };

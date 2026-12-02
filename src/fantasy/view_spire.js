@@ -21,7 +21,7 @@ G.FanSpireView = G.FanSpireView || {};
   SV.enter = (V, arg) => {
     const fan = fanOf(V);
     if (S.mode === 'fight' && S.bt) return;   // 싸우던 중이면 그대로 돌아온다
-    if (arg === 'faction') { if (S.kind === 'main') S.kind = FD.BASE_FACTIONS.find(k => G.Fan.spireLeft(fan, k) > 0) || FD.BASE_FACTIONS[0]; }
+    if (arg === 'faction') { if (S.kind === 'main') S.kind = FD.BASE_FACTIONS.find(k => G.Fan.spireLeft(fan, k, G.FanView.gnow()) > 0) || FD.BASE_FACTIONS[0]; }
     else S.kind = 'main';
   };
   SV.leave = V => close(V);
@@ -33,7 +33,7 @@ G.FanSpireView = G.FanSpireView || {};
 
   // ── 도전 ──
   const challenge = V => {
-    const fan = fanOf(V), now = Date.now();
+    const fan = fanOf(V), now = G.FanView.gnow();
     const seed = (Math.random() * 4294967296) >>> 0;   // 다시 도전마다 다른 전투(시드는 화면이 정한다)
     const bt = G.Fan.spireBattle(fan, S.kind, seed, now);
     if (!bt) {
@@ -52,7 +52,7 @@ G.FanSpireView = G.FanSpireView || {};
     if (S.ended || !S.bt) return;
     S.ended = true;
     const fan = fanOf(V), win = G.FB.over(S.bt) === 'win';
-    const res = win ? G.Fan.spireWin(fan, S.kind, S.bt, Date.now()) : null;
+    const res = win ? G.Fan.spireWin(fan, S.kind, S.bt, G.FanView.gnow()) : null;
     S.result = { win, res };
     G.Fan.spireClose(fan);
     A.forget();
@@ -70,7 +70,7 @@ G.FanSpireView = G.FanSpireView || {};
   };
 
   SV.render = (V, w, host) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     const fight = S.mode === 'fight' && S.bt;
     S.sceneEl.hidden = !fight; S.pt.hidden = !fight;
     const kinds = kindsOf(fan, A.arg);

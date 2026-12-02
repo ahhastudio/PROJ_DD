@@ -31,7 +31,7 @@ G.FanModeShopView = G.FanModeShopView || {};
   const itemName = it => G.t('fan.ms.item.' + it.id);
 
   MV.render = (V, w) => {
-    const fan = w.fan, now = Date.now(), cur = Fan.MODE_SHOP[S.tab].cur;
+    const fan = w.fan, now = G.FanView.gnow(), cur = Fan.MODE_SHOP[S.tab].cur;
     V.rebuild(S.head, JSON.stringify([G.lang, S.tab, Math.floor(fan.cur[cur] || 0)]), () => A.head(V, G.t('fan.ms.title'),
       h('span.fan-cost', { title: G.t('fan.cur.' + cur) }, V.icon(V.CUR_ICON[cur]), V.fmt(fan.cur[cur] || 0))));
     const list = Fan.modeShopList(fan, S.tab, now);
@@ -44,7 +44,7 @@ G.FanModeShopView = G.FanModeShopView || {};
     if (it.left <= 0) { V.toast(G.t('fan.ms.soldOut')); return; }
     if ((fan.cur[it.cur] || 0) < it.price) { V.toast(G.t('fan.ms.short', { cur: G.t('fan.cur.' + it.cur) })); return; }
     const owned = Object.keys((fan.familiar && fan.familiar.own) || {}), inv = fan.charms ? fan.charms.inv.length : 0;
-    if (!Fan.modeShopBuy(fan, S.tab, it.id, Date.now())) { V.toast(G.t('fan.ms.locked')); return; }
+    if (!Fan.modeShopBuy(fan, S.tab, it.id, G.FanView.gnow())) { V.toast(G.t('fan.ms.locked')); return; }
     G.Sfx && G.Sfx.play('coin');
     // 무엇이 나왔는지 알려 준다(알 · 부적은 굴림)
     if (it.give.egg) {

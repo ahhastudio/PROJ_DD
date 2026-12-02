@@ -20,7 +20,7 @@ G.FanQuestView = G.FanQuestView || {};
   const gainToast = (V, r) => V.toast(G.t('fan.qb.got') + ' ' + Object.keys(REW_ICON).filter(k => r[k] > 0).map(k => G.t('fan.cur.' + k) + ' +' + V.fmt(r[k])).join(' · '));
 
   QV.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     if (G.Fan.questRoll(fan, now)) { A.forget(); G.Desktop.save(); }   // 열 때 오늘 목록을 굴린다(날이 바뀌었을 때만)
     const qs = fan.quests || G.Fan.newQuests();
     const done = G.Fan.questClaimable(fan, now);
@@ -39,7 +39,7 @@ G.FanQuestView = G.FanQuestView || {};
   };
 
   const claimAll = V => {
-    const fan = V.world.fan, r = G.Fan.questClaimAll(fan, Date.now());
+    const fan = V.world.fan, r = G.Fan.questClaimAll(fan, G.FanView.gnow());
     if (!r.n) return;
     G.Sfx && G.Sfx.play('coin');
     gainToast(V, r.rewards);
@@ -61,7 +61,7 @@ G.FanQuestView = G.FanQuestView || {};
           h('b', null, G.t('fan.qb.level', { n: lv })),
           h('div.fan-sub', null, nextXp != null ? G.t('fan.qb.xp', { xp: qs.xp, need: nextXp, tier: Q.xpTier }) : G.t('fan.qb.xpMax'))),
         h('button.fan-btn.b.sm', { disabled: !canRefresh(fan), title: G.t('fan.qb.refreshT'), onclick: () => {
-          if (!G.Fan.questRefresh(fan, Date.now())) { V.toast(G.t('fan.ui.noDia')); return; }
+          if (!G.Fan.questRefresh(fan, G.FanView.gnow())) { V.toast(G.t('fan.ui.noDia')); return; }
           V.toast(G.t('fan.qb.refreshed')); V.dirty();
         } }, G.t('fan.qb.refresh'), G.Fan.questRefreshCost(fan) == null ? null : V.cost(fan, 'dia', G.Fan.questRefreshCost(fan)))),
         nextXp != null ? h('div.fan-prog', null, h('i', { style: { width: (100 * Math.min(1, qs.xp / nextXp)) + '%' } })) : null),
@@ -82,7 +82,7 @@ G.FanQuestView = G.FanQuestView || {};
         run ? h('div.fan-prog.fan-qprog', { 'data-q': q.id }, h('i'), h('em')) : h('b.ok', null, G.t('fan.qb.finished'))) : null,
       h('div.qa', null,
         isDone ? h('button.fan-btn.g.sm', { onclick: () => {
-          const r = G.Fan.questClaim(fan, q.id, Date.now());
+          const r = G.Fan.questClaim(fan, q.id, G.FanView.gnow());
           if (!r) return;
           G.Sfx && G.Sfx.play('coin'); gainToast(V, r.rewards); A.forget(); V.dirty();
         } }, G.t('fan.qb.claim'))
@@ -114,7 +114,7 @@ G.FanQuestView = G.FanQuestView || {};
     };
     go.append(G.t('fan.qb.start'));
     go.onclick = () => {
-      if (!G.Fan.questStart(fan, qid, sel, Date.now())) { V.toast(G.t('fan.qb.cant')); return; }
+      if (!G.Fan.questStart(fan, qid, sel, G.FanView.gnow())) { V.toast(G.t('fan.qb.cant')); return; }
       close(); V.toast(G.t('fan.qb.started', { h: q.hours })); A.forget(); V.dirty();
     };
     const auto = h('button.fan-btn.b', { onclick: () => {

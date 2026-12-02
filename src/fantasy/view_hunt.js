@@ -19,7 +19,7 @@ G.FanHuntView = G.FanHuntView || {};
   const reset = () => { Object.assign(S, { mode: 'info', bt: null, result: null }); if (S.side) S.side.stop(); };
   // 다른 모드에 밀리거나 화면을 떠나면: 지금까지 피해로 끝내고 받는다
   const cashOut = (V, fan, bt) => {
-    const res = Fan.huntFinish(fan, bt, Date.now(), mods(V));
+    const res = Fan.huntFinish(fan, bt, G.FanView.gnow(), mods(V));
     if (res) V.toast(G.t('fan.hu.cashed', { dmg: V.fmt(res.dmg), t: res.tier }));
     reset(); A.forget();
   };
@@ -37,17 +37,17 @@ G.FanHuntView = G.FanHuntView || {};
 
   const startWith = (V, make) => Side.guard(V, 'hunt', () => {
     const fan = fanOf(V), bt = make(fan);
-    if (!bt) { V.toast(G.t(Fan.huntInfo(fan).left <= 0 ? 'fan.hu.noLeft' : 'fan.hu.noTeam')); V.dirty(); return; }
+    if (!bt) { V.toast(G.t(Fan.huntInfo(fan, G.FanView.gnow()).left <= 0 ? 'fan.hu.noLeft' : 'fan.hu.noTeam')); V.dirty(); return; }
     bt.opts.autoUlt = !!(fan.auto.ult && fan.unlocked.autoUlt);
     Object.assign(S, { mode: 'fight', bt, result: null });
     S.side.run(bt, { onEnd: () => onEnd(V) });
     A.forget(); V.dirty();
   });
-  const start = V => startWith(V, fan => Fan.huntBattle(fan, null, Date.now(), mods(V)));
-  const resume = V => startWith(V, fan => Fan.huntResume(fan, Date.now(), mods(V)));
+  const start = V => startWith(V, fan => Fan.huntBattle(fan, null, G.FanView.gnow(), mods(V)));
+  const resume = V => startWith(V, fan => Fan.huntResume(fan, G.FanView.gnow(), mods(V)));
   const onEnd = V => {
     if (!S.bt || S.result) return;
-    const res = Fan.huntFinish(fanOf(V), S.bt, Date.now(), mods(V));
+    const res = Fan.huntFinish(fanOf(V), S.bt, G.FanView.gnow(), mods(V));
     S.result = { res };
     A.forget();
     G.Sfx && G.Sfx.play(res && res.tier > 0 ? 'unlock' : 'minor');
@@ -84,7 +84,7 @@ G.FanHuntView = G.FanHuntView || {};
   };
 
   HV.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     if (S.mode === 'fight' && S.bt && !S.result) { const live = Fan.sideLive(fan); if (!live || live.bt !== S.bt) reset(); }
     const info = Fan.huntInfo(fan, now);
     const inFight = S.mode === 'fight' && !!S.bt;

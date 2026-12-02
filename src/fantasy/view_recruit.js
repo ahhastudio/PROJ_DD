@@ -27,7 +27,7 @@ G.FanRecruitView = G.FanRecruitView || {};
   const faces = fan => {
     const focus = Object.values(fan.focus).flat();
     const pool = focus.length >= 3 ? focus : FD.HEROES.filter(x => x.rarity === 'ssr').map(x => x.id);
-    const day = Math.floor(Date.now() / 864e5);
+    const day = Math.floor(G.FanView.gnow() / 864e5);
     return [0, 1, 2].map(k => pool[(day * 7 + k * 11) % pool.length]);
   };
 

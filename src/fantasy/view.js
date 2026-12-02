@@ -5,6 +5,8 @@
 G.FanView = G.FanView || {};
 (() => {
   const V = G.FanView, h = G.h;
+  // 판타지 규칙에 넘길 시각 = 게임 시각(실제 + fan.clockOff). ModPal mods · 튕김 멈춤은 실제 시각 그대로
+  V.gnow = () => G.Clock.fanNow(V.world, Date.now());
   V.tab = 'battle'; V.sig = {}; V.hold = false;
 
   // ── 작은 그림(인라인 SVG) ──
@@ -220,7 +222,7 @@ G.FanView = G.FanView || {};
     d.heroes = fan.team.some(id => id && (G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id)));
     d.recruit = !!fan.unlocked.recruit && (fan.cur.flyer > 0 || fan.cur.badge >= G.Fan.RECRUIT.badgeNeed);
     d.adv = G.FanAdv.anyDot(fan);
-    d.battle = G.Fan.supplyPending(fan, Date.now(), G.Clock.fanMods(w, Date.now())).sec >= 3600 || (!!fan.stats.stopped && !G.Fan.allCleared(fan));
+    d.battle = G.Fan.supplyPending(fan, V.gnow(), G.Clock.fanMods(w, Date.now())).sec >= 3600 || (!!fan.stats.stopped && !G.Fan.allCleared(fan));
     return d;
   };
 
@@ -234,10 +236,10 @@ G.FanView = G.FanView || {};
     if (!V.root) return;
     renderTop(w);
     // 출석: 현지 날짜마다 창을 처음 볼 때 한 번(받을 게 있을 때만)
-    const dk = G.Fan.dayKey(Date.now());
+    const dk = G.Fan.dayKey(V.gnow());
     if (V.ciDay !== dk && V.shown()) {
       V.ciDay = dk;
-      if (G.Fan.checkinState(w.fan).can && G.FanCheckinView) setTimeout(() => G.FanCheckinView.popup(V), 500);
+      if (G.Fan.checkinState(w.fan, V.gnow()).can && G.FanCheckinView) setTimeout(() => G.FanCheckinView.popup(V), 500);
     }
     const d = dots(w);
     const navSig = G.lang + V.tab + JSON.stringify(d) + !!w.fan.unlocked.recruit;

@@ -21,7 +21,7 @@ G.FanVipView = G.FanVipView || {};
   };
 
   SV.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     const list = G.Fan.shopList(fan, now), cost = G.Fan.shopRefreshCost(fan, now);
     const left = A.hm((G.Fan.shopNextAt(now) - now) / 1000);
     V.rebuild(SV.head, JSON.stringify([G.lang]), () => A.head(V, G.t('fan.shop.title')));
@@ -39,7 +39,7 @@ G.FanVipView = G.FanVipView || {};
       h('div.fan-shkeeper', null, V.icon('shop', 'big')),
       h('div.grow', null, h('b', null, G.t('fan.shop.hello')), h('div.fan-sub', null, V.icon('clock'), ' ', G.t('fan.shop.next', { t: left }))),
       h('button.fan-btn.b.sm', { disabled: fan.cur.dia < cost, onclick: () => {
-        const r = G.Fan.shopRefresh(fan, Date.now());
+        const r = G.Fan.shopRefresh(fan, G.FanView.gnow());
         if (!r) { V.toast(G.t('fan.ui.noDia')); return; }
         G.Sfx && G.Sfx.play('minor');
         V.toast(G.t('fan.shop.refreshed')); V.dirty();
@@ -54,7 +54,7 @@ G.FanVipView = G.FanVipView || {};
 
   const confirmBuy = (V, fan, o) => {
     const go = () => {
-      const r = G.Fan.shopBuy(fan, o.slot, Date.now());
+      const r = G.Fan.shopBuy(fan, o.slot, G.FanView.gnow());
       if (!r) { V.toast(G.t(o.price.dia ? 'fan.ui.noDia' : 'fan.shop.noGold')); return; }
       close();
       G.Sfx && G.Sfx.play('coin');
@@ -90,7 +90,7 @@ G.FanVipView = G.FanVipView || {};
   SV.offer = (V, ev) => {
     const fan = V.world.fan;
     if (!V.shown() || V.root.querySelector('.fan-ov') || G.Fan.offerBlocked(fan)) return;
-    const id = G.Fan.offerTrigger(fan, ev, Date.now());
+    const id = G.Fan.offerTrigger(fan, ev, G.FanView.gnow());
     G.Desktop.save();
     if (!id) return;
     SV.showOffer(V, id);

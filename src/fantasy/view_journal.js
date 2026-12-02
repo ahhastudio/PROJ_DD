@@ -16,7 +16,7 @@ G.FanJournalView = G.FanJournalView || {};
   JV.info = (fan, now) => G.t('fan.jn.lv', { n: Fan.journalLevel(fan, now) }) + ' · ' + G.t('fan.jn.season', { n: Fan.journalDaysLeft(now) });
 
   const claimAll = V => {
-    const fan = V.world.fan, r = Fan.journalClaimAll(fan, Date.now(), mods(V));
+    const fan = V.world.fan, r = Fan.journalClaimAll(fan, G.FanView.gnow(), mods(V));
     if (!r.count) return;
     G.Sfx && G.Sfx.play('coin');
     G.FanMisc.gain(V, r.rewards, G.t('fan.jn.gotN', { n: r.count }));
@@ -24,7 +24,7 @@ G.FanJournalView = G.FanJournalView || {};
   };
 
   JV.render = (V, w) => {
-    const fan = w.fan, now = Date.now(), m = mods(V);
+    const fan = w.fan, now = G.FanView.gnow(), m = mods(V);
     const j = Fan.journalState(fan, now), L = Fan.journalLevel(fan, now), n = Fan.journalClaimable(fan, now, m);
     const premOpen = !!(j.premium || (m && m.flag && m.flag('journalPremium')));
     V.rebuild(JV.head, JSON.stringify([G.lang, n]), () => A.head(V, G.t('fan.jn.title'),
@@ -46,7 +46,7 @@ G.FanJournalView = G.FanJournalView || {};
         if (got) return;
         if (lock) { V.toast(G.t('fan.jn.locked')); return; }
         if (!reach) { V.toast(G.t('fan.jn.need', { n: lv })); return; }
-        const r = Fan.journalClaim(fan, lv, Date.now(), mods(V), track);
+        const r = Fan.journalClaim(fan, lv, G.FanView.gnow(), mods(V), track);
         if (!r) return;
         G.Sfx && G.Sfx.play('coin');
         G.FanMisc.gain(V, r.rewards, G.t('fan.jn.got', { n: lv }));

@@ -152,17 +152,17 @@ G.MP = G.MP || {};
     if (!mp.on.master) return no('mp.why.masterOff');
     if (MP.halted(mp, now)) return no('mp.why.halted');
     if (!w.fan || !G.Clock.fanRunning(w)) return no('mp.why.noGame');
-    const fan = w.fan;
+    const fan = w.fan, gnow = G.Clock.fanNow(w, now);   // 판타지 규칙엔 게임 시각, 튕김 · 게이지는 실제 시각(now)
     let out = {}, fanEvents = [];
     if (id === 'shards') {
       if (typeof arg !== 'string' || !fan.heroes[arg]) return no('mp.why.noHero');
       G.Fan.addCopy(fan, arg, f.n);
     } else if (id === 'stageSkip') {
-      const r = G.Fan.skipStage(fan, now);
+      const r = G.Fan.skipStage(fan, gnow);
       if (!r) return no('mp.why.noSkip');
       out = r; fanEvents = r.events || [];
     } else if (id === 'questRush') {
-      const n = G.Fan.questRush(fan, now);
+      const n = G.Fan.questRush(fan, gnow);
       if (!n) return no('mp.why.noQuest');
       out = { n };
     } else return no('mp.why.unknown');

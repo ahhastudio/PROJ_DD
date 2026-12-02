@@ -15,7 +15,7 @@ G.FanDuelView = G.FanDuelView || {};
   // 상대 목록 캐시(같은 열쇠면 그대로)
   let oppC = { key: null, v: [] };
   const oppKey = (fan, now) => JSON.stringify([G.lang, Fan.dayKey(now), fan.duel && fan.duel.refresh, fan.duel && fan.duel.rating, fan.team, Fan.teamPower(fan)]);
-  DU.opponents = (fan, now = Date.now()) => {
+  DU.opponents = (fan, now = G.FanView.gnow()) => {
     Fan.duelRoll(fan, now);
     const k = oppKey(fan, now);
     if (oppC.key !== k) oppC = { key: k, v: Fan.duelOpponents(fan, now) };
@@ -23,9 +23,9 @@ G.FanDuelView = G.FanDuelView || {};
   };
   // 순위표도 언어 · 날 · rating이 같으면 그대로
   let boardC = { key: null, v: null };
-  DU.board = (fan, now = Date.now()) => {
+  DU.board = (fan, now = G.FanView.gnow()) => {
     Fan.duelRoll(fan, now);
-    const w = G.FanView.world, md = w ? G.Clock.fanMods(w, now) : undefined, k = JSON.stringify([G.lang, Fan.dayKey(now), fan.duel && fan.duel.rating, !!(md && md.flag('duelTop'))]);
+    const w = G.FanView.world, md = w ? G.Clock.fanMods(w, Date.now()) : undefined, k = JSON.stringify([G.lang, Fan.dayKey(now), fan.duel && fan.duel.rating, !!(md && md.flag('duelTop'))]);
     if (boardC.key !== k) boardC = { key: k, v: Fan.duelBoard(fan, now, md) };
     return boardC.v;
   };
@@ -48,7 +48,7 @@ G.FanDuelView = G.FanDuelView || {};
   };
 
   const challenge = (V, k) => Side.guard(V, 'duel', () => {
-    const fan = fanOf(V), now = Date.now();
+    const fan = fanOf(V), now = G.FanView.gnow();
     const opp = DU.opponents(fan, now)[k];
     const bt = Fan.duelBattle(fan, k, null, now, mods(V));
     if (!bt) { V.toast(G.t(leftOf(fan) <= 0 ? 'fan.du.noLeft' : 'fan.du.noTeam')); return; }
@@ -59,7 +59,7 @@ G.FanDuelView = G.FanDuelView || {};
   });
   const onEnd = V => {
     if (!S.bt || S.result) return;
-    const res = Fan.duelFinish(fanOf(V), S.bt, Date.now(), mods(V));
+    const res = Fan.duelFinish(fanOf(V), S.bt, G.FanView.gnow(), mods(V));
     S.result = { win: !!(res && res.win), res };
     A.forget();
     G.Sfx && G.Sfx.play(S.result.win ? 'unlock' : 'minor');
@@ -74,7 +74,7 @@ G.FanDuelView = G.FanDuelView || {};
   };
 
   DU.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     if (S.mode === 'fight' && S.bt && !S.result) { const live = Fan.sideLive(fan); if (!live || live.bt !== S.bt) reset(); }
     Fan.duelRoll(fan, now);
     const inFight = S.mode === 'fight' && !!S.bt;
@@ -114,7 +114,7 @@ G.FanDuelView = G.FanDuelView || {};
         h('div.wk.fan-sub', null, G.t('fan.du.weekly'), ' ', Side.rewardRow(V, rankReward(Fan.duelRewardRank(b))))),
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('duel'), G.t('fan.du.opps'), h('span.grow'),
-          h('button.fan-btn.b.sm', { onclick: () => { if (Fan.duelRefresh(fan, Date.now())) V.dirty(); } }, G.t('fan.du.refresh'))),
+          h('button.fan-btn.b.sm', { onclick: () => { if (Fan.duelRefresh(fan, G.FanView.gnow())) V.dirty(); } }, G.t('fan.du.refresh'))),
         opps.length ? h('div.fan-duopps', null, ...opps.map((o, k) => h('div.fan-duopp', null,
           h('div.who', null, h('span.srv', null, 'S' + o.server), h('b', null, o.name.replace(/^\[S\d+\]\s*/, '')), h('span.grow'), h('span.rt', null, String(o.rating))),
           h('div.row', null, Side.miniTeam(V, o.team.map(t => t.id), 30), h('span.grow'),

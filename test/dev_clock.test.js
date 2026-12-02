@@ -130,3 +130,60 @@ test('save_compat_clockoff', () => {
   const old = clone(o.fan); delete old.clockOff;
   assert.ok(G.Save.validFan(old), '옛 칸(clockOff 없음)도 통과');
 });
+
+// ── Task 2: 화면 · 봇이 게임 시각을 쓴다 ──
+const fs = require('fs'), path = require('path');
+// 판타지 화면에서 Date.now()가 남아도 되는 곳: ModPal mods(실제 시각 — 튕김 멈춤) · 게임 시각 계산 자체 · 튕김 멈춤 검사
+const NOW_OK = [
+  /G\.Clock\.fanMods\([^()]*,\s*Date\.now\(\)\)/g,        // ModPal mods는 실제 시각
+  /G\.Clock\.fanNow\([^()]*,\s*Date\.now\(\)\)/g,          // 게임 시각 = 실제 + clockOff
+];
+const NOW_LINE_OK = ['G.MP.halted(V.world.mp2, wall)'];   // view_side: 튕김 멈춤은 실제 시각
+test('fan_views_use_game_now', () => {
+  const dir = path.join(__dirname, '..', 'src', 'fantasy');
+  const bad = [];
+  for (const f of fs.readdirSync(dir).filter(n => /^view.*\.js$/.test(n))) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    // 브리프 꼴: G.Fan.<함수>(…Date.now()…) — 같은 줄에서 판타지 규칙에 실제 시각을 바로 넘김
+    src.split('\n').forEach((line, i) => {
+      if (/(^|[^.\w])(G\.)?Fan\.\w+\((?:(?!G\.Clock\.)[^;])*?[^.\w]Date\.now\(\)/.test(line.replace(NOW_OK[0], 'M').replace(NOW_OK[1], 'N'))) bad.push(f + ':' + (i + 1) + ' rule');
+      let rest = line;
+      for (const re of NOW_OK) rest = rest.replace(re, '');
+      if (/Date\.now\(\)/.test(rest) && !NOW_LINE_OK.some(s => line.includes(s))) bad.push(f + ':' + (i + 1) + ' ' + line.trim().slice(0, 80));
+    });
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
+test('fan_task_reset_label_game_time', () => {
+  const T = new Date(2026, 11, 2, 20).getTime(), H = 3600000;
+  const w = G.Save.newWorld(7, T);
+  w.fan.clockOff = 10 * H;
+  const g = G.Clock.fanNow(w, T);
+  assert.strictEqual(g - T, 10 * H);
+  // 실제 20시 → 내일 0시까지 4시간, 게임 06시(다음 날) → 그다음 0시까지 18시간
+  assert.strictEqual(G.Fan.taskResetAt('d', T) - T, 4 * H);
+  assert.strictEqual(G.Fan.taskResetAt('d', g) - g, 18 * H);
+  assert.strictEqual(G.Fan.taskResetAt('d', g) - G.Fan.taskResetAt('d', T), 24 * H);
+  // 남은 시간 글(화면이 쓰는 값)은 게임 시각 기준: 10시간 앞선 시계
+  assert.strictEqual((G.Fan.taskResetAt('d', g) - g) - (G.Fan.taskResetAt('d', T) - T), 14 * H);
+});
+
+test('mp_act_uses_game_now', () => {
+  // ModPal 행동(의뢰 즉시 완료)은 판타지 규칙에 게임 시각을 넘긴다 — 튕김 · 게이지는 실제 시각 그대로
+  const T = new Date(2026, 11, 2, 12).getTime(), H = 3600000;
+  const w = G.Save.newWorld(5, T);
+  w.wm = { wins: { fantasy: { open: true } } };
+  w.fan.unlocked.quests = true;
+  w.mp2.on.master = true; w.mp2.owned.questRush = 'base';
+  w.fan.clockOff = 10 * H;
+  const g = G.Clock.fanNow(w, T);
+  G.Fan.questRoll(w.fan, g);
+  const q = w.fan.quests.list.find(x => !x.team && G.Fan.questAuto(w.fan, x.id));
+  assert.ok(q && G.Fan.questStart(w.fan, q.id, G.Fan.questAuto(w.fan, q.id), g));
+  const r = G.MP.act(w, 'questRush', null, T);
+  assert.ok(r.ok);
+  assert.strictEqual(q.startedAt, g - q.hours * H, '게임 시각 기준으로 끝낸다');
+  assert.ok(G.Fan.questDone(q, g));
+});
+

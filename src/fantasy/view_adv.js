@@ -54,7 +54,7 @@ G.FanAdv = G.FanAdv || {};
     { id: 'mail', icon: 'mail', color: '#5a8bd8',
       dot: fan => G.Fan.mailPending(fan) > 0,
       info: fan => { const n = G.Fan.mailPending(fan); return n ? G.t('fan.adv.mailN', { n }) : null; } },
-    { id: 'vip', icon: 'vip', color: '#c79a1c', info: (fan, now) => 'VIP ' + G.Fan.vipLevel(fan, G.FanView.world ? G.Clock.fanMods(G.FanView.world, now == null ? Date.now() : now) : null) },
+    { id: 'vip', icon: 'vip', color: '#c79a1c', info: (fan, now) => 'VIP ' + G.Fan.vipLevel(fan, G.FanView.world ? G.Clock.fanMods(G.FanView.world, Date.now()) : null) },
   ];
   const isOpen = (fan, c) => !c.unlock || !!fan.unlocked[c.unlock];
   const screenOf = c => A.screens[c.screen || c.id] || null;
@@ -66,7 +66,7 @@ G.FanAdv = G.FanAdv || {};
   };
   // 빨간 점은 값싸지 않은 계산(첨탑 권장 전투력 등)이 섞여 1초 캐시
   let dc = { at: -1e9, v: null };
-  A.dots = (fan, now = Date.now()) => {
+  A.dots = (fan, now = G.FanView.gnow()) => {
     if (dc.v && now - dc.at < 1000 && now >= dc.at) return dc.v;
     const v = {};
     for (const c of A.CARDS) v[c.id] = dotOf(fan, c, now);
@@ -120,7 +120,7 @@ G.FanAdv = G.FanAdv || {};
   };
 
   A.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     const m = A.page && A.screens[A.page];
     if (A.page && !m) A.page = null;
     A.list.hidden = !!A.page;

@@ -56,7 +56,7 @@ G.FanDelveView = G.FanDelveView || {};
   };
 
   const fight = V => Side.guard(V, 'delve', () => {
-    const fan = fanOf(V), now = Date.now();
+    const fan = fanOf(V), now = G.FanView.gnow();
     const bt = Fan.delveBattle(fan, now, mods(V));
     if (!bt) { V.toast(G.t('fan.dv.noFighter')); V.dirty(); return; }
     bt.opts.autoUlt = !!(fan.auto.ult && fan.unlocked.autoUlt);
@@ -66,7 +66,7 @@ G.FanDelveView = G.FanDelveView || {};
   });
   const onEnd = V => {
     if (!S.bt || S.result) return;
-    const fan = fanOf(V), res = Fan.delveFinish(fan, S.bt, Date.now(), mods(V));
+    const fan = fanOf(V), res = Fan.delveFinish(fan, S.bt, G.FanView.gnow(), mods(V));
     S.result = { win: !!(res && res.win), res };
     A.forget();
     G.Sfx && G.Sfx.play(S.result.win ? 'unlock' : 'minor');
@@ -85,7 +85,7 @@ G.FanDelveView = G.FanDelveView || {};
   };
 
   DV.render = (V, w) => {
-    const fan = w.fan, now = Date.now();
+    const fan = w.fan, now = G.FanView.gnow();
     // 다른 곳(다른 모드 전투 시작)에서 닫힌 전투면 정리
     if (S.mode === 'fight' && S.bt && !S.result) { const live = Fan.sideLive(fan); if (!live || live.bt !== S.bt) reset(); }
     Fan.delveRoll(fan, now);
@@ -115,7 +115,7 @@ G.FanDelveView = G.FanDelveView || {};
         h('span', null, G.t('fan.dv.best'), h('b', null, G.t('fan.dv.floorN', { n: d.bestFloor }))),
         h('span', null, G.t('fan.dv.runs'), h('b', null, String(d.runs)))),
       can ? h('button.fan-btn.y.wide', { onclick: () => {
-        const R = Fan.delveStart(fan, Date.now());
+        const R = Fan.delveStart(fan, G.FanView.gnow());
         if (!R) { V.toast(G.t('fan.dv.noTeam')); return; }
         A.forget(); V.dirty();
       } }, V.icon('delve'), G.t('fan.dv.start'))
@@ -248,7 +248,7 @@ G.FanDelveView = G.FanDelveView || {};
   };
 
   const move = (V, c) => {
-    const fan = fanOf(V), res = Fan.delveMove(fan, c, Date.now());
+    const fan = fanOf(V), res = Fan.delveMove(fan, c, G.FanView.gnow());
     if (!res) { V.dirty(); return; }
     A.forget(); V.dirty();
     if (res.kind === 'boon') { if (res.offer && res.offer.length) boonPick(V); else V.toast(G.t('fan.dv.noBoon')); }
