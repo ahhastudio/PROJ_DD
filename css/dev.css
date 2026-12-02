@@ -195,7 +195,7 @@
 .dvm-tag text { font: 700 9.5px var(--mono); fill: #a6adba; }
 .has .dvm-tag rect { fill: var(--br); }
 .has .dvm-tag text { fill: #111; }
-.dvm-label { font: 500 18px var(--ui); fill: #aab0bc; paint-order: stroke; stroke: #17191e; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.dvm-label { font: 500 24px var(--ui); letter-spacing: -.01em; fill: #aab0bc; paint-order: stroke; stroke: #17191e; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
 .st-locked .dvm-label { fill: #6e7582; }
 .st-buyable .dvm-label, .sel .dvm-label { fill: #fff; }
 .dvm-ring { fill: none; stroke: #fff; stroke-width: 2; stroke-opacity: .9; }
@@ -247,7 +247,7 @@
   .dv-main { grid-template-columns: 40px 214px minmax(0, 1fr); grid-template-areas: 'act side ed'; }
   .dv-main .dv-insp { display: none; }
   .dv.tab-tree .dv-main { grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'act ed' 'act insp'; }
-  .dv.tab-tree .dv-insp { display: block; border-left: 0; border-top: 1px solid var(--dv-line); max-height: 128px; }
+  .dv.tab-tree .dv-insp { display: block; border-left: 0; border-top: 1px solid var(--dv-line); max-height: 116px; }
   .dv.tab-tree .dv-insp > .dv-cap { display: none; }
   .dv.tab-tree .dvi-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .9fr); gap: 2px 14px; padding: 8px 12px; align-items: start; }
   .dv.tab-tree .dvi-buy { padding: 6px 10px; flex-wrap: wrap; }

@@ -1,18 +1,18 @@
 'use strict';
 // 개발 도구 — 노드 맵(도구 트리). 위쪽은 DOM 없는 배치 도우미(시험 대상: 격자 → 좌표 · 선 길 찾기),
 // 아래쪽은 SVG 그리기. 규칙은 G.Dev.nodeView만 읽는다. 맵은 고정 한 화면(끌기 · 줌 없음): 기본 viewBox 1250×700,
-// 그리는 칸이 세로로 넉넉하면 줄 간격(ROW)만 46 → 64까지 늘리고, 가로는 노드가 있는 폭으로 자른다(크게 보이게).
+// 그리는 칸이 세로로 넉넉하면 줄 간격(ROW)만 46 → 76까지 늘리고, 가로는 노드가 있는 폭으로 자른다(크게 보이게).
 G.DevMap = G.DevMap || {};
 (() => {
   const M = G.DevMap;
   M.W = 1250; M.H = 700; M.ROW = 46;
   M.px = gx => 25 + gx * 50;
   M.py = gy => 4 + gy * M.ROW;
-  // 줄 간격: 칸 너비 · 높이(px)에 맞춰 46~64 (지금 값을 바꾸고 viewBox를 돌려준다)
+  // 줄 간격: 칸 너비 · 높이(px)에 맞춰 46~76 (지금 값을 바꾸고 viewBox를 돌려준다)
   M.fit = (pw, ph) => {
     const xs = G.Dev.NODES.map(n => n.x), x0 = M.px(Math.min(...xs)) - 80, x1 = M.px(Math.max(...xs)) + 90, vw = x1 - x0;
     let row = 46;
-    if (pw > 0 && ph > 0) row = Math.max(46, Math.min(64, Math.floor(((vw * ph / pw) - 66) / 14)));
+    if (pw > 0 && ph > 0) row = Math.max(46, Math.min(76, Math.floor(((vw * ph / pw) - 66) / 14)));
     M.ROW = row;
     M.H = M.py(14) + 62;
     return { x: x0, y: 0, w: vw, h: M.H };
@@ -72,9 +72,9 @@ G.DevMap = G.DevMap || {};
 
   // ── 이름표 자리 ── 노드 상자 · 다른 이름표와 겹치지 않는 자리를 아래 → 오른쪽 → 왼쪽 → 위 순서로 고른다(탐욕).
   //   글자 폭은 근사(한중일 1em, 그 밖 0.56em). 넘치면 말줄임. 결과는 언어별로 캐시.
-  M.FS = 18; M.LH = 18;
-  M.box = n => (n.cap ? { w: 50, h: 42 } : { w: 44, h: 38 });
-  const wid = t => { let n = 0; for (const ch of t) n += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.56; return n; };
+  M.FS = 24; M.LH = 23;
+  M.box = n => (n.cap ? { w: 46, h: 38 } : { w: 40, h: 34 });
+  const wid = t => { let n = 0; for (const ch of t) n += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.53; return n; };
   const clip = (t, max) => { if (wid(t) <= max) return t; let out = ''; for (const ch of t) { if (wid(out + ch) > max - 0.7) return out + '…'; out += ch; } return out; };
   // 두 줄 나누기: 낱말(띄어쓰기 · 하이픈) 사이에서 긴 줄이 가장 짧아지는 곳. 그래도 넘치면 말줄임
   M.wrap = (txt, max, nLines) => {
@@ -90,6 +90,8 @@ G.DevMap = G.DevMap || {};
     }
     return [clip(best.a, max), clip(best.b, max)];
   };
+  // 맵 이름표는 짧은 이름(dev.ns.*), 온전한 이름은 속성 패널 · 말풍선(title)
+  M.shortName = id => { const k = 'dev.ns.' + id, t = G.LANG[G.lang] && G.LANG[G.lang][k]; return t || G.t('dev.n.' + id); };
   M.textW = l => wid(l) * M.FS;
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   // 노드 상자(꼬리표 포함) — 이름표가 피할 것
@@ -117,7 +119,7 @@ G.DevMap = G.DevMap || {};
     const SIDES = ['below', 'right', 'left', 'above', 'belowL', 'belowR'], narrow = side => side !== 'right' && side !== 'left';
     const tries = n => {
       const name = nameOf(n.id), t = [];
-      for (const k of [2, 1]) for (const side of SIDES) for (const mw of narrow(side) ? [5.3] : [6.6, 3.6]) t.push(place(n, side, M.wrap(name, mw, k)));
+      for (const k of [2, 1]) for (const side of SIDES) for (const mw of narrow(side) ? [4.1] : [5.4, 3.0]) t.push(place(n, side, M.wrap(name, mw, k)));
       return t;
     };
     const area = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -183,7 +185,7 @@ G.DevTree = G.DevTree || {};
   // views: { id: nodeView } · ui: { sel, hl } · hint: 첫 노드 안내 글(없으면 null)
   T.render = (views, ui, hint, onPick, size) => {
     const vb = M.fit(size && size.w, size && size.h);
-    const nodes = G.Dev.NODES, edges = M.edges(), labels = M.labels(id => G.t('dev.n.' + id));
+    const nodes = G.Dev.NODES, edges = M.edges(), labels = M.labels(M.shortName);
     const root = s('svg', { class: 'dvm', viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`, preserveAspectRatio: 'xMidYMid meet', role: 'img' });
     const defs = s('defs', null,
       s('pattern', { id: 'dvm-dots', width: 25, height: 23, patternUnits: 'userSpaceOnUse' }, s('circle', { cx: 1, cy: 1, r: 1, class: 'dvm-dot' })),

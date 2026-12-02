@@ -22,20 +22,25 @@ G.WM = G.WM || {};
     w.y = G.clamp(Math.round(y), 0, viewH - 40);
   };
   // 기본 배치(처음 열 때만 쓴다, 그 뒤는 저장된 자리). vw · vh = 창 영역(작업 표시줄 뺀 크기).
-  //   왼쪽 아이콘 줄 → 게임(세로) → 개발 도구(크게) · ModPal은 오른쪽에 자리가 있으면 옆에, 없으면 오른쪽 아래에 겹쳐 붙는다.
-  W.LEFT = 104; W.GAP = 8;
+  //   왼쪽 아이콘 줄 → 게임(세로) → 오른쪽 영역에 개발 도구 · ModPal.
+  //   넓으면(오른쪽 영역 ≥ 1360) 둘을 나란히. 좁으면 계단식: ModPal은 오른쪽 위, 개발 도구는 한 줄(38px) 아래 왼쪽에 —
+  //   어느 창이 앞에 와도 두 제목줄과 몸통 일부가 보인다(ModPal 제목줄은 개발 도구 위, 개발 도구 제목줄 왼쪽은 ModPal 왼쪽).
+  W.LEFT = 104; W.GAP = 8; W.TITLE = 30;
   W.layout = (vw, vh) => {
-    vw = Math.max(640, vw || 1280); vh = Math.max(400, vh || 676);
+    vw = Math.max(900, vw || 1280); vh = Math.max(500, vh || 676);
     const g = W.GAP, H = vh - g * 2;
-    const fh = Math.min(720, H), fw = G.clamp(Math.round(fh * 0.6), 360, 420);
+    const fh = Math.min(720, H), fw = G.clamp(Math.min(Math.round(fh * 0.6), Math.round((vw - W.LEFT) * 0.34)), 360, 420);
     const fantasy = { x: W.LEFT, y: g, w: fw, h: fh };
-    const dx = fantasy.x + fw + g, dw = G.clamp(vw - dx - g, 560, 1240), dh = Math.min(H, 820);
-    const devtools = { x: dx, y: g, w: dw, h: dh };
-    const side = vw - (dx + dw) - g * 2;
-    const modpal = side >= 600
-      ? { x: dx + dw + g, y: g, w: Math.min(880, side), h: Math.min(H, 620) }
-      : (() => { const w = Math.min(880, Math.max(620, Math.round(vw * 0.46))), h = Math.min(580, Math.max(380, Math.round(vh * 0.62)));
-        return { x: vw - w - g, y: vh - h - g, w, h }; })();
+    const dx = fantasy.x + fw + g, avail = vw - dx - g;
+    if (avail >= 1360) {
+      let mw = G.clamp(Math.round(avail * 0.4), 540, 880);
+      const dw = Math.min(1240, avail - mw - g);
+      mw = Math.min(880, avail - dw - g);
+      return { fantasy, devtools: { x: dx, y: g, w: dw, h: H }, modpal: { x: dx + dw + g, y: g, w: mw, h: Math.min(H, 900) } };
+    }
+    const off = Math.round(avail * 0.18), peek = Math.max(96, Math.round(avail * 0.14));
+    const modpal = { x: dx + off, y: g, w: avail - off, h: Math.min(Math.round(H * 0.64), 520) };
+    const devtools = { x: dx, y: g + W.TITLE + 8, w: avail - peek, h: H - W.TITLE - 8 };
     return { fantasy, devtools, modpal };
   };
   W.rectOf = (app, vw, vh) => (typeof app.rect === 'function' ? app.rect(vw, vh) : app.rect);

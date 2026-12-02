@@ -19,12 +19,23 @@ test('wm_layout_three_windows_fit', () => {
     assert.ok(L.fantasy.h > L.fantasy.w, tag + ' game is portrait');
     assert.ok(!hit(R(L.fantasy), R(L.devtools), 0), tag + ' game and dev tools side by side');
     assert.ok(!hit(R(L.fantasy), R(L.modpal), 0), tag + ' ModPal never covers the game');
-    assert.ok(L.devtools.w >= 560 && L.devtools.w > L.fantasy.w, tag + ' dev tools is the big one');
-    // ModPal이 겹치더라도 개발 도구 제목줄 · 왼쪽은 보인다
-    assert.ok(L.modpal.y > L.devtools.y + 120 || L.modpal.x >= L.devtools.x + L.devtools.w, tag + ' dev title bar stays visible');
+    assert.ok(L.devtools.w >= 620 && L.devtools.w * L.devtools.h > L.modpal.w * L.modpal.h, tag + ' dev tools is the big one');
+    // 어느 창이 앞에 와도 개발 도구 · ModPal 제목줄(30px)이 상대 창에 다 가려지지 않고, 몸통도 일부(≥ 1/5) 보인다
+    const title = r => ({ x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + 30 });
+    const covered = (a, b) => a.x0 >= b.x0 && a.x1 <= b.x1 && a.y0 >= b.y0 && a.y1 <= b.y1;
+    const visArea = (a, b) => (a.x1 - a.x0) * (a.y1 - a.y0) - Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+    for (const [a, b] of [['devtools', 'modpal'], ['modpal', 'devtools']]) {
+      const A = R(L[a]), B = R(L[b]);
+      const t = title(L[a]), tVis = (t.x1 - t.x0) - (t.y0 >= B.y0 && t.y1 <= B.y1 ? Math.max(0, Math.min(t.x1, B.x1) - Math.max(t.x0, B.x0)) : 0);
+      assert.ok(!covered(t, B) && tVis >= 120, `${tag} ${a} title bar visible under ${b} (${tVis}px)`);
+      assert.ok(visArea(A, B) >= 0.2 * L[a].w * L[a].h, `${tag} ${a} body partly visible under ${b}`);
+    }
   }
-  const wide = G.WM.layout(2560, 1396);
-  assert.ok(!hit(R(wide.devtools), R(wide.modpal), 0), 'wide screens: all three side by side');
+  for (const [vw, vh] of [[1920, 1036], [2560, 1396]]) {
+    const wide = G.WM.layout(vw, vh);
+    assert.ok(!hit(R(wide.devtools), R(wide.modpal), 0), vw + ': all three side by side');
+    assert.ok(wide.modpal.x + wide.modpal.w >= vw - 16, vw + ': uses the free space at the right');
+  }
   assert.strictEqual(G.WM.rectOf({ rect: (w, h) => ({ x: w, y: h, w: 1, h: 1 }) }, 5, 6).x, 5);
   assert.deepStrictEqual(P(G.WM.rectOf({ rect: { x: 1, y: 2, w: 3, h: 4 } }, 9, 9)), { x: 1, y: 2, w: 3, h: 4 });
 });
@@ -55,10 +66,12 @@ test('devmap_edges_avoid_nodes_and_cross_branch_link', () => {
 });
 
 test('devmap_labels_clear_of_nodes_and_each_other', () => {
-  for (const lang of ['ko', 'en']) for (const [pw, ph] of [[0, 0], [916, 690], [700, 900]]) {
+  for (const lang of ['ko', 'en']) for (const [pw, ph] of [[0, 0], [610, 330], [916, 690], [776, 1000]]) {
     G.setLang(lang);
     M.fit(pw, ph);
-    const L = M.labels(id => G.t('dev.n.' + id)), ids = Object.keys(L);
+    const L = M.labels(M.shortName), ids = Object.keys(L);
+    const cut = ids.filter(i => L[i].lines.some(l => l.endsWith('…')));
+    assert.ok(cut.length <= 2, `${lang} ${pw}: names cut with …: ${cut.map(i => L[i].lines.join('/')).join(', ')}`);
     assert.strictEqual(ids.length, Dev.NODES.length);
     for (const a of ids) {
       assert.ok(L[a].lines.length >= 1 && L[a].lines.length <= 2 && L[a].lines.every(l => l.length > 0), a + ' lines');
@@ -104,11 +117,28 @@ test('devview_text_helpers', () => {
   assert.ok(st.ana.includes('0.25') && st.ana.includes('×1.5') === false, st.ana);
   assert.ok(st.money.includes('$0.01'), st.money);
   // 모든 가족 · 행동 · 묶음에 글이 있다(ko · en, zh = en)
-  const keys = Object.keys(Dev.FAMS).map(k => 'dev.fam.' + k)
+  const keys = Dev.NODES.map(n => 'dev.ns.' + n.id).concat(Object.keys(Dev.FAMS).map(k => 'dev.fam.' + k)
     .concat(...Object.values(Dev.PROJ).map(p => Object.keys(p.acts).map(k => 'dev.act.' + k)))
-    .concat([...new Set(Object.values(Dev.PROJ).map(p => 'dev.board.grp.' + p.grp))]);
+    .concat([...new Set(Object.values(Dev.PROJ).map(p => 'dev.board.grp.' + p.grp))]));
   for (const k of keys) {
     assert.ok(G.LANG.ko[k] && G.LANG.en[k], 'text ' + k);
     assert.strictEqual(G.LANG.zh[k], G.LANG.en[k], 'zh=en ' + k);
   }
+});
+
+test('dev_rule_helpers_queue_cap_and_panel_only', () => {
+  const w = world();
+  assert.strictEqual(Dev.queueCap(w.dev), 0, 'no queue before ana.queue');
+  w.dev.nodes['ana.queue'] = 2;
+  assert.strictEqual(Dev.queueCap(w.dev), 2);
+  w.dev.nodes['ana.queue'] = 3;
+  assert.strictEqual(Dev.queueCap(w.dev), Math.min(Dev.CFG.queueMax, 3));
+  // 바로 사기 막이: 공짜 노드는 늘 바로, 값이 수입 1시간치를 넘으면 패널로만
+  const v = world();
+  assert.strictEqual(Dev.panelOnly(v, 'spd.clock'), false, 'free first tool');
+  assert.strictEqual(Dev.panelOnly(v, 'us.vault'), true, 'no income: any price is panel-only');
+  v.dev.users = 1e6;   // 수입 큼
+  assert.ok(Dev.income(v) * 3600 > Dev.nodeView(v, 'us.vault').cost);
+  assert.strictEqual(Dev.panelOnly(v, 'us.vault'), false);
+  assert.strictEqual(Dev.panelOnly(v, 'nope'), false);
 });

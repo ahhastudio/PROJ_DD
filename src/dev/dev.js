@@ -101,11 +101,13 @@ G.Dev = G.Dev || {};
     if (qi >= 0) dev.queue.splice(qi, 1);
     return { ok: true };
   };
-  // 작업 대기열: 칸 수 = fam('queue')(최대 queueMax). Phase 1은 0이라 거절.
+  // 작업 대기열 칸 수 = fam('queue')(최대 queueMax)
+  Dev.queueCap = dev => Math.min(CFG().queueMax, fam(dev, 'queue'));
+  // 작업 대기열: 칸이 0이면 거절.
   Dev.enqueue = (w, id) => {
     const dev = w && w.dev;
     if (!dev) return no('dev.why.slot');
-    const cap = Math.min(CFG().queueMax, fam(dev, 'queue'));
+    const cap = Dev.queueCap(dev);
     if (!(cap > 0)) return no('dev.why.noQueue');
     const c = Dev.card(w, id);
     if (!c) return no('dev.why.unknown');

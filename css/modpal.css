@@ -170,3 +170,10 @@
 /* 「개발하기」: 개발 도구 창을 열고 그 카드를 강조 */
 .mp-devgo { padding: 4px 10px; border: 1px solid rgba(255,181,71,.5); border-radius: 7px; background: rgba(255,181,71,.08); color: var(--mp-amber) !important; font-size: 12px; font-weight: 700; }
 .mp-devgo:hover { background: rgba(255,181,71,.18); }
+/* 좁은 ModPal 창(1920 화면에서 개발 도구 옆 기둥): 사이드바를 줄이고 주 스위치 · 게이지를 위아래로 */
+.win-modpal .win-body { container: mp / inline-size; }
+@container mp (max-width: 700px) {
+  .mp-side { width: 168px; }
+  .mp-ctrl { grid-template-columns: 1fr; gap: 8px; }
+  .mp-grid { grid-template-columns: 1fr; }
+}

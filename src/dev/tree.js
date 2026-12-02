@@ -152,6 +152,12 @@ G.Dev = G.Dev || {};
     return { ok: true, ev: { type: 'devBuy', id, lv: v.lv + 1 } };
   };
 
+  // 바로 사기(맵에서 같은 노드를 두 번 누르기) 막이: 값이 수입 1시간치를 넘으면 패널의 「사기」 버튼으로만(설계서 5-4-1 · 연구 06 §3-8)
+  Dev.panelOnly = (w, id) => {
+    const v = Dev.nodeView(w, id);
+    return !!v && v.cost > 0 && v.cost > (Dev.income ? Dev.income(w) : 0) * 3600;
+  };
+
   // ── 통계 한 줄 ──
   //   ana: acts = 칸에 걸린 기능들의 행동 점수 합(배율 전) · hand · wall · macro 배율 · idle = 칸당 방치 분석/초(창이 돌 때)
   //        slots = 칸 수 · total = 자동 분석/초(창이 돌 때, Phase 1은 방치만)

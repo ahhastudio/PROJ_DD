@@ -59,7 +59,7 @@ G.DevView = G.DevView || {};
   const save = () => { if (G.Desktop && G.Desktop.save) G.Desktop.save(); };
   const toast = (t, c) => G.Desktop && G.Desktop.toast(t, c);
   const changed = () => { save(); V.sig = null; V.render(V.world); };
-  const queueCap = dev => Math.min(Dev().CFG.queueMax, Dev().fam(dev, 'queue'));
+  const queueCap = dev => Dev().queueCap(dev);
   const running = w => !!(G.Clock && G.Clock.fanRunning(w));
 
   // ── 조작 ──
@@ -107,7 +107,7 @@ G.DevView = G.DevView || {};
     if (u.sel === id) {
       const v = Dev().nodeView(w, id);
       if (v && v.state === 'buyable') {
-        if (v.cost > 0 && v.cost > Dev().income(w) * 3600) { toast(G.t('dev.toast.panel')); return; }
+        if (Dev().panelOnly(w, id)) { toast(G.t('dev.toast.panel')); return; }
         V.buy(id);
         return;
       }
@@ -132,6 +132,12 @@ G.DevView = G.DevView || {};
     const el = V.el && V.el.pane.querySelector(`.dvb-card[data-id="${featureId}"]`);
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
   };
+  // 맵 칸 크기 지켜보기: 창을 닫으면 끊고, 다시 열면(render) 다시 잇는다
+  V.watch = on => {
+    if (!V.ro || !V.el || !!V.roOn === on) return;
+    if (on) V.ro.observe(V.el.pane); else V.ro.disconnect();
+    V.roOn = on;
+  };
   V.showOffline = r => { V.offline = r; V.sig = null; };
 
   // ── 아이콘(그림 SVG 글자) ──
@@ -151,7 +157,8 @@ G.DevView = G.DevView || {};
     if (!w.dev) { body.append(h('div.dv-empty', { text: '—' })); return; }
     const u = uiOf(w.dev);
     // 처음: 첫 노드(클럭 조작)를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
-    if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; }
+    // 맨 처음 한 번만(그 뒤는 저장된 탭 그대로): 첫 노드를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
+    if (!u.seen) { u.seen = true; if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; } }
     const E = V.el = {};
     E.menu = h('div.dv-menu', null,
       h('span.dv-logo', { 'aria-hidden': 'true' }, h('i')),
@@ -172,7 +179,10 @@ G.DevView = G.DevView || {};
     E.root = h('div.dv', null, E.menu, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status);
     body.append(E.root);
     // 맵 칸 크기가 바뀌면(좁은 · 넓은 배치 전환) 다시 맞춘다
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (V.world && uiOf(V.world.dev).tab === 'tree') V.render(V.world); }).observe(E.pane);
+    V.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+      if (V.el && V.el.pane.isConnected && V.el.pane.clientWidth > 0 && V.world && uiOf(V.world.dev).tab === 'tree') V.render(V.world);
+    }) : null;
+    V.watch(true);
     V.meter = {};
     V.sig = null;
     V.render(w);
@@ -282,7 +292,7 @@ G.DevView = G.DevView || {};
       parts.push(sec(G.t('dev.insp.reqs'), ...rows));
     }
     const free = v.cost <= 0;
-    const big = !free && v.cost > Dev().income(w) * 3600;
+    const big = Dev().panelOnly(w, id);
     parts.push(h('div.dvi-buy', null,
       h('div.dvi-cost', null, h('small', { text: G.t('dev.insp.cost') }), h('b', { text: free ? G.t('dev.insp.free') : F.money(v.cost) })),
       h('button.dvi-btn' + (v.state === 'buyable' ? '.go' : ''), { disabled: v.state !== 'buyable', onclick: () => V.buy(id) }, G.t('dev.insp.buy'))));
@@ -316,6 +326,7 @@ G.DevView = G.DevView || {};
   V.render = w => {
     const E = V.el;
     if (!E || !w.dev) return;
+    V.watch(true);
     const dev = w.dev, u = uiOf(dev);
     const views = {};
     let nsig = '';
@@ -428,5 +439,6 @@ G.DevView = G.DevView || {};
   V.app = {
     id: 'devtools', titleKey: 'dev.name', icon: 'desk_devtools', glyph: '⌨', rect: (vw, vh) => G.WM.layout(vw, vh).devtools,
     mount: (body, w) => V.mount(body, w), render: w => V.render(w), relabel: w => { V.sig = null; V.render(w); },
+    onClose: () => V.watch(false),
   };
 })();
