@@ -13,7 +13,7 @@ G.Fan = G.Fan || {};
   const DAY = 86400000;
 
   Fan.HUNT = {
-    daily: 2, hpMul: 40, lvPlus: 4,
+    daily: 2, hpMul: 200, lvPlus: 4,
     tiers: [0.01, 0.03, 0.06, 0.10, 0.15, 0.22, 0.30, 0.40, 0.55, 0.75],
     reward: {
       trophy: [20, 35, 50, 70, 90, 115, 140, 170, 210, 260],

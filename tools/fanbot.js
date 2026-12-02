@@ -9,6 +9,11 @@
 // 2단계 수입원도 접속마다 다 쓴다: 출석 · 우편 · 의뢰(questAuto) · 상점(다이아는 남겨 두고 전단 · 증표, 골드로 재료) ·
 // 유대(기준 5명 밖의 가장 센 영웅을 칸에) · 첨탑(본 첨탑은 접속마다 몇 층, 진영 첨탑은 하루 한도까지) · 임무 · 상자 · 업적.
 // 다이아는 출처별로 기록한다(tally.diaIn · diaOut) → 하루 수입 · 지출 표(--dia).
+// 3단계 모드도 정리마다 쓴다(곁 전투는 시간을 쓰지 않고 끝까지 돌린다, 궁극기 자동): 전술 시험(데이터의 정답 — 다이아가 가장 빨리 드는 상한) ·
+// 심층 탐사(체력 평균 0.5 아래면 샘 · 부활, 아니면 정예 > 전투 > 축복, 산 영웅 상위 5명, 지면 다음 정리에) · 사냥(하루 2번) ·
+// 결투(하루 5번 가장 약한 상대) · 부적(진형마다 가장 좋은 것, 남는 주화로 강화) · 동반수(ember_kit, 먹이 전부) · 애장(진형의 saga 이상 가장 센 영웅부터) ·
+// 수첩 모두 받기 · 모드 상점(정수 · 부적 · 먹이 · 전단 먼저).
+//   [--no3(3단계 안 씀)] [--skip=charm,familiar,keepsake,puzzle,journal,delve,hunt,duel,shop(하나씩 빼 보기)] [--duel(결투 세 상대 승률을 복제본에서 잰다)]
 const path = require('path');
 const { loadAll } = require(path.join(__dirname, '..', 'test', 'helpers'));
 
@@ -22,8 +27,9 @@ const SPIRE_TRY = 0.9;     // 진형 전투력이 권장의 이 배 이상일 �
 const QUEST_IDLE = 8;      // 의뢰 새로고침: 쉬는 영웅이 이만큼 이상일 때
 const MAT_GOLD = 0.1;      // 상점 재료(가루 · 강화석 · 장비)는 가진 골드의 이 몫 이하일 때만 산다
 
-function makePlayer(G) {
-  const Fan = G.Fan, FD = G.FD, GR = FD.GEAR;
+function makePlayer(G, popts = {}) {
+  const Fan = G.Fan, FD = G.FD, GR = FD.GEAR, DAY0 = popts.day0 || 0;
+  const skip = new Set(popts.skip || []), use = k => !skip.has(k);   // 3단계 하나씩 빼 보기(--skip=charm,hunt …)
   const tally = { pulls: 0, gold: { supply: 0, clear: 0, farm: 0 }, xp: { supply: 0, clear: 0, farm: 0 }, diaIn: {}, diaOut: {}, spireFights: 0 };   // 봇 쪽 기록(게임 상태 fan.stats에는 넣지 않는다)
   // 다이아 출처 기록: fn 앞뒤의 다이아 차이를 src에 넣는다(+ 수입, − 지출)
   const dia = (fan, src, fn) => {
@@ -127,7 +133,7 @@ function makePlayer(G) {
   const mail = fan => {
     for (const m of Fan.mailList(fan)) {
       if (m.claimed || !m.rewards.dia) continue;
-      dia(fan, m.key === 'weekly' ? 'weekChest' : 'notice', () => Fan.mailClaim(fan, m.id));
+      dia(fan, m.key === 'weekly' ? 'weekChest' : m.key === 'journalEnd' ? 'journal' : 'notice', () => Fan.mailClaim(fan, m.id));
     }
     Fan.mailClaimAll(fan);
   };
@@ -223,6 +229,171 @@ function makePlayer(G) {
     mail(fan);
   };
 
+  // ── 3단계 ── (곁 전투는 시간을 쓰지 않고 바로 끝까지 돌린다 — 첨탑과 같다. 궁극기는 자동)
+  const NO = Fan.NO_MODS;
+  const runSide = bt => { bt.opts.autoUlt = true; G.FB.step(bt, 120, NO); return bt; };
+  // 5칸 배치: 앞줄 탱커 · 전사 우선(bestTeam과 같은 규칙). roleOf: id → 역할
+  const arrange = (top, roleOf) => {
+    const front = top.filter(id => ['tank', 'warrior'].includes(roleOf(id))).slice(0, 2);
+    for (const id of top) if (front.length < 2 && !front.includes(id)) front.push(id);
+    const back = top.filter(id => !front.includes(id));
+    return [front[0], front[1], back[0], back[1], back[2]].map(x => x || null);
+  };
+  // 전술 시험: 열린 시험을 데이터의 정답으로(사람이 풀었다고 본다 — 다이아가 가장 빨리 들어오는 상한)
+  const puzzles = (fan, now) => {
+    if (!fan.unlocked.puzzle) return;
+    for (const p of Fan.puzzleList(fan)) {
+      if (!p.open || p.done) continue;
+      const pz = FD.PUZZLE[p.id], S = pz.solution;
+      const bt = Fan.puzzleBattle(fan, p.id, S.team, { auto: S.auto });
+      if (!bt) continue;
+      while (!bt.result && bt.tick <= G.FB.K.LIMIT) {
+        for (const inp of S.inputs) if (inp.tick === bt.tick) G.FB.useUlt(bt, inp.a);
+        G.FB.step(bt, G.FB.K.TICK, NO);
+      }
+      if (G.FB.over(bt) === 'win') { dia(fan, 'puzzle', () => Fan.puzzleWin(fan, p.id, bt, now)); tally.puzzles = (tally.puzzles || 0) + 1; }
+      else Fan.sideClose(fan);
+    }
+  };
+  // 심층 탐사: 체력 평균 0.5 아래면 샘 · 부활, 아니면 정예 > 전투 > 축복. 산 영웅(도우미 포함) 상위 5명. 지면 다음 정리에 다시
+  const BOON_PRI = b => { const e = FD.BOON[b].eff; return (e.atk ? 2 : 0) + (e.hp ? 1 : 0) + (FD.BOON[b].rare - 1) * 0.1; };
+  const delve = (fan, now) => {
+    if (!fan.unlocked.delve) return;
+    const k0 = fan.delve && fan.delve.key;
+    Fan.delveStart(fan, now);
+    if (fan.delve && fan.delve.key !== k0) tally.delveStarts = (tally.delveStarts || 0) + 1;
+    const hpOf = (R, id) => (typeof R.hp[id] === 'number' ? R.hp[id] : 1);
+    const pw = (R, id) => {
+      if (id.startsWith('h:')) { const h = R.helpers.find(x => 'h:' + x.id === id); return FD.powerOf(Fan.baseStats(h.id, h.lv, h.tier)); }
+      return Fan.power(fan, id);
+    };
+    const members = R => Object.keys(fan.heroes).filter(id => FD.HERO[id]).concat(R.helpers.map(h => 'h:' + h.id));
+    const top = R => members(R).filter(id => hpOf(R, id) > 0).sort((a, b) => pw(R, b) - pw(R, a) || (a < b ? -1 : 1)).slice(0, 5);
+    const roleOf = id => FD.HERO[id.startsWith('h:') ? id.slice(2) : id].role;
+    for (let guard = 0; guard < 80; guard++) {
+      const R = fan.delve.run;
+      if (!R || R.done) return;
+      if (R.offer) { const i = R.offer.map((b, k) => [k, BOON_PRI(b)]).sort((a, b) => b[1] - a[1])[0][0]; Fan.delvePickBoon(fan, i); }
+      if (R.helperOffer) {
+        const sc = id => FD.powerOf(Fan.baseStats(id, 100, Math.min(4, FD.RARITY[FD.HERO[id].rarity].maxTier)));
+        const i = R.helperOffer.map((id, k) => [k, sc(id)]).sort((a, b) => b[1] - a[1])[0][0];
+        Fan.delvePickHelper(fan, i);
+      }
+      const dead = () => members(R).filter(id => R.hp[id] === 0).sort((a, b) => pw(R, b) - pw(R, a));
+      if (R.revivePick && dead().length) Fan.delvePickRevive(fan, dead()[0]);
+      const t5 = top(R);
+      // 물약: 상위 5명 안에 들 영웅이 쓰러졌으면
+      if (R.revive > 0 && !R.fight) { const d = dead(); if (d.length && (t5.length < 5 || pw(R, d[0]) > pw(R, t5[t5.length - 1]))) Fan.delveRevive(fan, d[0]); }
+      if (!(R.fight && R.fight.started)) Fan.delveSetTeam(fan, arrange(top(R), roleOf));
+      if (R.fight) {
+        const bt = Fan.delveBattle(fan, now, NO);
+        if (!bt) { Fan.delveQuit(fan); return; }   // 산 영웅이 없다 — 판을 버린다
+        runSide(bt);
+        const res = Fan.delveFinish(fan, bt, now, NO);
+        tally.delveFights = (tally.delveFights || 0) + 1;
+        if (!res || !res.win) { tally.delveLoss = (tally.delveLoss || 0) + 1; return; }
+        if (res.done) tally.delveRuns = (tally.delveRuns || 0) + 1;
+        continue;
+      }
+      const moves = Fan.delveMoves(fan);
+      if (!moves.length) return;
+      const team = R.team.filter(Boolean), avg = team.length ? team.reduce((a, id) => a + hpOf(R, id), 0) / 5 : 0;
+      const low = avg < 0.5;
+      const pri = low ? ['spring', 'revive', 'merchant', 'boon', 'helper', 'fight', 'elite', 'boss']
+        : ['elite', 'fight', 'boss', 'boon', 'helper', 'merchant', 'spring', 'revive'];
+      const kindAt = m => R.grid[m.r][m.c].k;
+      moves.sort((a, b) => pri.indexOf(kindAt(a)) - pri.indexOf(kindAt(b)) || a.c - b.c);
+      Fan.delveMove(fan, moves[0].c, now);
+      const R2 = fan.delve.run;
+      if (R2 && R2.r >= 0 && R2.grid[R2.r][R2.c].k === 'merchant' && low) Fan.delveBuy(fan, 'heal');
+    }
+  };
+  // 거대 마수 사냥: 하루 2번, 진형 그대로 끝까지
+  const hunt = (fan, now) => {
+    if (!fan.unlocked.hunt) return;
+    for (let k = 0; k < 4 && Fan.huntInfo(fan, now).left > 0; k++) {
+      const bt = Fan.huntBattle(fan, null, now, NO);
+      if (!bt) return;
+      const r = Fan.huntFinish(fan, runSide(bt), now, NO);
+      if (r) { (tally.huntTier = tally.huntTier || []).push(r.tier); (tally.huntRatio = tally.huntRatio || []).push(r.dmg / Fan.huntInfo(fan, now).maxHp); }
+    }
+  };
+  // 결투장: 하루 5번 가장 약한 상대(k = 0). opts.duelProbe면 세 상대 모두를 복제본에서 싸워 승률만 잰다(게임 상태는 그대로)
+  const duel = (fan, now, probe) => {
+    if (!fan.unlocked.duel) return;
+    Fan.duelRoll(fan, now);
+    while (fan.duel.used < Fan.DUEL.daily) {
+      if (probe) {
+        const day = Math.floor((now - DAY0) / (24 * HOUR)) + 1;
+        for (let k = 0; k < Fan.DUEL.opp.length; k++) {
+          const c = JSON.parse(JSON.stringify(fan));
+          const bt = Fan.duelBattle(c, k, null, now, NO);
+          if (!bt) continue;
+          const w = G.FB.over(runSide(bt)) === 'win';
+          Fan.sideClose(c);
+          const b = (tally.duelProbe = tally.duelProbe || {}), key = Math.min(3, Math.floor((day - 1) / 3)) + '|' + k;
+          b[key] = b[key] || [0, 0]; b[key][0] += w ? 1 : 0; b[key][1]++;
+        }
+      }
+      const bt = Fan.duelBattle(fan, 0, null, now, NO);
+      if (!bt) return;
+      const r = Fan.duelFinish(fan, runSide(bt), now, NO);
+      tally.duel = tally.duel || [0, 0];
+      tally.duel[1]++; if (r && r.win) tally.duel[0]++;
+    }
+  };
+  // 부적: 진형 영웅마다 가장 좋은 것(점수 = 효과 무게 × 값, 팀 부적은 ×5 · 같은 id 하나만). 남는 주화 · 골드 10%로 진형 부적 강화
+  const CW = { atk: 1, hp: 0.6, def: 0.5, spd: 1, crit: 0.8, energy: 0.0006, shield: 0.7, steal: 0.8, healIn: 0.3 };
+  const charmScore = c => { const d = FD.CHARM[c.id], e = Fan.charmEffAt(c.id, c.lv); let s = 0; for (const k in e) s += (CW[k] || 0) * e[k]; return d.scope === 'team' ? s * 5 : s; };
+  const charms = fan => {
+    if (!fan.unlocked.charm) return;
+    const team = fan.team.filter(Boolean).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a));
+    for (const id in fan.charms.worn) Fan.charmUnequip(fan, id);
+    const inv = fan.charms.inv.slice().sort((a, b) => charmScore(b) - charmScore(a) || a.uid - b.uid), used = new Set();
+    let i = 0;
+    for (const c of inv) {
+      if (i >= team.length) break;
+      if (FD.CHARM[c.id].scope === 'team' && used.has(c.id)) continue;
+      used.add(c.id);
+      Fan.charmEquip(fan, team[i++], c.uid);
+    }
+  };
+  const charmUp = fan => {
+    if (!fan.unlocked.charm) return;
+    for (let guard = 0; guard < 200; guard++) {
+      const worn = fan.team.filter(Boolean).map(id => Fan.charmOf(fan, id)).filter(c => c && c.lv < Fan.CHARM.maxLv).sort((a, b) => a.lv - b.lv);
+      const c = worn[0];
+      if (!c || Fan.charmUpCost(c.lv).gold > fan.cur.gold * MAT_GOLD || !Fan.charmUp(fan, c.uid)) return;
+    }
+  };
+  // 동반수: 해금 때 ember_kit, 먹이는 전부 활동 중인 동반수에
+  const familiar = fan => {
+    if (!fan.unlocked.familiar) return;
+    if (!fan.familiar.picked) Fan.familiarPick(fan, 'ember_kit');
+    while (Fan.familiarFeed(fan, NO));
+  };
+  // 애장 무기: 진형의 saga 이상 영웅 중 가장 센 1명부터
+  const keepsake = fan => {
+    if (!fan.unlocked.keepsake) return;
+    const ids = fan.team.filter(id => id && Fan.keepsakeOpen(fan, id)).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a));
+    for (const id of ids) while (Fan.keepsakeUp(fan, id, NO));
+  };
+  // 모드 상점: 정수 · 부적 · 먹이 · 전단 먼저, 남으면 나머지
+  const MS_PRI = ['ess1', 'ess2', 'ess3', 'charm', 'treat', 'flyer'];
+  const modeShop = (fan, now) => {
+    for (const m of Object.keys(Fan.MODE_SHOP)) {
+      if (!fan.unlocked[m]) continue;
+      const list = Fan.modeShopList(fan, m, now).filter(x => x.avail);
+      const pri = x => { const i = MS_PRI.indexOf(x.id); return i < 0 ? 99 : i; };
+      list.sort((a, b) => pri(a) - pri(b));
+      for (const x of list) for (let n = 0; n < x.left; n++) if (!Fan.modeShopBuy(fan, m, x.id, now)) break;
+    }
+  };
+  const journal = (fan, now) => { if (fan.unlocked.journal) dia(fan, 'journal', () => Fan.journalClaimAll(fan, now)); };
+  // 장비 다음(진형 · 레벨이 정해진 뒤): 부적 · 동반수 · 애장
+  const kit = fan => { if (use('charm')) charms(fan); if (use('familiar')) familiar(fan); if (use('keepsake')) keepsake(fan); };
+  const modes = (fan, now, opts) => { if (use('puzzle')) puzzles(fan, now); if (use('delve')) delve(fan, now); if (use('hunt')) hunt(fan, now); if (use('duel')) duel(fan, now, opts && opts.duelProbe); };
+
   // 접속 한 번의 정리(전투 전)
   const manage = (fan, now, rng) => {
     Fan.rollDay(fan, now);
@@ -241,8 +412,11 @@ function makePlayer(G) {
     levels(fan);
     fan.team = pickTeam(fan);
     bond(fan, now);
+    if (!popts.noStage3) kit(fan);
     spire(fan, now, rng);
+    if (!popts.noStage3) modes(fan, now, popts);
     claims(fan, now);
+    if (!popts.noStage3) { if (use('journal')) journal(fan, now); if (use('shop')) modeShop(fan, now); kit(fan); if (use('charm')) charmUp(fan); }
     recruit(fan, rng);   // 받은 전단 · 다이아로 한 번 더(레벨은 다음 정리에서)
     for (const id in fan.heroes) while (Fan.canAwaken(fan, id)) Fan.awaken(fan, id);
     Fan.restart(fan);
@@ -253,19 +427,19 @@ function makePlayer(G) {
 
 // days일 동안 하루 sessionsPerDay번 접속. trainer: 트레이너 봇은 아직 없다(트레이너는 뒤로 미룸) → true면 에러
 // after: 엔딩 뒤에도 이만큼 날을 더 돈다(후반 다이아가 불어나지 않는지 보려고)
-function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, tune, sessionMin = null, speed = 1, after = 0 } = {}) {
+function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, tune, sessionMin = null, speed = 1, after = 0, noStage3 = false, duelProbe = false, skip = [], onDay = null } = {}) {
   if (trainer) throw new Error('fanbot: 트레이너 봇은 아직 없다(판타지 트레이너는 뒤로 미룸)');
   const G = loadAll();
   applyTune(G, tune);
   const Fan = G.Fan, FD = G.FD;
   const rng = G.rng((seed * 7919 + 13) >>> 0);
-  const P = makePlayer(G);
+  const day0 = new Date(2026, 11, 1).getTime();   // 현지 0시
+  const P = makePlayer(G, { day0, noStage3, duelProbe, skip });
   // 시각을 받지 않는 집계(레벨업 · 모집 · 각성 · 별 · 분해)는 실제 Date.now() 대신 봇의 가짜 시각으로
   let simNow = 0;
   const count0 = Fan.count;
   Fan.count = (f, key, n = 1, now) => count0(f, key, n, now === undefined ? simNow : now);
   const hours = SESSION_HOURS[sessionsPerDay] || SESSION_HOURS[3];
-  const day0 = new Date(2026, 11, 1).getTime();   // 현지 0시
   const fan = Fan.newGame(seed, day0 + hours[0] * HOUR);
   const byDay = [], reach = {};   // reach[장] = 처음 그 장에 들어선 날(1부터)
   let endDay = null, battles = 0, lastCh = 0, streak = 0, wall = { n: 0, stage: null, day: 0 };
@@ -310,10 +484,28 @@ function runFanBot({ seed = 1, days = 30, sessionsPerDay = 3, trainer = false, t
       maxLv: Math.max(...team.map(id => Fan.levelOf(fan, id))), tiers: team.map(id => fan.heroes[id].tier).join(''),
       dia: fan.cur.dia, flyers: fan.cur.flyer, pulls: P.tally.pulls, diaIn: Object.assign({}, P.tally.diaIn), diaOut: Object.assign({}, P.tally.diaOut),
       spire: Object.assign({}, fan.spire, { daily: undefined }), quests: (fan.total && fan.total.quest) || 0, bond: ((fan.bond && fan.bond.slots) || []).filter(x => x.id).length, gold: Object.assign({}, P.tally.gold), xp: Object.assign({}, P.tally.xp), heroes: Object.keys(fan.heroes).length, done: Fan.frontier(fan) == null,
+      s3: stage3Row(fan, P.tally),
     });
+    if (onDay) onDay(d, fan, G);
     if (byDay[byDay.length - 1].done) { if (endDay == null) endDay = d; if (d - endDay >= after) break; }
   }
   return { seed, byDay, reach, battles, wall };
+}
+
+// 3단계 한 줄 요약(그날 끝)
+function stage3Row(fan, t) {
+  const fm = fan.familiar || { own: {} }, ks = fan.keepsake || {};
+  return {
+    delveRuns: t.delveRuns || 0, delveStarts: t.delveStarts || 0, delveFights: t.delveFights || 0, delveLoss: t.delveLoss || 0, bestFloor: (fan.delve && fan.delve.bestFloor) || 0,
+    puzzles: t.puzzles || 0, duel: (t.duel || [0, 0]).slice(), rating: fan.duel ? fan.duel.rating : 0,
+    huntTier: (t.huntTier || []).slice(-2), huntRatio: (t.huntRatio || []).slice(-2).map(x => +x.toFixed(3)), charms: fan.charms ? fan.charms.inv.length : 0,
+    charmLv: fan.charms ? Object.values(fan.charms.worn).map(u => (fan.charms.inv.find(c => c.uid === u) || { lv: 0 }).lv) : [],
+    famLv: Math.max(0, ...Object.values(fm.own)), famN: Object.keys(fm.own).length,
+    ksMax: Math.max(0, ...Object.values(ks)), ksN: Object.values(ks).filter(x => x > 0).length,
+    journalXp: fan.journal ? fan.journal.xp : 0,
+    cur: { coin: fan.cur.coin || 0, trophy: fan.cur.trophy || 0, medal: fan.cur.medal || 0, treat: fan.cur.treat || 0, ess1: fan.cur.ess1 || 0, ess2: fan.cur.ess2 || 0, ess3: fan.cur.ess3 || 0 },
+    probe: t.duelProbe ? JSON.parse(JSON.stringify(t.duelProbe)) : null,
+  };
 }
 
 // tune: { 'Fan.CURVE.costGrow': 1.04, ... } — 조정 실험용 덮어쓰기
@@ -337,7 +529,7 @@ function chapterTable(runs, chapters = 20) {
 }
 
 // 하루 다이아 수입 · 지출(출처별, 시드 평균). 그날까지 돈 시드만 센다
-const DIA_IN = ['supply', 'clear', 'checkin', 'dayChest', 'weekChest', 'quest', 'spire', 'ach', 'notice'];
+const DIA_IN = ['supply', 'clear', 'checkin', 'dayChest', 'weekChest', 'quest', 'spire', 'ach', 'notice', 'puzzle', 'journal'];
 const DIA_OUT = ['recruit', 'shop', 'questRefresh'];
 function diaTable(runs) {
   const days = Math.max(...runs.map(r => r.byDay.length)), rows = [];
@@ -362,14 +554,16 @@ if (require.main === module) {
   const FD_FACS = ['tide', 'cog', 'dune', 'frost'];
   const tune = process.env.TUNE ? JSON.parse(process.env.TUNE) : undefined;
   const after = +(arg('after') || 0);
-  const runs = seeds.map(seed => runFanBot({ seed, days, sessionsPerDay: spd, tune, sessionMin, speed, after }));
+  const noStage3 = process.argv.includes('--no3'), duelProbe = process.argv.includes('--duel'), skip = (arg('skip') || '').split(',').filter(Boolean);
+  const runs = seeds.map(seed => runFanBot({ seed, days, sessionsPerDay: spd, tune, sessionMin, speed, after, noStage3, duelProbe, skip }));
   if (process.argv.includes('--verbose')) for (const r of runs) for (const d of r.byDay) console.log(r.seed, JSON.stringify(d));
-  console.log(`seeds ${seeds.join(',')} · ${days}일 · 하루 ${spd}회 접속` + (sessionMin ? ` · 접속 ${sessionMin}분` : '') + (speed !== 1 ? ` · 전투 ×${speed}` : ''));
+  console.log(`seeds ${seeds.join(',')} · ${days}일 · 하루 ${spd}회 접속` + (noStage3 ? ' · 3단계 없음' : '') + (skip.length ? ' · 뺌 ' + skip.join(',') : '') + (sessionMin ? ` · 접속 ${sessionMin}분` : '') + (speed !== 1 ? ` · 전투 ×${speed}` : ''));
   console.log('장   중앙  최소  최대  (도달한 시드)');
   for (const r of chapterTable(runs)) {
     const f = x => String(x == null ? '-' : x).padStart(4);
     console.log(String(r.ch).padStart(3) + '  ' + f(r.med) + '  ' + f(r.min) + '  ' + f(r.max) + `  (${r.n}/${r.of})`);
   }
+  { const e = runs.map(r => r.reach[21]); console.log('엔딩 날(시드별): ' + e.map(x => x == null ? '-' : x).join(',') + (e.every(x => x != null) ? ` · 평균 ${(e.reduce((a, b) => a + b, 0) / e.length).toFixed(2)}` : '')); }
   console.log('가장 긴 벽(접속 내내 멈춘 연속 횟수@스테이지):', runs.map(r => r.wall.n + '@' + (r.wall.stage || '-')).join(' '));
   // 골드 출처(중앙 시드): 보급함(긴급 포함) · 첫 클리어 · 반복 클리어 — 1 · 3 · 7일째 누계
   for (const dd of [1, 3, 7]) {
@@ -380,6 +574,20 @@ if (require.main === module) {
   const mid = a => a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
   const endRow = r => r.byDay.find(d => d.done) || r.byDay[r.byDay.length - 1];
   console.log(`엔딩 날(중앙): 첨탑 ${mid(runs.map(r => endRow(r).spire.main))}층 · 진영 첨탑 합 ${mid(runs.map(r => FD_FACS.reduce((a, k) => a + (endRow(r).spire[k] || 0), 0)))} · 의뢰 ${mid(runs.map(r => endRow(r).quests))}건 · 유대 ${mid(runs.map(r => endRow(r).bond))}칸`);
+  // 3단계: 엔딩 날(중앙 시드) 요약
+  if (!noStage3) {
+    const e = runs.map(r => endRow(r).s3), m = f => mid(e.map(f));
+    console.log(`3단계 엔딩 날(중앙): 탐사 끝낸 판 ${m(x => x.delveRuns)}/${m(x => x.delveStarts)} · 탐사 전투 ${m(x => x.delveFights)}(패 ${m(x => x.delveLoss)}) · 최고 층 ${m(x => x.bestFloor)} · 시험 ${m(x => x.puzzles)}/30` +
+      ` · 결투 승 ${m(x => x.duel[0])}/${m(x => x.duel[1])} · 점수 ${m(x => x.rating)} · 사냥 마지막 단계 ${m(x => x.huntTier[x.huntTier.length - 1] || 0)}` +
+      ` · 부적 ${m(x => x.charms)}개(낀 최고 ${m(x => Math.max(0, ...x.charmLv))}레벨) · 동반수 ${m(x => x.famLv)}레벨 ${m(x => x.famN)}마리 · 애장 최고 +${m(x => x.ksMax)}(${m(x => x.ksN)}명) · 수첩 ${m(x => x.journalXp)}점`);
+    const last = runs.map(r => r.byDay[r.byDay.length - 1].s3);
+    console.log('마지막 날 남은 모드 재화(중앙): ' + ['coin', 'trophy', 'medal', 'treat', 'ess1', 'ess2', 'ess3'].map(k => k + ' ' + mid(last.map(x => x.cur[k]))).join(' · '));
+  }
+  if (duelProbe) {
+    const agg = {};
+    for (const r of runs) { const p = r.byDay[r.byDay.length - 1].s3.probe || {}; for (const k in p) { agg[k] = agg[k] || [0, 0]; agg[k][0] += p[k][0]; agg[k][1] += p[k][1]; } }
+    console.log('결투 승률(복제본, 상대 k = 0 약 · 1 · 2 강): ' + Object.keys(agg).sort().map(k => { const [b, kk] = k.split('|'); return `${+b * 3 + 1}~${+b === 3 ? '' : +b * 3 + 3}일 k${kk} ${(100 * agg[k][0] / agg[k][1]).toFixed(0)}%(${agg[k][1]})`; }).join(' · '));
+  }
   if (process.argv.includes('--dia')) {
     const f = x => String(Math.round(x)).padStart(6);
     console.log('하루 다이아(시드 평균) 일 | ' + DIA_IN.map(k => k.padStart(9)).join('') + ' |   합 | ' + DIA_OUT.map(k => k.padStart(8)).join('') + ' |  잔고 (시드)');

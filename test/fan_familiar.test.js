@@ -82,16 +82,16 @@ test('familiar_team_buff_additive', () => {
   f.team = same.slice();
   Fan.familiarPick(f, 'ember_kit');
   f.familiar.own.ember_kit = 51;
-  const w = Fan.charmGain(f, 'war_drum'); f.charms.inv[0].lv = 2;   // 팀 atk 0.04
+  const w = Fan.charmGain(f, 'war_drum'); f.charms.inv[0].lv = 2;   // 팀 atk 0.02
   Fan.charmEquip(f, same[0], w);
   const b = Fan.familiarBuff(f).atk;
-  assert.ok(Math.abs(b - 0.05) < 1e-9);
+  assert.ok(Math.abs(b - 0.025) < 1e-9);
   const tb = FD.teamBonus(same.map(id => FD.HERO[id].faction)).atk;
   const sp = FB.setupSpecs(f, f.team, [], {});
-  assert.ok(Math.abs(sp.opts.allyMod.atk - (b + 0.04)) < 1e-9);
+  assert.ok(Math.abs(sp.opts.allyMod.atk - (b + 0.02)) < 1e-9);
   const bt = FB.fromSetup(f, f.team, Fan.spireFloorEnemies('main', 1), 3);
   const s = Fan.stats(f, same[1]);
-  assert.equal(bt.allies[1].base.atk, Math.round(s.atk * (1 + tb + 0.04 + b)));
+  assert.equal(bt.allies[1].base.atk, Math.round(s.atk * (1 + tb + 0.02 + b)));
 });
 
 test('familiar_casts_in_campaign', () => {

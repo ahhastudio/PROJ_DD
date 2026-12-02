@@ -11,7 +11,7 @@ G.Fan = G.Fan || {};
   const DAY = 86400000;
 
   Fan.DUEL = {
-    daily: 5, start: 1000, opp: [0.85, 1.0, 1.15], win: { base: 20, per100: 10, min: 8, max: 40 }, lose: 10,
+    daily: 5, start: 1000, opp: [0.75, 0.9, 1.05], win: { base: 20, per100: 10, min: 8, max: 40 }, lose: 10,
     medal: { win: 12, lose: 4 }, defense: 3, defStep: 8, board: 60, weekKeep: 0.5, logMax: 20, ranks: FD.DUEL_RANKS,
   };
   const D = Fan.DUEL;

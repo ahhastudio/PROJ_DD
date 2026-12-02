@@ -67,3 +67,19 @@ test('fan_power_predicts_outcome', () => {
   assert.ok(Fan.teamPower(f) > FD.stagePower('1-1'));
   assert.ok(Fan.teamPower(f) < FD.stagePower('2-6'));
 });
+
+// 3단계 모드를 봇이 사흘 동안 예외 없이 쓴다: 탐사 · 시험 · 사냥 · 결투 · 부적 · 동반수 · 수첩(시험 다이아는 출처 'puzzle')
+test('fanbot_smoke_stage3', () => {
+  const r = runFanBot({ seed: 1, days: 3 });
+  const s = r.byDay[2].s3;
+  assert.ok(s.delveFights > 0, '탐사 전투');
+  assert.ok(s.puzzles > 0 && r.byDay[2].diaIn.puzzle === s.puzzles * 50, '시험 첫 클리어 다이아');
+  assert.ok(s.duel[1] === 15, '결투 하루 5번: ' + s.duel[1]);
+  assert.ok(s.huntTier.length === 2 && s.huntTier.every(t => t >= 1 && t < 10), '사냥 단계(최고 단계에 바로 닿지 않는다): ' + s.huntTier);
+  assert.ok(s.charms > 0 && s.charmLv.length > 0, '부적을 낀다');
+  assert.ok(s.famLv > 1, '동반수 먹이');
+  assert.ok(s.journalXp > 0);
+  // 3단계를 끄면 3단계 기록이 비어 있다
+  const z = runFanBot({ seed: 1, days: 1, noStage3: true }).byDay[0].s3;
+  assert.equal(z.delveFights + z.puzzles + z.duel[1], 0);
+});

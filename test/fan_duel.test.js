@@ -17,7 +17,7 @@ const mk = (now = MON) => {
 
 test('duel_data', () => {
   const D = Fan.DUEL;
-  assert.equal(D.daily, 5); assert.equal(D.start, 1000); assert.deepEqual(P(D.opp), [0.85, 1.0, 1.15]);
+  assert.equal(D.daily, 5); assert.equal(D.start, 1000); assert.deepEqual(P(D.opp), [0.75, 0.9, 1.05]);
   assert.equal(D.lose, 10); assert.equal(D.defense, 3); assert.equal(D.board, 60);
   assert.equal(D.ranks.length, 6); assert.equal(D.ranks[5][0], Infinity);
   for (const [, r] of D.ranks) assert.ok(r.medal > 0 && r.gold > 0 && r.dia === undefined);

@@ -11,10 +11,10 @@ G.FD = G.FD || {};
   const FD = G.FD, Fan = G.Fan;
 
   FD.FAMILIARS = [
-    { id: 'ember_kit', buff: { atk: [0.02, 0.0006] }, kit: 'burn@foes*0.3/5', every: [12, 0.11], atk: [0.5, 0.01] },
-    { id: 'moss_shell', buff: { hp: [0.03, 0.0008] }, kit: 'shield@ally_weak*0.4/6', every: [12, 0.11], atk: [0.5, 0.01] },
-    { id: 'dew_sprite', buff: { healIn: [0.04, 0.001] }, kit: 'heal@allies*0.4', every: [12, 0.11], atk: [0.5, 0.01] },
-    { id: 'gale_owl', buff: { spd: [0.015, 0.0004] }, kit: 'dmg@rand*0.8 energy_up@allies*60', every: [12, 0.11], atk: [0.5, 0.01] },
+    { id: 'ember_kit', buff: { atk: [0.01, 0.0003] }, kit: 'burn@foes*0.3/5', every: [12, 0.11], atk: [0.25, 0.005] },
+    { id: 'moss_shell', buff: { hp: [0.015, 0.0004] }, kit: 'shield@ally_weak*0.4/6', every: [12, 0.11], atk: [0.25, 0.005] },
+    { id: 'dew_sprite', buff: { healIn: [0.02, 0.0005] }, kit: 'heal@allies*0.4', every: [12, 0.11], atk: [0.25, 0.005] },
+    { id: 'gale_owl', buff: { spd: [0.0075, 0.0002] }, kit: 'dmg@rand*0.8 energy_up@allies*60', every: [12, 0.11], atk: [0.25, 0.005] },
   ];
   FD.FAMILIAR = {};
   for (const d of FD.FAMILIARS) { FD.FAMILIAR[d.id] = d; d.parts = FD.parseKit(d.kit)[0].parts; }

@@ -59,11 +59,11 @@ test('charm_self_stats_in_power', () => {
   const u = give(f, 'ember_locket', 1);
   Fan.charmEquip(f, id, u);
   const s1 = Fan.stats(f, id);
-  assert.equal(s1.atk, Math.round(s0.atk * 1.05));
+  assert.equal(s1.atk, Math.round(s0.atk * 1.025));
   assert.equal(s1.hp, s0.hp);
   assert.ok(Fan.power(f, id) > p0);
   f.charms.inv[0].lv = 3;
-  assert.equal(Fan.stats(f, id).atk, Math.round(s0.atk * 1.09));
+  assert.equal(Fan.stats(f, id).atk, Math.round(s0.atk * 1.045));
 });
 
 test('charm_hero_mod_specials', () => {

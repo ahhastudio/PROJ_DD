@@ -9,12 +9,12 @@ G.FD = G.FD || {};
   // coin = 칸 보상 탐사 주화(boss는 층마다), ess = 층 보스 애장 정수, charmElite = 정예 부적 확률(Task 6에서 씀)
   // merchant = 상인 값(탐사 주화): 축복 1개 · 전원 회복
   FD.DELVE = {
-    rows: [6, 7, 8], lanes: 3, pw: [0.55, 0.7, 0.85], elite: 1.3, boss: 1.5,
+    rows: [6, 7, 8], lanes: 3, pw: [0.5, 0.6, 0.7], elite: 1.3, boss: 1.5,
     kinds: { fight: 46, elite: 12, merchant: 8, spring: 12, revive: 6, boon: 10, helper: 6 },
     spring: { hp: 0.35, energy: 300 }, revive: { hp: 1 }, afterWin: 0.1,
-    coin: { fight: 20, elite: 45, boss: [150, 220, 300] },
+    coin: { fight: 12, elite: 30, boss: [90, 130, 180] },
     ess: [{ ess1: 12 }, { ess1: 8, ess2: 10 }, { ess2: 6, ess3: 10 }],
-    charmElite: 0.25, helpersMax: 2, boonOffer: 3, merchant: { boon: 80, heal: 40 },
+    charmElite: 0.12, helpersMax: 2, boonOffer: 3, merchant: { boon: 80, heal: 40 },
   };
   FD.DELVE_HEAL = 0.3;   // 상인 전원 회복 +비율
 

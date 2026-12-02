@@ -28,7 +28,7 @@ test('hunt_data', () => {
   assert.equal(FD.BOSS_KEYS.length, 20);
   assert.deepEqual(FD.HUNT_KEYS.map(k => FD.BOSSES[k].body), ['golem', 'bat', 'spider', 'imp']);
   assert.deepEqual(FD.HUNT_KEYS.map(k => FD.BOSSES[k].pattern), ['enrage', 'invuln', 'summon', 'shield']);
-  assert.equal(Fan.HUNT.daily, 2); assert.equal(Fan.HUNT.hpMul, 40); assert.equal(Fan.HUNT.tiers.length, 10);
+  assert.equal(Fan.HUNT.daily, 2); assert.equal(Fan.HUNT.hpMul, 200); assert.equal(Fan.HUNT.tiers.length, 10);
   assert.ok(Fan.COUNT_KEYS.includes('hunt'));
 });
 
@@ -62,7 +62,7 @@ test('hunt_level_from_best_stage', () => {
   assert.equal(f.hunt.lv, Math.max(1, Math.round(E.base + E.perStage * i + E.perChapter * (ch - 1))) + Fan.HUNT.lvPlus);
   const info = Fan.huntInfo(f, MON);
   assert.equal(info.boss, f.hunt.boss);
-  assert.equal(info.maxHp, FD.monsterStats(info.boss, info.lv, 'boss').hp * 40);
+  assert.equal(info.maxHp, FD.monsterStats(info.boss, info.lv, 'boss').hp * Fan.HUNT.hpMul);
   assert.equal(info.left, 2); assert.deepEqual(P(info.best), { dmg: 0, tier: 0 });
   assert.equal(info.resetAt, at(2026, 12, 14, 0));
 });

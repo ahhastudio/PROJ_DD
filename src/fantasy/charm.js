@@ -10,18 +10,18 @@ G.FD = G.FD || {};
   const FD = G.FD, Fan = G.Fan;
 
   FD.CHARMS = [
-    { id: 'ember_locket', scope: 'self', eff: { atk: [0.05, 0.02] } },
-    { id: 'oak_band', scope: 'self', eff: { hp: [0.06, 0.025] } },
-    { id: 'iron_thimble', scope: 'self', eff: { def: [0.08, 0.03] } },
-    { id: 'gale_feather', scope: 'self', eff: { spd: [0.03, 0.01] } },
-    { id: 'lucky_knuckle', scope: 'self', eff: { crit: [0.03, 0.01] } },
-    { id: 'quill_charm', scope: 'self', eff: { energy: [100, 40] } },
-    { id: 'veil_pin', scope: 'self', eff: { shield: [0.06, 0.02] } },
-    { id: 'leech_fang', scope: 'self', eff: { steal: [0.03, 0.01] } },
-    { id: 'mender_leaf', scope: 'self', eff: { healIn: [0.08, 0.03] } },
-    { id: 'war_drum', scope: 'team', eff: { atk: [0.03, 0.01] } },
-    { id: 'stone_heart', scope: 'team', eff: { def: [0.04, 0.015] } },
-    { id: 'tide_bell', scope: 'team', eff: { hp: [0.04, 0.015] } },
+    { id: 'ember_locket', scope: 'self', eff: { atk: [0.025, 0.01] } },
+    { id: 'oak_band', scope: 'self', eff: { hp: [0.03, 0.0125] } },
+    { id: 'iron_thimble', scope: 'self', eff: { def: [0.04, 0.015] } },
+    { id: 'gale_feather', scope: 'self', eff: { spd: [0.015, 0.005] } },
+    { id: 'lucky_knuckle', scope: 'self', eff: { crit: [0.015, 0.005] } },
+    { id: 'quill_charm', scope: 'self', eff: { energy: [50, 20] } },
+    { id: 'veil_pin', scope: 'self', eff: { shield: [0.03, 0.01] } },
+    { id: 'leech_fang', scope: 'self', eff: { steal: [0.015, 0.005] } },
+    { id: 'mender_leaf', scope: 'self', eff: { healIn: [0.04, 0.015] } },
+    { id: 'war_drum', scope: 'team', eff: { atk: [0.015, 0.005] } },
+    { id: 'stone_heart', scope: 'team', eff: { def: [0.02, 0.0075] } },
+    { id: 'tide_bell', scope: 'team', eff: { hp: [0.02, 0.0075] } },
   ];
   FD.CHARM = {};
   for (const c of FD.CHARMS) FD.CHARM[c.id] = c;

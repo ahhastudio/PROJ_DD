@@ -59,3 +59,33 @@ test('stage2_data_keys_ko_en', () => {
     assert.deepEqual(miss, [], lang + ' 누락: ' + miss.slice(0, 10).join(', '));
   }
 });
+
+// 3단계: 표에서 만들어지는 글 키(축복 22 · 시험 30 · 마수 4 · 결투 이름 단어 · 부적 12 · 동반수 4 · 수첩 · 모드 상점 · 새 재화 · 해금 8)가
+// ko · en에 다 있고, zh는 영어 복사(빈 칸 없음)다
+test('stage3_data_keys_ko_en', () => {
+  const Fan = G.Fan, FD = G.FD, keys = [];
+  assert.equal(FD.BOONS.length, 22); assert.equal(FD.PUZZLES.length, 30); assert.equal(FD.HUNT_KEYS.length, 4);
+  assert.equal(FD.CHARMS.length, 12); assert.equal(FD.FAMILIARS.length, 4);
+  for (const b of FD.BOONS) keys.push('fan.boon.' + b.id);
+  for (const p of FD.PUZZLES) keys.push('fan.pz.' + p.id, 'fan.pz.' + p.id + '.d');
+  for (const k of FD.HUNT_KEYS) keys.push('fan.mon.' + k);
+  for (let i = 0; i < FD.DUEL_WORDS.a; i++) keys.push('fan.du.na.' + i);
+  for (let i = 0; i < FD.DUEL_WORDS.b; i++) keys.push('fan.du.nb.' + i);
+  keys.push('fan.mail.duelWeek.t', 'fan.mail.duelWeek.b');
+  for (const c of FD.CHARMS) keys.push('fan.cm.' + c.id);
+  for (const k of ['atk', 'hp', 'def', 'spd', 'crit', 'energy', 'shield', 'steal', 'healIn']) keys.push('fan.cm.eff.' + k);
+  for (const f of FD.FAMILIARS) keys.push('fan.fm.' + f.id);
+  for (const k of ['title', 'free', 'prem', 'buy', 'lv', 'claim', 'claimAll', 'season', 'locked']) keys.push('fan.jn.' + k);
+  keys.push('fan.mail.journalEnd.t', 'fan.mail.journalEnd.b');
+  for (const m in Fan.MODE_SHOP) { keys.push('fan.ms.' + m); for (const it of Fan.MODE_SHOP[m].items) keys.push('fan.ms.item.' + it.id); }
+  for (const c of ['coin', 'trophy', 'medal', 'treat', 'ess1', 'ess2', 'ess3']) keys.push('fan.cur.' + c, 'fan.ui.cur.' + c);
+  const s3 = ['journal', 'delve', 'duel', 'charm', 'puzzle', 'hunt', 'familiar', 'keepsake'];
+  for (const k of s3) { assert.ok(k in Fan.UNLOCK, 'UNLOCK.' + k); keys.push('fan.ui.unlock.' + k); }
+  for (const lang of ['ko', 'en']) {
+    const miss = keys.filter(k => !G.LANG[lang][k]);
+    assert.deepEqual(miss, [], lang + ' 누락: ' + miss.slice(0, 10).join(', '));
+  }
+  // zh는 영어 복사: 3단계 키는 모두 있고 en과 같다
+  const diff = keys.filter(k => G.LANG.zh[k] !== G.LANG.en[k]);
+  assert.deepEqual(diff, [], 'zh ≠ en: ' + diff.slice(0, 10).join(', '));
+});

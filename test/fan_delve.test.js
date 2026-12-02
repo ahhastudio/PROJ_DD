@@ -34,7 +34,7 @@ test('delve_data_tables', () => {
   assert.deepEqual(P(Fan.DELVE.rows), [6, 7, 8]);
   assert.equal(Fan.DELVE.lanes, 3);
   assert.deepEqual(P(Fan.DELVE.kinds), { fight: 46, elite: 12, merchant: 8, spring: 12, revive: 6, boon: 10, helper: 6 });
-  assert.deepEqual(P(Fan.DELVE.coin), { fight: 20, elite: 45, boss: [150, 220, 300] });
+  assert.deepEqual(P(Fan.DELVE.coin), { fight: 12, elite: 30, boss: [90, 130, 180] });
   assert.deepEqual(P(Fan.DELVE.ess), [{ ess1: 12 }, { ess1: 8, ess2: 10 }, { ess2: 6, ess3: 10 }]);
   assert.equal(FD.BOONS.length, 22);
   const ids = new Set(FD.BOONS.map(b => b.id));
@@ -317,7 +317,7 @@ test('delve_floor_boss_rewards_once', () => {
     }
   }
   assert.deepEqual(floors, [0, 1, 2]);
-  assert.equal(f.cur.coin - cur0.coin, 150 + 220 + 300);
+  assert.equal(f.cur.coin - cur0.coin, 90 + 130 + 180);
   assert.equal(f.cur.ess1 - cur0.ess1, 20);
   assert.equal(f.cur.ess2 - cur0.ess2, 16);
   assert.equal(f.cur.ess3 - cur0.ess3, 10);
