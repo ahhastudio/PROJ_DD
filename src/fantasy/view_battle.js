@@ -250,9 +250,11 @@ G.FanBattleView = G.FanBattleView || {};
     const scene = h('div.fan-scene', null, S.canvas, S.banner, S.ctrl, S.chest, statBtn, S.endEl);
     S.act = h('div.fan-actbar');
     S.pt = h('div.fan-ptbar');
-    S.info = h('div.fan-binfo');
+    // 졌을 때 「강해지는 법」: 장면 위 작은 팝업(장면 크기는 그대로)
+    S.info = h('div.fan-binfo', { hidden: true });
+    scene.append(S.info);
     S.sel = h('div.fan-stsel', { hidden: true });
-    pane.append(scene, S.act, S.pt, S.info, S.sel);
+    pane.append(scene, S.act, S.pt, S.sel);
     G.Clock.fanBattleHook = onBattle;
     const step = now => {
       const w = V.world, win = w.wm.wins.fantasy;
@@ -366,11 +368,21 @@ G.FanBattleView = G.FanBattleView || {};
     ]);
     renderSel(V, fan);
     const lostLast = !!fan.stats.stopped || (fan.stats.tries || 0) > 0 || !!fan.stats.fallback;
-    // 아래 정보: 졌을 때 「강해지는 법」만(평소엔 비워 장면이 화면을 채운다)
-    S.info.hidden = !lostLast;
-    V.rebuild(S.info, JSON.stringify([G.lang, lostLast, fan.stats.stopped, U.rush, lostLast && G.FanMisc.tipSig(fan), V.partsTick]), () => [
-      lostLast ? G.FanMisc.tips(V, w) : null,
-    ]);
+    // 강해지는 법: 졌을 때만, 첫 조언 한 줄 + 전체 보기(팝업) · 닫기(조언이 바뀌면 다시 뜬다)
+    const tipKey = lostLast ? JSON.stringify([fan.stats.stopped, U.rush, G.FanMisc.tipSig(fan)]) : '';
+    S.info.hidden = !lostLast || S.tipHide === tipKey;
+    V.rebuild(S.info, JSON.stringify([G.lang, tipKey, V.partsTick]), () => {
+      if (!lostLast) return [];
+      const card = G.FanMisc.tips(V, w);
+      const head = card.querySelector('.fan-h');
+      head.append(
+        h('button.fan-tipx.more', { title: G.t('fan.ui.howStrong'), onclick: () => {
+          // 조언의 버튼(편성 · 장비 등)을 누르면 팝업도 닫는다
+          const close = V.modal(h('div', { onclick: e => { if (e.target.closest('button')) close(); } }, G.FanMisc.tips(V, V.world)));
+        } }, '⋯'),
+        h('button.fan-tipx', { title: '×', onclick: () => { S.tipHide = tipKey; S.info.hidden = true; } }, '×'));
+      return [card];
+    });
   };
 
   // ── 스테이지 선택: 장 목록(B.page = 'ch') → 스테이지 칸(B.page = 장 번호). 깬 곳은 눌러 거기서 반복, 앞은 도전 ──
