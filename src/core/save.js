@@ -9,11 +9,11 @@ G.Save = G.Save || {};
   // now: 판타지 보급함이 이 시각부터 쌓인다(시험은 넘겨 준다)
   S.newWorld = (seed, now = Date.now()) => {
     if (seed == null) seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings(), mp2: G.MP ? G.MP.newState() : undefined };
+    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings(), mp2: G.MP ? G.MP.newState() : undefined, dev: G.Dev ? G.Dev.newState() : undefined };
   };
 
   S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true });
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2 });
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -340,6 +340,55 @@ G.Save = G.Save || {};
     } catch (e) { m = null; }
     return m || MP.newState();
   };
+  // 개발 도구 칸(world.dev) 검증
+  const validDev = d => {
+    const Dev = G.Dev;
+    if (!Dev || !isObj(d) || d.v !== 1) return false;
+    const nn = x => fin(x) && x >= 0;
+    if (!nn(d.money) || !nn(d.users) || !fin(d.rating) || d.rating < 1 || d.rating > 5) return false;
+    if (!Array.isArray(d.slots) || d.slots.length < 1 || d.slots.length > 8) return false;
+    for (const s of d.slots) if (!isObj(s) || !(s.p === null || (typeof s.p === 'string' && Dev.PROJ[s.p]))) return false;
+    if (!isObj(d.prog)) return false;
+    for (const k in d.prog) if (!nn(d.prog[k])) return false;
+    if (!Array.isArray(d.queue) || d.queue.length > 3 || d.queue.some(id => typeof id !== 'string' || !Dev.PROJ[id])) return false;
+    if (!isObj(d.nodes)) return false;
+    for (const k in d.nodes) { const n = Dev.NODE[k]; if (!n || !Number.isInteger(d.nodes[k]) || d.nodes[k] < 1 || d.nodes[k] > n.max) return false; }
+    if (!Array.isArray(d.inbox) || d.inbox.length > 50) return false;
+    if (!Number.isInteger(d.stage) || d.stage < 0 || d.stage > 5) return false;
+    if (!isObj(d.career) || !fin(d.career.ch) || d.career.ch < 1) return false;
+    return isObj(d.seen) && isObj(d.flags) && isObj(d.stats) && isObj(d.t) && isObj(d.ui);
+  };
+  S.validDev = validDev;
+  // 정리: 모르는 노드 · 기능 id 버림, 레벨은 max로 자름, 노트북은 늘 1
+  const normalizeDev = d => {
+    const Dev = G.Dev;
+    for (const k of Object.keys(d.nodes)) {
+      const n = Dev.NODE[k], v = d.nodes[k];
+      if (!n) { delete d.nodes[k]; continue; }
+      if (typeof v === 'number' && fin(v)) d.nodes[k] = Math.max(1, Math.min(n.max, Math.floor(v)));
+    }
+    d.nodes['core.laptop'] = 1;
+    for (const k of Object.keys(d.prog)) if (!Dev.PROJ[k.split(':')[0]]) delete d.prog[k];
+  };
+  // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
+  const loadDev = (got, now, w) => {
+    const Dev = G.Dev;
+    if (!Dev) return got;   // 규칙이 로드되지 않았으면 그대로 들고만 있는다
+    let d = null;
+    try {
+      if (isObj(got)) {
+        d = withDefaults(Dev.newState(), clone(got));
+        if (isObj(d.nodes) && isObj(d.prog)) normalizeDev(d);
+        if (validDev(d)) {
+          const tw = { fan: w && w.fan ? clone(w.fan) : undefined, mp2: w && w.mp2 ? clone(w.mp2) : undefined, dev: clone(d) };
+          Dev.tick(tw, 0.25, now, true);
+          Dev.statsLine(tw);
+        } else d = null;
+      }
+    } catch (e) { d = null; }
+    return d || Dev.newState();
+  };
+  S.loadDev = loadDev;
   S.deserialize = (str, now = Date.now()) => {
     let o;
     try { o = JSON.parse(str); } catch (e) { return null; }
@@ -359,6 +408,8 @@ G.Save = G.Save || {};
     };
     w.mp2 = loadMP(o.mp2, now, w.fan);
     if (w.mp2 === undefined) delete w.mp2;
+    w.dev = loadDev(o.dev, now, w);
+    if (w.dev === undefined) delete w.dev;
     if (!valid(w)) return null;
     // 정리: 진행 중 표시 지우기, 없는 기연 버리기, 중복 법보는 정철로
     const x = w.xiu;
@@ -372,6 +423,7 @@ G.Save = G.Save || {};
     // ModPal 칸 때문에 터졌다면 그 칸만 새로 하고 한 번 더 본다(수선 · 판타지 저장은 버리지 않는다)
     const probe = () => { try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); return true; } catch (e) { return false; } };
     if (!probe()) {
+      if (w.dev && G.Dev) { w.dev = G.Dev.newState(); if (probe()) return w; }   // 개발 칸만 새로(그래도 터지면 ModPal 칸)
       if (!G.MP || !w.mp2) return null;
       w.mp2 = G.MP.newState();
       if (!probe()) return null;
