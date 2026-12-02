@@ -91,8 +91,9 @@ test('nodeview_lists_every_requirement_and_real_condition', () => {
   assert.strictEqual(v.later, undefined, 'macro nodes are live (Task 13): the real condition is the condition');
   assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok])), [['dev.cond.act.recruit', false], ['dev.cond.pre', false]]);
   assert.strictEqual(v.tier, 3);
-  v = Dev.nodeView(w, 'us.cm');
-  assert.strictEqual(v.later, null, 'soon without a later condition');
+  // soon 노드는 이제 없다(Task 14): 가상 soon 노드로 「later 없음」 모양을 본다
+  Dev.NODE['us.cm'].cond = 'soon';
+  try { v = Dev.nodeView(w, 'us.cm'); assert.strictEqual(v.later, null, 'soon without a later condition'); } finally { Dev.NODE['us.cm'].cond = null; }
   v = Dev.nodeView(w, 'us.vault');
   assert.strictEqual(v.later, undefined, 'not a soon node');
   assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok, r.vars.id])), [['dev.cond.pre', false, 'us.ramen']]);
@@ -141,4 +142,22 @@ test('dev_rule_helpers_queue_cap_and_panel_only', () => {
   assert.ok(Dev.income(v) * 3600 > Dev.nodeView(v, 'us.vault').cost);
   assert.strictEqual(Dev.panelOnly(v, 'us.vault'), false);
   assert.strictEqual(Dev.panelOnly(v, 'nope'), false);
+});
+
+test('story_view_helpers', () => {
+  // 사건 선택지 칩: 효과마다 하나, 별점 피해는 event.hit만큼 줄어 보인다, 엔딩은 엔딩 칩
+  const w = world(), F = G.DevView.fmt;
+  const chips = F.evEffs('stream', 'a', w.dev);
+  assert.deepStrictEqual(P(chips.map(c => c.cls)), ['up', 'warn']);
+  w.dev.nodes['qa.changelog'] = 1; w.dev.nodes['qa.replies'] = 2;
+  const b = F.evEffs('bomb', 'b', w.dev);
+  assert.ok(/0\.2/.test(b[0].text), b[0].text);
+  assert.strictEqual(F.evEffs('ending', 'a', w.dev)[0].cls, 'end');
+  assert.deepStrictEqual(P(F.evEffs('nope', 'a', w.dev)), []);
+  // 엔딩 통계: 7칸, 글 키가 모든 언어에 있다
+  const st = F.endStats(w.dev);
+  assert.strictEqual(st.length, 7);
+  for (const [k] of st) for (const lang of ['ko', 'en', 'zh']) assert.ok(G.LANG[lang]['dev.end.st.' + k], lang + ' ' + k);
+  for (const k of ['dev.end.kicker', 'dev.end.title.a', 'dev.end.title.b', 'dev.end.next', 'dev.end.keep', 'dev.end.nextNote', 'dev.end.knowhow', 'dev.mail.from', 'dev.ev.wait', 'dev.ev.cm'])
+    for (const lang of ['ko', 'en', 'zh']) assert.ok(G.LANG[lang][k], lang + ' ' + k);
 });

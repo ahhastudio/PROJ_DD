@@ -20,7 +20,7 @@ test('mp_off_identical', () => {
   assert.ok(G.MP.toggle(c.mp2, 'master', NOW));
   const ea = steps(G, a, 600, NOW), eb = steps(G, b, 600, NOW), ec = steps(G, c, 600, NOW);
   assert.strictEqual(sig(G, b), sig(G, a)); assert.strictEqual(sig(G, c), sig(G, a));
-  const fanEv = ev => JSON.stringify(ev.filter(e => !/^(mp|pal)/.test(e.type)));
+  const fanEv = ev => JSON.stringify(ev.filter(e => !/^(mp|pal|dev)/.test(e.type)));   // 메타(개발 도구) 사건은 판타지 사건이 아니다
   assert.strictEqual(fanEv(eb), fanEv(ea)); assert.strictEqual(fanEv(ec), fanEv(ea));
   // G.MP가 아예 없는 로드에서도 같은 결과
   const NOMP = ORDER.filter(f => !f.startsWith('src/modpal/') && f !== 'src/core/overload.js');

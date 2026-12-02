@@ -9,6 +9,7 @@ G.Dev = G.Dev || {};
   Dev.newState = () => ({
     v: 1, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], nodes: { 'core.laptop': 1 },
     seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, hand: 0, auto: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
+    ev: { cur: null, nextAt: 0, last: {}, n: 0, at: 0 },
     stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, ui: { tab: 'board', sel: null, hl: null },
   });
 
@@ -211,6 +212,7 @@ G.Dev = G.Dev || {};
     }
     if (Dev.patchTick) ev.push(...Dev.patchTick(w, sec));
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
+    if (Dev.storyTick) ev.push(...Dev.storyTick(w, sec));
     return ev;
   };
 })();

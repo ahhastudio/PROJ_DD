@@ -43,6 +43,33 @@ G.DevView = G.DevView || {};
     if (f && f.kind === 'value' && f.steps[step - 1] != null) return (step === 1 ? G.t('dev.card.unlock') + ' · ' : '') + '×' + f.steps[step - 1];
     return G.t('dev.card.unlock');
   };
+  // 사건 선택지 효과 → 칩 [{cls, text}] (숨기지 않는다: 고르기 전에 무엇이 바뀌는지 보인다)
+  F.evEffs = (id, pick, dev) => {
+    const e = G.Dev.EVENT[id], out = [];
+    if (!e) return out;
+    const eff = e[pick].eff, sg = v => (v > 0 ? '+' : '−');
+    if (id === 'ending') out.push({ cls: 'end', text: G.t('dev.ev.eff.ending') });
+    if (eff.money) out.push({ cls: eff.money > 0 ? 'up' : 'down', text: G.t('dev.ev.eff.money', { v: sg(eff.money) + G.t('dev.ev.eff.moneyN', { n: Math.abs(eff.money) }) }) });
+    if (eff.users) out.push({ cls: eff.users > 0 ? 'up' : 'down', text: G.t('dev.ev.eff.users', { v: sg(eff.users) + Math.round(Math.abs(eff.users) * 100) + '%' }) });
+    if (eff.rating) {
+      const v = eff.rating < 0 ? eff.rating * G.Dev.fam(dev, 'event.hit') : eff.rating;
+      out.push({ cls: v > 0 ? 'up' : 'down', text: G.t('dev.ev.eff.rating', { v: sg(v) + r2(Math.abs(v)) }) });
+    }
+    if (eff.pts) out.push({ cls: eff.pts > 0 ? 'up' : 'down', text: G.t('dev.ev.eff.pts', { v: sg(eff.pts) + Math.round(Math.abs(eff.pts) * 100) + '%' }) });
+    if (eff.stageNudge) out.push({ cls: 'warn', text: G.t('dev.ev.eff.stage', { n: eff.stageNudge }) });
+    if (id === 'bomb' && G.Dev.fam(dev, 'meme')) out.push({ cls: 'meme', text: G.t('dev.ev.eff.meme') });
+    return out;
+  };
+  // 엔딩 화면 통계(이번 장)
+  F.endStats = dev => {
+    let lv = 0;
+    for (const k in dev.nodes || {}) if (Number.isInteger(dev.nodes[k])) lv += dev.nodes[k];
+    const st = dev.stats || {};
+    return [
+      ['time', F.dur((dev.t && dev.t.online) || 0)], ['done', G.fmt(st.done || 0)], ['earned', F.money(st.earned || 0)],
+      ['peak', G.fmt(Math.floor(st.peak || 0))], ['nodes', G.fmt(lv)], ['patch', G.fmt((dev.patch && dev.patch.n) || 0)], ['events', G.fmt((dev.ev && dev.ev.n) || 0)],
+    ];
+  };
   F.dur = sec => { const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60); return hh ? G.t('dev.unit.hm', { h: hh, m: mm }) : G.t('dev.unit.m', { m: Math.max(1, mm) }); };
 
   // ── 상태 도우미 ──
@@ -54,6 +81,8 @@ G.DevView = G.DevView || {};
     if (u.hl != null && !BR.includes(u.hl)) u.hl = null;
     if (u.focus != null && !Dev().PROJ[u.focus]) u.focus = null;
     u.stats = !!u.stats;
+    u.endOpen = !!u.endOpen;
+    if (u.letterOk != null && typeof u.letterOk !== 'string') u.letterOk = null;
     return u;
   };
   const save = () => { if (G.Desktop && G.Desktop.save) G.Desktop.save(); };
@@ -92,6 +121,19 @@ G.DevView = G.DevView || {};
     if (!r.ok) toast(F.why(r.why), 'bad'); else toast(G.t('dev.toast.queued', { name: F.featName(id) }));
     changed();
   };
+  // 사건 고르기: 결과 글을 알림으로
+  V.choose = pick => {
+    const w = V.world, r = Dev().choose(w, pick);
+    if (!r.ok) return false;
+    toast(G.t('dev.ev.' + r.id + '.r' + pick), r.id === 'ending' ? 'unlock' : null);
+    if (r.eff.meme) toast(G.t('dev.toast.meme'), 'unlock');
+    if (r.eff.ev) V.onEvents(r.eff.ev, w);
+    G.Sfx && G.Sfx.play(r.id === 'ending' ? 'ach' : 'click');
+    changed();
+    return true;
+  };
+  V.endOpen = on => { uiOf(V.world.dev).endOpen = !!on; changed(); };
+  V.letterOk = key => { uiOf(V.world.dev).letterOk = key; changed(); };
   V.dequeue = i => { Dev().dequeue(V.world, i); changed(); };
   V.buy = id => {
     const r = Dev().buy(V.world, id);
@@ -148,6 +190,9 @@ G.DevView = G.DevView || {};
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>',
   };
   ICON.lock = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  ICON.mail = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg>';
+  ICON.bolt = '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
+  ICON.flag = '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
   ICON.moon = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
   const ico = (k, cls) => { const s = h('span.dv-ico' + (cls ? '.' + cls : '')); s.innerHTML = ICON[k]; return s; };
 
@@ -176,7 +221,8 @@ G.DevView = G.DevView || {};
     E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.note, E.pane, E.term);
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
-    E.root = h('div.dv', null, E.menu, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status);
+    E.end = h('div.dv-endwrap');
+    E.root = h('div.dv', null, E.menu, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end);
     body.append(E.root);
     // 맵 칸 크기가 바뀌면(좁은 · 넓은 배치 전환) 다시 맞춘다
     V.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
@@ -325,6 +371,49 @@ G.DevView = G.DevView || {};
     return parts;
   };
 
+  // ── 사건 카드(편집기 위 띠) ──
+  const eventCard = w => {
+    const dev = w.dev, id = dev.ev && dev.ev.cur, e = id && Dev().EVENT[id];
+    if (!e) return null;
+    const opt = k => h('button.dve-opt.o-' + k, { onclick: () => V.choose(k) },
+      h('span.dve-key', { text: k.toUpperCase() }),
+      h('span.dve-otxt', null, h('b', { text: G.t('dev.ev.' + id + '.' + k) }),
+        h('span.dve-chips', null, ...F.evEffs(id, k, dev).map(c => h('i.dve-chip.' + c.cls, { text: c.text })))));
+    const cm = id !== 'ending' && Dev().fam(dev, 'cm');
+    return h('div.dv-event' + (id === 'ending' ? '.ending' : ''), null,
+      h('div.dve-head', null, ico(id === 'ending' ? 'flag' : 'bolt', 'ic'), h('span.dve-tag', { text: G.t('dev.ev.title') }), h('b.dve-title', { text: G.t('dev.ev.' + id) })),
+      h('p.dve-desc', { text: G.t('dev.ev.' + id + '.d') }),
+      h('div.dve-opts', null, opt('a'), opt('b')),
+      h('p.dve-foot', { 'data-k': cm ? 'cm' : null, text: id === 'ending' ? G.t('dev.ev.cmEnd') : cm ? '' : G.t('dev.ev.wait') }));
+  };
+  // 게임사 대응 단계 글(편지): 가장 최근 것 하나를 펼쳐 둔다(닫으면 한 줄로)
+  const letterKey = m => m.k + '@' + m.at;
+  const letterView = m => h('div.dv-letter', null,
+    h('div.dvl-env', null, ico('mail', 'ic')),
+    h('div.dvl-body', null,
+      h('div.dvl-head', null, h('b.dvl-subj', { text: G.t(m.k) }), h('span.dvl-stage', { text: m.k.slice(-1) + ' / 5' })),
+      h('div.dvl-from', { text: G.t('dev.mail.from') }),
+      h('p.dvl-text', { text: G.t(m.k + '.b') })),
+    h('button.dvs-x', { 'aria-label': 'close', onclick: () => V.letterOk(letterKey(m)) }, '×'));
+  // ── 엔딩 화면(창 전체를 덮는다, 닫고 계속 놀 수 있다) ──
+  const endView = w => {
+    const dev = w.dev, pick = (dev.ev && dev.ev.last && dev.ev.last.ending) === 'a' ? 'a' : 'b';
+    const kh = dev.career && dev.career.knowhow > 0;
+    const soon = [1, 2, 3].map(i => h('div.dve-soon', null, h('span.dve-sq', { text: '?' }), h('b', { text: G.t('mp.soon.' + i) }), h('i.dve-chip.soon', { text: G.t('mp.soonTag') })));
+    return h('div.dv-end.p-' + pick, { role: 'dialog' },
+      h('div.dvend-card', null,
+        h('div.dvend-log', null, h('code', { text: '> ' + G.t('app.fantasy') + ' — chapter_1 … ' }), h('code.ok', { text: 'exit 0' })),
+        h('div.dvend-kick', { text: G.t('dev.end.kicker') }),
+        h('h2.dvend-title', { text: G.t('dev.end.title.' + pick) }),
+        h('p.dvend-text', { text: G.t('dev.ev.ending.r' + pick) }),
+        h('div.dvend-h', { text: G.t('dev.end.stats') }),
+        h('div.dvend-stats', null, ...F.endStats(dev).map(([k, v]) => h('div.dvend-st', null, h('b', { text: v }), h('small', { text: G.t('dev.end.st.' + k) })))),
+        h('div.dvend-h', { text: G.t('dev.end.next') + ': ' + G.t('mp.soonTag') }),
+        h('div.dvend-soon', null, ...soon),
+        h('p.dvend-note', { text: kh ? G.t('dev.end.knowhow', { n: G.fmt(dev.career.knowhow), m: r2(Dev().knowhowRate(dev.career.knowhow)) }) : G.t('dev.end.nextNote') }),
+        h('div.dvend-btns', null, h('button.dvi-btn.go', { onclick: () => V.endOpen(false) }, G.t('dev.end.keep')))));
+  };
+
   const statusItem = (k, cls) => h('span.dvst' + (cls ? '.' + cls : ''), { 'data-k': k });
 
   V.render = w => {
@@ -341,7 +430,7 @@ G.DevView = G.DevView || {};
     const mp = w.mp2 || {};
     const run = running(w);
     const psz = u.tab === 'tree' ? [E.pane.clientWidth, E.pane.clientHeight] : [0, 0];
-    const sig = JSON.stringify([G.lang, u, nsig, csig, psz.map(v => Math.round(v / 8)), dev.slots.map(s => s && s.p), dev.queue, mp.owned, mp.caps, mp.broken, (dev.inbox || []).length, run, !!V.offline, V.flash,
+    const sig = JSON.stringify([G.lang, u, nsig, csig, psz.map(v => Math.round(v / 8)), dev.slots.map(s => s && s.p), dev.queue, mp.owned, mp.caps, mp.broken, (dev.inbox || []).length, dev.ev && dev.ev.cur, dev.ended, run, !!V.offline, V.flash,
       Math.floor(Math.log2(Dev().income(w) * 3600 + 1) * 2)]);   // 1시간 수입(두 번 누르기 문턱)은 굵게만 — 프레임마다 다시 그리지 않게
     if (sig !== V.sig) {
       V.sig = sig;
@@ -368,11 +457,17 @@ G.DevView = G.DevView || {};
           h('small', { text: G.t('dev.offline.cap', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') }) }),
           h('button.dvs-x', { 'aria-label': 'close', onclick: () => { V.offline = null; V.sig = null; V.render(V.world); } }, '×')));
       }
-      // 수신함: 가짜 점검 공지(판타지 우편이 아니다) — 최근 3통
-      for (const m of (Array.isArray(dev.inbox) ? dev.inbox : []).slice(-3).reverse()) {
+      // 사건 카드가 맨 위
+      const evc = eventCard(w);
+      if (evc) E.note.append(evc);
+      // 수신함: 가짜 점검 공지 · 게임사 편지(판타지 우편이 아니다) — 최근 3통(사건이 떠 있으면 1통)
+      const inbox = Array.isArray(dev.inbox) ? dev.inbox : [];
+      const lastLetter = inbox.filter(m => m && typeof m.k === 'string' && m.k.indexOf('dev.mail.stage') === 0).pop();
+      for (const m of inbox.slice(evc ? -1 : -3).reverse()) {
         if (!m || typeof m.k !== 'string') continue;
+        if (m === lastLetter && !evc && u.letterOk !== letterKey(m)) { E.note.append(letterView(m)); continue; }   // 사건이 떠 있으면 편지는 한 줄로
         const names = (Array.isArray(m.ids) ? m.ids : []).map(F.featName).join(', ');
-        E.note.append(h('div.dv-notice.mail', null, ico('moon', 'ic'), h('span', { text: G.t(m.k, { n: names || '-' }) })));
+        E.note.append(h('div.dv-notice.mail', null, ico(m.k.indexOf('dev.mail.stage') === 0 ? 'mail' : 'moon', 'ic'), h('span', { text: G.t(m.k, { n: names || '-' }) })));
       }
       const first = !((dev.nodes || {})['spd.clock'] > 0);
       if (first) E.note.append(h('div.dv-notice.hint', null, h('span.ic', { text: '▸' }), h('span', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
@@ -396,7 +491,9 @@ G.DevView = G.DevView || {};
         h('span.dvst.attach', { 'data-k': 'run' }),
         statusItem('money', 'money'), statusItem('income'), statusItem('users'), statusItem('rating'), statusItem('ana'),
         h('span.dvst-sp'), statusItem('offline', 'dim'),
+        ...(dev.ended ? [h('button.dvst.btn.end', { onclick: () => V.endOpen(true) }, '⚑ ' + G.t('dev.end.reopen'))] : []),
         h('button.dvst.btn' + (u.stats ? '.on' : ''), { onclick: () => V.toggleStats() }, 'Σ ' + G.t('dev.stats.btn')));
+      E.end.replaceChildren(...(dev.ended && u.endOpen ? [endView(w)] : []));
     }
     // ── 프레임마다 ──
     E.attach.className = 'dv-attach ' + (run ? 'ok' : 'off');
@@ -429,6 +526,12 @@ G.DevView = G.DevView || {};
       E.term.querySelector('[data-k=ana]').textContent = '› ' + t.ana;
       E.term.querySelector('[data-k=money]').textContent = '› ' + t.money;
     }
+    // 커뮤니티 관리자 자동 응답까지 남은 시간
+    const cmEl = E.note.querySelector('[data-k=cm]');
+    if (cmEl && dev.ev && dev.ev.cur) {
+      const left = Math.max(0, 120 - ((dev.t && dev.t.online) || 0) + (dev.ev.at || 0)), pk = dev.ev.last && dev.ev.last[dev.ev.cur] === 'b' ? 'b' : 'a';
+      cmEl.textContent = G.t('dev.ev.cm', { t: Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0'), pick: G.t('dev.ev.' + dev.ev.cur + '.' + pk) });
+    }
     V.tgt = Dev().usersTarget(w);
   };
 
@@ -443,6 +546,15 @@ G.DevView = G.DevView || {};
         toast(G.t('dev.toast.buy', { name: G.t('dev.n.' + e.id), lv: e.lv }), 'unlock');
         if (e.id === 'ana.multi' && G.DevInst && G.DevInst.sync(w) > 0) toast(G.t('dev.toast.multi', { n: w.dev.slots.length }), 'unlock');
       }
+      else if (e.type === 'devEv') {
+        toast(G.t('dev.toast.ev', { name: G.t('dev.ev.' + e.id) }), e.id === 'ending' ? 'unlock' : null);
+        G.Sfx && G.Sfx.play('unlock');
+        V.sig = null;
+      } else if (e.type === 'devEvAuto') {
+        toast(G.t('dev.toast.evAuto', { name: G.t('dev.ev.' + e.id), pick: G.t('dev.ev.' + e.id + '.' + e.pick) }));
+        if (e.eff && e.eff.meme) toast(G.t('dev.toast.meme'), 'unlock');
+        V.sig = null;
+      } else if (e.type === 'devStage') { toast(G.t('dev.toast.stage', { n: e.stage }), 'bad'); V.sig = null; }
       else if (e.type === 'devVote') toast(G.t('dev.toast.vote', { n: G.fmt(Math.round(e.n)) }), 'unlock');
       else if (e.type === 'devBurst') toast(G.t('dev.toast.burst', { n: G.fmt(Math.round(e.n)) }));
       else if (e.type === 'devRating') toast(G.t('dev.toast.rating', { d: (Math.round(e.d * 100) / 100).toFixed(2) }), 'bad');

@@ -150,6 +150,7 @@ G.Dev = G.Dev || {};
     dev.money = num(dev.money, 0) - v.cost;
     dev.nodes[id] = v.lv + 1;
     if (Dev.syncSlots) Dev.syncSlots(dev);   // 다중 실행기: 칸이 그 자리에서 생긴다
+    if (Dev.afterBuy) Dev.afterBuy(w, id);   // 「다음 게임」 폴더 → 노하우(story.js)
     return { ok: true, ev: { type: 'devBuy', id, lv: v.lv + 1 } };
   };
 

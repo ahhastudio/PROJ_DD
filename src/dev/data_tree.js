@@ -79,11 +79,11 @@ G.Dev = G.Dev || {};
     N('us.lang1', 'U', 18, 7, 2, 3, ['us.hype'], [{ fam: 'users.cap', add: 0.5 }]),
     N('us.pro', 'U', 16, 5, 3, 3, ['us.ramen', 'us.vote'], [{ fam: 'price', add: 0.5 }]),
     N('us.mirror', 'U', 20, 7, 3, 4, ['us.lang1'], [{ fam: 'users.cap', add: 1 }]),
-    N('us.cm', 'U', 18, 9, 1, 4, ['us.howto'], [{ flag: 'cm' }], soon()),   // Task 14: 사건 자동 응답
+    N('us.cm', 'U', 18, 9, 1, 4, ['us.howto'], [{ flag: 'cm' }]),   // 사건 자동 응답(story.js)
     N('us.lifetime', 'U', 18, 5, 3, 4, ['us.pro'], [{ fam: 'users.lump', add: 30 }]),   // 새 사용자 1명 = 단가 30초치 일시금
     N('us.proplus', 'U', 20, 5, 2, 5, ['us.lifetime'], [{ fam: 'price.pro', add: 0.5 }]),
     N('us.lang2', 'U', 22, 7, 2, 5, ['us.mirror'], [{ fam: 'users.cap', add: 1 }]),
-    N('us.meme', 'U', 20, 9, 1, 5, ['us.cm'], [{ flag: 'meme' }], soon()),   // Task 14
+    N('us.meme', 'U', 20, 9, 1, 5, ['us.cm'], [{ flag: 'meme' }]),   // 별점 테러 → 사용자 +(story.js)
     N('us.thatapp', 'U', 22, 5, 1, 7, ['us.proplus', 'us.lang2', 'us.meme'], [{ fam: 'users.top', add: 1 }, { flag: 'thatapp' }], { cap: true }),
   ];
   G.Dev.NODE = {};

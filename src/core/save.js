@@ -362,7 +362,9 @@ G.Save = G.Save || {};
     if (!Array.isArray(d.inbox) || d.inbox.length > 50) return false;
     if (!Number.isInteger(d.stage) || d.stage < 0 || d.stage > 5) return false;
     if (!isObj(d.patch) || !nn(d.patch.nextAt) || !Number.isInteger(d.patch.n) || d.patch.n < 0 || !fin(d.seed)) return false;
-    if (!isObj(d.career) || !fin(d.career.ch) || d.career.ch < 1) return false;
+    if (!isObj(d.career) || !fin(d.career.ch) || d.career.ch < 1 || !nn(d.career.knowhow)) return false;
+    if (typeof d.ended !== 'boolean') return false;
+    if (!isObj(d.ev) || !nn(d.ev.nextAt) || !isObj(d.ev.last) || !(d.ev.cur === null || (typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur]))) return false;
     return isObj(d.seen) && isObj(d.flags) && isObj(d.stats) && isObj(d.t) && isObj(d.ui);
   };
   S.validDev = validDev;
@@ -376,6 +378,9 @@ G.Save = G.Save || {};
     }
     d.nodes['core.laptop'] = 1;
     for (const k of Object.keys(d.prog)) if (!Dev.PROJ[k.replace(/^fix:/, '').split(':')[0]]) delete d.prog[k];
+    // 사건 · 노하우: 모르는 사건은 비우고, 깨진 노하우는 0으로(그 값만)
+    if (isObj(d.ev) && d.ev.cur != null && !(typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur])) d.ev.cur = null;
+    if (isObj(d.career) && !(fin(d.career.knowhow) && d.career.knowhow >= 0)) d.career.knowhow = 0;
   };
   // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
   const loadDev = (got, now, w) => {
