@@ -72,6 +72,68 @@ G.DevView = G.DevView || {};
   };
   F.dur = sec => { const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60); return hh ? G.t('dev.unit.hm', { h: hh, m: mm }) : G.t('dev.unit.m', { m: Math.max(1, mm) }); };
 
+  // ── 노드 설명(Dev.explain 결과 → 글) ──
+  // 숫자: 크기에 맞춰 자릿수(작은 배율 차이도 보이게)
+  F.num = v => {
+    const a = Math.abs(v);
+    if (a >= 1000) return G.fmt(Math.round(v));
+    if (a >= 100) return String(Math.round(v));
+    if (a >= 10) return String(Math.round(v * 10) / 10);
+    if (a >= 1) return String(r2(v));
+    return String(Math.round(v * 1000) / 1000);
+  };
+  F.cash = n => (n >= 100 ? '$' + G.fmt(Math.floor(n)) : n >= 1 ? '$' + n.toFixed(2) : n > 0 ? '$' + Number(n.toPrecision(2)) : '$0');
+  F.hours = hrs => { const m = Math.round(hrs * 60), hh = Math.floor(m / 60), mm = m % 60; return mm ? (hh ? G.t('dev.unit.hm', { h: hh, m: mm }) : G.t('dev.unit.m', { m: mm })) : G.t('dev.unit.h', { n: hh }); };
+  F.eta = sec => {
+    if (sec == null) return G.t('dev.live.none');
+    const s = Math.ceil(sec);
+    if (s < 60) return G.t('dev.live.u.sec', { n: s });
+    if (s < 3600) return s % 60 ? G.t('dev.live.u.ms', { m: Math.floor(s / 60), s: s % 60 }) : G.t('dev.unit.m', { m: s / 60 });
+    return F.dur(s);
+  };
+  const PS = new Set(['ana', 'idle', 'closed', 'macro', 'autofix']);
+  F.liveVal = (k, v) => {
+    if (k === 'eta') return F.eta(v);
+    if (v == null) return G.t('dev.live.none');
+    if (PS.has(k)) return G.t('dev.live.u.ps', { n: F.num(v) });
+    if (k === 'gauge' || k === 'decay') return G.t('dev.live.u.pcts', { n: F.num(v) });
+    if (k === 'halt') return G.t('dev.live.u.sec', { n: F.num(v) });
+    if (k === 'crash') return '★−' + F.num(v);
+    if (k === 'rec') return G.t('dev.live.u.pm', { n: '★+' + F.num(v) });
+    if (k === 'money' || k === 'price') return G.t('dev.live.u.ps', { n: F.cash(v) });
+    if (k === 'lump') return F.cash(v);
+    if (k === 'burst') return Math.round(v * 100) + '%';
+    if (k === 'offH') return F.hours(v);
+    if (k === 'need' || k === 'fix' || k === 'fixIf' || k === 'usersT' || k === 'usersCap') return G.fmt(Math.round(v));
+    return F.num(v);
+  };
+  const ctxVars = c => (c ? { card: c.card ? F.featName(c.card) : '', act: c.act ? G.t('dev.act.' + c.act) : '' } : {});
+  // → { what: 효과 한 줄, live: [{label, now, after}] }
+  F.explain = x => {
+    const vars = Object.assign({}, x.what.vars);
+    if (vars.grp) vars.grp = G.t('dev.board.grp.' + vars.grp);
+    if (Array.isArray(vars.acts)) vars.acts = vars.acts.map(a => G.t('dev.act.' + a)).join(' · ');
+    return {
+      what: G.t(x.what.key, vars),
+      live: x.live.map(r => ({ k: r.k, label: G.t('dev.live.' + r.k, ctxVars(r.ctx)), now: F.liveVal(r.k, r.now), after: F.liveVal(r.k, r.after) })),
+    };
+  };
+  // 개발 도구 터미널 한 줄: 「빌드 완료: 이름 Lv — 효과」 + 가장 앞 숫자 하나
+  F.buildLine = (id, lv, x) => {
+    const t = F.explain(x), pri = ['money', 'ana', 'usersT', 'offH', 'slots', 'queue', 'eta'];
+    const l = t.live.slice().sort((a, b) => (pri.indexOf(a.k) + 1 || 99) - (pri.indexOf(b.k) + 1 || 99))[0];
+    return G.t('dev.term.build', { name: G.t('dev.n.' + id), lv, what: t.what }) + (l ? '  (' + l.label + ' ' + l.now + ' → ' + l.after + ')' : '');
+  };
+  // 상태 표시줄 전 → 후(사기 직전 · 직후 Dev.snap): [{k: 상태 칸, txt}]
+  F.pops = (a, b) => {
+    const out = [], ch = (x, y) => Math.abs(y - x) > 1e-9 * Math.max(1, Math.abs(x));
+    if (ch(a.ana, b.ana)) out.push({ k: 'ana', txt: G.t('dev.pop.ana', { a: F.num(a.ana), b: F.num(b.ana) }) });
+    if (ch(a.money, b.money)) out.push({ k: 'income', txt: G.t('dev.pop.money', { a: F.cash(a.money), b: F.cash(b.money) }) });
+    if (ch(a.usersT, b.usersT)) out.push({ k: 'users', txt: G.t('dev.pop.users', { a: G.fmt(Math.round(a.usersT)), b: G.fmt(Math.round(b.usersT)) }) });
+    if (ch(a.offH, b.offH)) out.push({ k: 'offline', txt: G.t('dev.pop.offline', { a: F.hours(a.offH), b: F.hours(b.offH) }) });
+    return out;
+  };
+
   // ── 상태 도우미 ──
   const uiOf = dev => {
     if (!dev.ui || typeof dev.ui !== 'object') dev.ui = {};
@@ -140,12 +202,46 @@ G.DevView = G.DevView || {};
   V.letterOk = key => { uiOf(V.world.dev).letterOk = key; changed(); };
   V.dequeue = i => { Dev().dequeue(V.world, i); changed(); };
   V.buy = id => {
-    const r = Dev().buy(V.world, id);
+    const w = V.world, s0 = Dev().snap(w), x = Dev().explain(w, id), slots0 = w.dev.slots.length;
+    const r = Dev().buy(w, id);
     if (!r.ok) { toast(F.why(r.why), 'bad'); return false; }
-    V.onEvents([r.ev], V.world);
+    V.onEvents([r.ev], w);
     G.Sfx && G.Sfx.play('buy');
+    // 산 순간 보이는 변화: 상태 표시줄 전 → 후 · 터미널 빌드 한 줄 · 새로 생긴 자리 반짝임
+    const t = Date.now();
+    V.pops = V.pops || {};
+    for (const p of F.pops(s0, Dev().snap(w))) V.pops[p.k] = { txt: p.txt, until: t + 3200 };
+    V.log = (V.log || []).concat(F.buildLine(id, r.ev.lv, x)).slice(-3);
+    V.logUntil = t + 9000;
     changed();
+    V.pulse(['node:' + id].concat(x.ui), slots0);
     return true;
+  };
+  // 반짝임: 사서 새로 생기거나 바뀐 화면 자리에 잠깐 dv-new(창 밖 ModPal · 작은 창 포함)
+  V.pulse = (ui, slots0) => {
+    const E = V.el, w = V.world;
+    if (!E || typeof document === 'undefined') return;
+    const els = [];
+    const add = (root, sel) => root && root.querySelectorAll(sel).forEach(el => els.push(el));
+    for (const u of ui) {
+      if (u.indexOf('node:') === 0) add(E.pane, `.dvm-node[data-id="${u.slice(5)}"]`);
+      else if (u.indexOf('card:') === 0) {
+        add(E.pane, `.dvb-card[data-id="${u.slice(5)}"]`);
+        if (uiOf(w.dev).tab !== 'board') add(E.tabs, '.dv-tab:first-child');
+      }
+      else if (u === 'queue') { const q = E.side.querySelectorAll('.dvs-q.free'); if (q.length) els.push(q[q.length - 1]); }
+      else if (u === 'slots') E.side.querySelectorAll('.dvs-slot').forEach((el, i) => { if (i >= slots0) els.push(el); });
+      else if (u === 'inst') for (let i = Math.max(1, slots0); i < w.dev.slots.length; i++) add(document, '.win-devinst' + i);
+      else if (u === 'idle') add(E.side, '.dvs-idle');
+      else if (u.indexOf('slot:') === 0) w.dev.slots.forEach((s, i) => { const P = s && s.p && Dev().PROJ[s.p]; if (P && P.grp === u.slice(5)) add(E.side, `[data-slot="${i}"]`); });
+      else if (u === 'mp:gauge') add(document, '.mp-gauge');
+    }
+    for (const el of els) {
+      el.classList.remove('dv-new');
+      void el.getBoundingClientRect();   // 같은 자리를 또 사면 애니메이션을 처음부터
+      el.classList.add('dv-new');
+      setTimeout(() => el.classList.remove('dv-new'), 2400);
+    }
   };
   // 노드 누르기: 고르기. 고른 노드를 한 번 더 누르면 바로 산다(값이 수입 1시간치를 넘으면 패널 버튼으로만)
   V.pickNode = id => {
@@ -337,9 +433,13 @@ G.DevView = G.DevView || {};
       h('h3.dvi-name', { text: G.t('dev.n.' + id) }),
       h('p.dvi-joke', { text: '“' + G.t('dev.n.' + id + '.d') + '”' }));
     const parts = [head];
-    if (v.state === 'max') { parts.push(h('div.dvi-max', { text: '✓ ' + G.t('dev.insp.max') })); return parts; }
-    parts.push(sec(G.t('dev.insp.eff', { lv: v.lv + 1 }), ...v.prev.map(p => h('div.dvi-eff', null,
-      h('span.dvi-fam', { text: F.famLabel(p.fam) }), h('span.dvi-ch', null, h('span.now', { text: F.fam(p.fam, p.now) }), h('span.arr', { text: '→' }), h('b.aft', { text: F.fam(p.fam, p.after) }))))));
+    // 효과: 「사면 무엇이 달라지나」 한 줄(주) + 지금 세계 숫자 전 → 후
+    const ex = F.explain(Dev().explain(w, id));
+    if (v.state === 'max') { parts.push(h('div.dvi-max', { text: '✓ ' + G.t('dev.insp.max') }), h('p.dvi-what.done', { text: ex.what })); return parts; }
+    parts.push(h('div.dvi-sec.eff', null, h('div.dvi-h', { text: G.t('dev.insp.eff', { lv: v.lv + 1 }) }), h('p.dvi-what', { text: ex.what }),
+      ex.live.length ? h('div.dvi-now', { text: G.t('dev.insp.now') }) : null,
+      ...ex.live.map(l => h('div.dvi-eff.live', null,
+        h('span.dvi-fam', { text: l.label }), h('span.dvi-ch', null, h('span.now', { text: l.now }), h('span.arr', { text: '→' }), h('b.aft', { text: l.after }))))));
     if (v.reqs.length || v.later !== undefined) {
       const rows = v.reqs.map(r => h('div.dvi-req' + (r.ok ? '.ok' : '.no'), null, h('span.mk', { text: r.ok ? '✓' : '✗' }), h('span', { text: G.t(r.key, r.vars) })));
       if (v.later !== undefined) rows.push(h('div.dvi-later', null, h('span.mk', { text: '↳' }), h('span', { text: v.later ? G.t('dev.insp.later', { cond: G.t(v.later.key, v.later.vars) }) : G.t('dev.insp.laterNone') })));
@@ -489,7 +589,9 @@ G.DevView = G.DevView || {};
       if (u.tab === 'tree') insp = u.sel ? nodeInsp(w, u.sel, views[u.sel]) : [h('p.dvi-none', { text: G.t('dev.insp.none') })];
       else insp = u.focus ? cardInsp(w, u.focus, cards[u.focus]) : [h('p.dvi-none', { text: G.t('dev.insp.noneCard') })];
       E.insp.replaceChildren(h('div.dv-cap', null, h('span', { text: G.t('dev.insp.title') })), h('div.dvi-body', null, ...insp));
+      const log = V.log || [];
       E.term.replaceChildren(h('div.dv-cap', null, h('span', { text: G.t('dev.stats.title') }), h('button.dvs-x', { 'aria-label': 'close', onclick: () => V.toggleStats() }, '×')),
+        h('div.dvx-log', { 'aria-live': 'polite' }, ...log.map((l, i) => h('code' + (i === log.length - 1 ? '.last' : ''), { text: '$ ' + l }))),
         h('div.dvx', null, h('code', { 'data-k': 'ana' }), h('code', { 'data-k': 'money' })));
       E.status.replaceChildren(
         h('span.dvst.attach', { 'data-k': 'run' }),
@@ -525,6 +627,14 @@ G.DevView = G.DevView || {};
     q('rating').textContent = '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1);
     q('ana').textContent = G.t('dev.top.ana', { r: F.rate(Math.max(0, anaRate)) });
     q('offline').textContent = G.t('dev.top.offline', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') });
+    // 산 직후: 바뀐 칸은 잠깐 「전 → 후」로 반짝, 터미널에 빌드 줄
+    const tn = Date.now();
+    for (const k in V.pops || {}) {
+      const p = V.pops[k], el = q(k);
+      if (tn < p.until) { if (el) { el.textContent = p.txt; el.classList.add('pop'); } }
+      else { if (el) el.classList.remove('pop'); delete V.pops[k]; }
+    }
+    E.root.classList.toggle('log-on', tn < (V.logUntil || 0));
     if (u.stats) {
       const t = F.stats(st);
       E.term.querySelector('[data-k=ana]').textContent = '› ' + t.ana;
