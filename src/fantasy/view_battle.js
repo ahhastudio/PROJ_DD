@@ -187,8 +187,11 @@ G.FanBattleView = G.FanBattleView || {};
     if (S.cut) cutIn(S, g, S.cut, now, W, H, dpr);
   };
 
+  // Jua(Google Fonts)를 받았나: 받았으면 굵게 흉내 내지 않는다(번지지 않게)
+  let juaOk = false;
+  const hasJua = () => juaOk || (juaOk = typeof document !== 'undefined' && !!document.fonts && [...document.fonts].some(f => f.family.replace(/["']/g, '') === 'Jua' && f.status === 'loaded'));
   const text = (g, s, x, y, px, color, alpha) => {
-    g.save(); g.globalAlpha = Math.max(0, alpha); g.font = px + 'px Jua, NanumSquare, "Malgun Gothic", system-ui, sans-serif';   // 둥근 제목 글꼴(css --fd)
+    g.save(); g.globalAlpha = Math.max(0, alpha); g.font = (hasJua() ? '' : '900 ') + px + 'px Jua, NanumSquare, "Malgun Gothic", system-ui, sans-serif';   // 둥근 제목 글꼴(css --fd). 못 받았으면(file:// 오프라인) 굵은 기본 글꼴
     g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, px / 4); g.strokeStyle = '#1c2b5e';
     g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y); g.restore();
   };

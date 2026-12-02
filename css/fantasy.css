@@ -44,7 +44,7 @@
 .fan-hcard .nm, .fan-hcard .rar, .fan-hcard .lv, .fan-dhead .nm b, .fan-dhead .rar, .fan-stats4 b, .fan-show .pw, .fan-show .tier, .fan-end .big, .fan-banner .bt b,
 .fan-rcard .fr .nm, .fan-rcard .fr .rar, .fan-advcard .at b, .fan-stagebar .sn, .fan-tog, .fan-sw, .fan-chest, .fan-seg button, .fan-toast, .fan-offer .nm, .fan-offer .pr b,
 .fan-cihead b, .fan-ciday .d, .fan-curcell b, .fan-rwrow b, .fan-gain .fan-mh b, .fan-pt .ult, .fan-slot .pn, .fan-vipcard .lv b, .fan-chip, .fan-shslot .nm, .fan-mlrow .mt b {
-  font-family: var(--fd); font-weight: 400; font-synthesis: none; letter-spacing: .01em; }
+  font-family: var(--fd); font-weight: 800; font-synthesis: none; letter-spacing: .01em; }
 .fan-ico { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; flex: none; vertical-align: -.25em; }
 .fan-ico svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .fan-ico.big { width: 2em; height: 2em; }
@@ -122,7 +122,7 @@
 .fan-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .fan-stagebar { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
 .fan-stagebar .sn { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 15px; background: var(--navy-a); color: #fff; font-size: 14px; border: 2px solid rgba(255,255,255,.75); box-shadow: 0 2px 0 rgba(20,30,70,.4); }
-.fan-stagebar .sn > b { padding: 1px 8px; border-radius: 10px; background: linear-gradient(var(--y1), var(--y2)); color: var(--yink); border: 1.5px solid var(--navy); font-family: var(--fd); font-weight: 400; }
+.fan-stagebar .sn > b { padding: 1px 8px; border-radius: 10px; background: linear-gradient(var(--y1), var(--y2)); color: var(--yink); border: 1.5px solid var(--navy); font-family: var(--fd); font-weight: 800; font-synthesis: none; }
 .fan-stagebar .tag { padding: 1px 7px; border-radius: 8px; background: linear-gradient(var(--gp1), var(--gp2)); font-size: 11px; border: 1.5px solid #fff; }
 .fan-stagebar .tag.boss { background: linear-gradient(var(--r1), var(--r2)); animation: fanPulse 1s infinite; }
 .fan-stagebar .sp { align-self: flex-start; padding: 1px 8px; border-radius: 10px; font-size: 11.5px; font-weight: 800; background: var(--navy-a); border: 1.5px solid rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
@@ -131,7 +131,7 @@
 .fan-tog { min-width: 54px; padding: 3px 9px; border: 2px solid var(--navy); border-radius: 12px; background: linear-gradient(#ffffff, #d6ecff); color: var(--navy2); font-size: 13px; display: flex; align-items: center; gap: 3px; justify-content: center; box-shadow: 0 3px 0 var(--navy); }
 .fan-tog.on { background: linear-gradient(var(--y1), var(--y2)); color: var(--yink); border-color: var(--navy); box-shadow: 0 3px 0 var(--navy), 0 0 12px rgba(255,214,80,.85); }
 .fan-tog.locked { opacity: .75; filter: grayscale(.5); }
-.fan-chest { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 2px 9px 2px 3px; border: 2px solid var(--navy); border-radius: 15px; background: linear-gradient(#ffe48a, #ffa52a); box-shadow: 0 4px 0 var(--navy), inset 0 2px 0 rgba(255,255,255,.6); color: #4a2410; font-size: 13px; font-variant-numeric: tabular-nums; }
+.fan-chest { position: absolute; left: auto; right: 74px; top: 8px; transform: none; display: flex; align-items: center; gap: 4px; padding: 2px 9px 2px 3px; border: 2px solid var(--navy); border-radius: 15px; background: linear-gradient(#ffe48a, #ffa52a); box-shadow: 0 4px 0 var(--navy), inset 0 2px 0 rgba(255,255,255,.6); color: #4a2410; font-size: 13px; font-variant-numeric: tabular-nums; }
 .fan-chest .fan-ico.big { width: 34px; height: 34px; }
 .fan-chest .cw { display: flex; flex-direction: column; gap: 2px; align-items: center; }
 .fan-chest.glow { animation: fanGlow 1.4s ease-in-out infinite; }
@@ -141,7 +141,7 @@
 .fan-chest.full .cbar i { background: #ff3b4f; }
 .fan-end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(ellipse at center, rgba(20,32,80,.55), rgba(20,32,80,.1) 70%); pointer-events: none; }
 .fan-end.stop { pointer-events: auto; background: rgba(20,32,80,.55); }
-.fan-end .big { font-family: var(--fd); font-weight: 400; font-size: 52px; letter-spacing: 2px; -webkit-text-stroke: 3px var(--navy); paint-order: stroke fill; animation: fanStamp .45s cubic-bezier(.2,1.6,.4,1); }
+.fan-end .big { font-family: var(--fd); font-weight: 800; font-synthesis: none; font-size: 52px; letter-spacing: 2px; -webkit-text-stroke: 3px var(--navy); paint-order: stroke fill; animation: fanStamp .45s cubic-bezier(.2,1.6,.4,1); }
 .fan-end.won .big { color: #ffe14a; text-shadow: 0 5px 0 var(--navy), 0 0 26px rgba(255,220,80,.9); }
 .fan-end.lose .big { color: #d6e6ff; text-shadow: 0 5px 0 var(--navy); }
 .fan-end .rw { display: flex; gap: 6px; animation: fanUp .5s .2s both; }
@@ -278,7 +278,7 @@
 
 .fan-board { position: relative; display: flex; justify-content: center; gap: 16px; padding: 8px 30px 6px 6px; border-radius: 18px; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.4), transparent 50%), linear-gradient(#a8eba0, #5fbf62); border: 2px solid var(--navy); box-shadow: 0 3px 0 var(--navy), inset 0 3px 0 rgba(255,255,255,.4); }
 .fan-board .col { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
-.fan-board .cl { text-align: center; font-family: var(--fd); font-size: 13px; color: #fff; text-shadow: 0 1px 0 #1f5a28, 0 0 2px #1f5a28; }
+.fan-board .cl { align-self: center; padding: 1px 10px; border-radius: 9px; background: var(--navy-a); border: 1.5px solid rgba(255,255,255,.7); color: #fff; text-align: center; font-family: var(--fd); font-weight: 800; font-synthesis: none; font-size: 12px; }
 .fan-board .foe { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 28px; font-weight: 900; color: #ff5a3a; -webkit-text-stroke: 1.5px var(--navy); paint-order: stroke fill; animation: fanNudge 1s infinite; }
 .fan-slot { position: relative; width: 72px; height: 74px; border: 3px dashed rgba(255,255,255,.95); border-radius: 15px; background: rgba(255,255,255,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px; }
 .fan-slot.full { border: 2px solid var(--navy); background: linear-gradient(#fff, #eef6ff); box-shadow: 0 3px 0 var(--navy), inset 0 0 0 2px var(--fc); }
@@ -352,7 +352,7 @@
 .fan-banner .faces { position: absolute; left: 0; right: 0; bottom: -2px; display: flex; justify-content: center; align-items: flex-end; }
 .fan-banner .face { margin: 0 -14px; filter: drop-shadow(0 4px 0 rgba(28,43,94,.35)); }
 .fan-banner .face.mid { z-index: 1; }
-.fan-banner .bt { position: absolute; left: 12px; top: 10px; display: flex; flex-direction: column; color: #fff; text-shadow: 0 2px 0 var(--navy); }
+.fan-banner .bt { position: absolute; left: 12px; top: 32px; display: flex; flex-direction: column; color: #fff; text-shadow: 0 2px 0 var(--navy); }
 .fan-banner .bt b { font-size: 28px; -webkit-text-stroke: 2px var(--navy); paint-order: stroke fill; }
 .fan-banner .bt span { font-size: 12px; font-weight: 800; }
 .fan-banner .rates { position: absolute; right: 8px; top: 10px; padding: 2px 8px; border-radius: 9px; background: var(--navy-a); color: #fff; font-size: 10.5px; font-weight: 700; border: 1.5px solid rgba(255,255,255,.5); }
@@ -518,7 +518,7 @@
 .fan-toast.out { opacity: 0; }
 
 @keyframes fanPulse { 50% { transform: scale(1.08); } }
-@keyframes fanGlow { 50% { box-shadow: 0 4px 0 #b65d00, 0 0 18px 4px rgba(255,230,110,.95); } }
+@keyframes fanGlow { 50% { box-shadow: 0 4px 0 var(--navy), 0 0 18px 4px rgba(255,230,110,.95); } }
 @keyframes fanBob { 50% { transform: translateY(-3px); } }
 @keyframes fanStamp { from { transform: scale(2.2); opacity: 0; } }
 @keyframes fanUp { from { transform: translateY(14px); opacity: 0; } }
@@ -981,7 +981,7 @@
 .fan-duboard > div.me.fake .n { color: #e2a300; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .fan-whale .run, .fan-whale .run span, .fan-vipcard.whale { animation: none; } }
 .fan-tog:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--navy); }
-.fan-chest:active { transform: translateX(-50%) translateY(3px); box-shadow: 0 1px 0 var(--navy); }
+.fan-chest:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--navy); }
 .fan-chrow:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--navy); }
 .fan-chrow.lock .nm b { color: #8f96b0; }
 .fan-st:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--navy); }
