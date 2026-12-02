@@ -33,6 +33,7 @@ G.WM = G.WM || {};
   // app: { id, titleKey | title(), icon, rect, mount(bodyEl, world), render(world), onClose? }
   W.apps = {};
   W.els = {};
+  W.suffix = {};   // 창 제목 뒤 붙임 { id: ' (…)' } — 화면 전용, 상태 모델 밖이라 저장 안 됨
   W.register = app => { W.apps[app.id] = app; };
 
   W.mountDOM = (root, world, onChange) => {
@@ -88,7 +89,7 @@ G.WM = G.WM || {};
   W.sync = () => {
     for (const id in W.els) {
       const app = W.apps[id], el = W.els[id];
-      el.querySelector('.win-name').textContent = app.title ? app.title(W.world) : G.t(app.titleKey);
+      el.querySelector('.win-name').textContent = (app.title ? app.title(W.world) : G.t(app.titleKey)) + (W.suffix[id] || '');
       el.querySelector('.win-icon').replaceChildren(G.Assets ? G.Assets.iconEl(app.icon, app.glyph) : '');
       W.place(id);
     }

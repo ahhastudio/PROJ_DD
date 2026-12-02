@@ -149,3 +149,21 @@ test('mp_absent_keeps_raw_mp2', () => {
   assert.deepStrictEqual(P(back.mp2), P(JSON.parse(str).mp2));
   assert.deepStrictEqual(P(JSON.parse(G0.Save.serialize(back)).mp2), P(JSON.parse(str).mp2));
 });
+
+test('mp_halt_never_exceeds_60s_at_any_speed', () => {
+  for (const mul of [1, 20, 100]) {
+    const w = G.Save.newWorld(7, NOW);
+    G.MP.unlock(w.mp2, 'godMode', 'test');
+    assert.ok(G.MP.toggle(w.mp2, 'master', NOW)); assert.ok(G.MP.toggle(w.mp2, 'godMode', NOW));
+    const rate = G.MP.rate(w.mp2);
+    w.mp2.gauge = 100 - rate * 0.25 * Math.floor(mul / 2) - 0.01;   // 호출 중간 조각에서 튕긴다
+    G.Clock.TIME_MUL = mul;
+    try {
+      const realMs = SL, ev = G.Clock.step(w, realMs * mul, NOW);   // 실시간 250ms가 배속으로 부풀려진 한 번의 호출
+      assert.strictEqual(ev.filter(e => e.type === 'mpCrash').length, 1);
+      const realNow = NOW + realMs;
+      assert.ok(w.mp2.haltUntil - realNow <= 60000, 'x' + mul + ' remaining ' + (w.mp2.haltUntil - realNow));
+      assert.ok(G.MP.haltLeft(w.mp2, realNow) <= 60);
+    } finally { G.Clock.TIME_MUL = 1; }
+  }
+});

@@ -29,3 +29,11 @@ test('topmost open window', () => {
   const s = G.WM.newState(); G.WM.open(s, 'a'); G.WM.open(s, 'b'); G.WM.minimize(s, 'b');
   assert.equal(G.WM.top(s), 'a');
 });
+
+test('wm_suffix_not_saved', () => {
+  const s = G.WM.newState(); G.WM.open(s, 'a');
+  G.WM.suffix.a = ' (x)';
+  assert.ok(!JSON.stringify(s).includes('(x)'));
+  assert.deepEqual(Object.keys(s).sort(), ['topZ', 'wins']);
+  delete G.WM.suffix.a;
+});

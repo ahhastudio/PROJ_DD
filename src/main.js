@@ -50,8 +50,10 @@
     G.XiuView.onEvents(events, world);
     G.FanView.onEvents(events, world);
     if (G.MPView) G.MPView.onEvents(events, world);
+    if (G.MPCrash) G.MPCrash.onEvents(events, world);
     for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
     G.WM.renderAll();
+    if (G.MPCrash) G.MPCrash.render(world);
     G.Desktop.render();
     G.GuideView.render(world);
   });

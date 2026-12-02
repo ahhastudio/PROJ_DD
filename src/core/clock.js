@@ -43,7 +43,8 @@ G.Clock = G.Clock || {};
         if (bt && C.fanBattleHook && bt.ev.length) C.fanBattleHook(bt, bt.ev);
       }
       if (G.MP && w.mp2) for (const e of G.MP.tick(w, sec, now, fanRunNow)) events.push(e);
-      left -= ms; now += ms;
+      // now는 벽시계 — 배속(TIME_MUL)으로 부풀린 조각이어도 실제 시각만큼만 전진 (튕김 haltUntil이 배속에 안 늘어난다)
+      left -= ms; now += ms / (C.TIME_MUL > 0 ? C.TIME_MUL : 1);
     }
     return events;
   };
