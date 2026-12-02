@@ -1,6 +1,8 @@
 'use strict';
 // 노드 설명 — 「사면 무엇이 달라지나」를 플레이어 말로. DOM 없음 · 규칙 · 수치는 바꾸지 않고 읽기만 한다.
-//   Dev.explain(w, id) → { id, lv, next, what:{key, vars}, live:[{k, now, after, ctx}], ui:[목표] }
+//   Dev.explain(w, id, obs) → { id, lv, next, what:{key, vars}, live:[{k, now, after, ctx}], ui:[목표] }
+//     obs   (고를 때) 화면이 잰 지금 개발 속도/초. 계산 몫(자동 · 배속 카드)을 넘는 만큼을 직접 플레이 몫으로 보고
+//           손 배율(· 막힘 배율) 변화에 맞춰 늘린다 — 없으면 계산 몫만
 //     what  효과 한 줄 글 키(dev.x.<id>, 매크로는 dev.x.macro)와 그 레벨 값
 //     live  지금 세계에서 계산한 전 → 후 숫자(바뀌는 것만). k = 글 키 dev.live.<k>, ctx = 카드 · 행동 id
 //     ui    사면 새로 생기거나 바뀌는 화면 자리(view가 반짝인다): card:<기능> · queue · slots · inst · idle · slot:<묶음> · mp:gauge
@@ -28,17 +30,12 @@ G.Dev = G.Dev || {};
     return r;
   };
   // 칸 1 카드가 다 될 때까지 남은 초(계산할 수 있는 몫만 — 손으로 하는 행동은 빼고)
-  M.eta = w => {
+  M.eta = (w, extra) => {
     const id = slot0(w), nx = live0(w, id);
     if (!nx) return null;
-    const r = Dev.idleRate(w, 0, id, true), rate = r[0] + r[1] + (Dev.macroRate ? Dev.macroRate(w, id) : 0);
+    const r = Dev.idleRate(w, 0, id, true), rate = r[0] + r[1] + (Dev.macroRate ? Dev.macroRate(w, id) : 0) + (extra || 0);
     const left = Math.max(0, nx.need - num(w.dev.prog && w.dev.prog[nx.key], 0));
     return rate > 0 ? left / rate : null;
-  };
-  // 행동 1번(게임이 도는 시간은 1초)에 쌓이는 분석
-  M.per = (w, pid, act) => {
-    const P = Dev.PROJ[pid], dev = w.dev;
-    return P.acts[act] * Dev.fam(dev, 'ana.hand') * (Dev.WALL[act] ? Dev.fam(dev, 'ana.wall') : 1);
   };
   M.idle = w => CFG().idleRate * Dev.fam(w.dev, 'ana.idle');
   M.closed = w => (Dev.fam(w.dev, 'logger') ? M.idle(w) * CFG().closedMul : 0);
@@ -60,17 +57,6 @@ G.Dev = G.Dev || {};
   Dev.snap = w => ({ ana: M.ana(w), money: M.money(w), usersT: M.usersT(w), offH: M.offH(w) });
 
   // ── 어느 카드 · 행동으로 보여 줄지 ──
-  const handPick = w => {   // 칸 1 카드의 첫 손 행동(벽 행동 빼고), 없으면 배속 카드의 「게임이 도는 시간」
-    const id = slot0(w), P = id && Dev.PROJ[id];
-    if (P) for (const a in P.acts) if (!Dev.WALL[a]) return { card: id, act: a };
-    return { card: 'gameSpeed', act: 'idleSec' };
-  };
-  const wallPick = w => {
-    const id = slot0(w), P = id && Dev.PROJ[id];
-    if (P) for (const a in P.acts) if (Dev.WALL[a]) return { card: id, act: a };
-    for (const pid in Dev.PROJ) for (const a in Dev.PROJ[pid].acts) if (Dev.WALL[a]) return { card: pid, act: a };
-    return null;
-  };
   const needPick = (w, first) => {   // first = 처음 만들 카드(need.new), 아니면 단계 올리기(need.step)
     const ok = id => { const nx = Dev.next(w, id); return nx && !nx.fix && (nx.step === 1) === first; };
     const id = slot0(w);
@@ -98,25 +84,26 @@ G.Dev = G.Dev || {};
   };
 
   // 가족 → 보여 줄 숫자들. 숫자 하나 = (세계 → 값)과 ctx
-  const rowsFor = (fam, w) => {
+  //   speed = { ana: 세계 → 개발 속도/초, eta: 세계 → 칸 1 남은 초 } (직접 플레이 몫 포함)
+  const rowsFor = (fam, w, speed) => {
     const out = [];
     const add = (k, f, ctx) => out.push({ k, f, ctx: ctx || null });
-    if (fam === 'ana.hand') { const p = handPick(w); add(p.act === 'idleSec' ? 'perSec' : 'per', x => M.per(x, p.card, p.act), p); add('ana', M.ana); add('eta', M.eta, { card: slot0(w) }); }
-    else if (fam === 'ana.idle') { add('idle', M.idle); add('ana', M.ana); add('eta', M.eta, { card: slot0(w) }); add('closed', M.closed); }
-    else if (fam === 'ana.wall') { const p = wallPick(w); if (p) add('per', x => M.per(x, p.card, p.act), p); add('eta', M.eta, { card: slot0(w) }); }
+    const sp = () => { add('ana', speed.ana); add('eta', speed.eta, { card: slot0(w) }); };
+    if (fam === 'ana.hand' || fam === 'ana.wall') sp();
+    else if (fam === 'ana.idle') { sp(); add('closed', M.closed); }
     else if (fam.indexOf('ana.macro.') === 0 || fam === 'ana.macro' || fam === 'intern') {
       const grp = fam.indexOf('ana.macro.') === 0 ? Dev.MACRO[fam.slice(10)].grp : null;
-      const pid = grp ? macroPick(w, grp) : slot0(w);
-      if (pid) add('macro', x => (Dev.macroRate ? Dev.macroRate(x, pid) : 0), { card: pid });
-      add('ana', M.ana); add('eta', M.eta, { card: slot0(w) });
+      const pid = grp ? macroPick(w, grp) : null;
+      if (pid && pid !== slot0(w)) add('macro', x => (Dev.macroRate ? Dev.macroRate(x, pid) : 0), { card: pid });
+      sp();
     }
     else if (fam === 'logger') add('closed', M.closed);
     else if (fam === 'queue') add('queue', M.queue);
     else if (fam === 'slots') add('slots', M.slots);
     else if (fam === 'need.new' || fam === 'need.step') {
       const pid = needPick(w, fam === 'need.new');
-      if (pid) add('need', x => Dev.next(x, pid).need, { card: pid });
-      add('eta', M.eta, { card: slot0(w) });
+      add('eta', speed.eta, { card: slot0(w) });
+      if (pid && pid !== slot0(w)) add('need', x => Dev.next(x, pid).need, { card: pid });
     }
     else if (fam === 'need.fix' || fam === 'ahead') { const p = fixPick(w); if (p) add(p.broken ? 'fix' : 'fixIf', x => fixNeed(x, p.card), { card: p.card }); }
     else if (fam === 'spd.risk' || fam === 'gauge.rate') add('gauge', M.gauge);
@@ -138,6 +125,11 @@ G.Dev = G.Dev || {};
   // 효과 글 값: 그 레벨에서 더하는 크기
   const stepAdd = (e, lv) => (Array.isArray(e.add) ? num(e.add[lv - 1], 0) : e.add);
   const pct = v => Math.round(Math.abs(v) * 100);
+  // 그 카드 한 칸의 개발 속도(창이 돌 때 방치 + 매크로)가 몇 % 느나
+  const speedUp = (w, id, nl, pid) => {
+    const w2 = Dev.bumped(w, id, nl), r = x => M.idle(x) + Dev.macroRate(x, pid), a = r(w), b = r(w2);
+    return a > 0 ? Math.round((b / a - 1) * 100) : 100;
+  };
   const whatOf = (w, n, nl) => {
     const e = n.eff.find(x => x.fam) || null, a = e ? stepAdd(e, nl) : 0, vars = { v: pct(a) };
     let key = 'dev.x.' + n.id;
@@ -148,10 +140,21 @@ G.Dev = G.Dev || {};
     else if (n.id === 'us.vault') vars.v = Math.round(a * 60);
     else if (n.id === 'us.lifetime') vars.v = a;
     else if (n.id === 'pt.autofix') vars.v = Math.round(a * CFG().idleRate * 1000) / 1000;
-    else if (e && e.fam.indexOf('ana.macro.') === 0) {
-      const k = e.fam.slice(10), mac = Dev.MACRO[k];
+    else if (e && /^need\.(new|step|fix)$/.test(e.fam)) {   // 필요량 −x% = 속도 +(1/(1−x) − 1)
+      const now = Dev.fam(w.dev, e.fam), after = Dev.fam(Dev.bumped(w, n.id, nl).dev, e.fam);
+      vars.v = Math.round((now / after - 1) * 100);
+    }
+    else if (e && e.fam.indexOf('ana.macro.') === 0) {   // 그 묶음 카드의 속도가 얼마나 느나(지금 = 방치 + 매크로)
+      const k = e.fam.slice(10), mac = Dev.MACRO[k], pid = macroPick(w, mac.grp);
       key = 'dev.x.macro';
-      vars.grp = mac.grp; vars.acts = Object.keys(mac.acts); vars.first = nl === 1;
+      vars.grp = mac.grp; vars.acts = Object.keys(mac.acts);
+      vars.v = pid ? speedUp(w, n.id, nl, pid) : Math.round(100 / Math.max(1, nl - 1));
+    }
+    else if (n.id === 'ana.intern') {   // 매크로 ×2: 칸에 걸린 매크로 속도 기준(없으면 100%)
+      let a0 = 0, a1 = 0;
+      const w2 = Dev.bumped(w, n.id, nl);
+      for (const s of w.dev.slots || []) if (s && s.p && Dev.PROJ[s.p]) { a0 += Dev.macroRate(w, s.p); a1 += Dev.macroRate(w2, s.p); }
+      vars.v = a0 > 0 ? Math.round((a1 / a0 - 1) * 100) : 100;
     }
     return { key, vars };
   };
@@ -169,14 +172,19 @@ G.Dev = G.Dev || {};
     return [...new Set(ui)];
   };
 
-  Dev.explain = (w, id) => {
+  Dev.explain = (w, id, obs) => {
     const n = Dev.NODE[id];
     if (!n || !w || !w.dev) return null;
     const lv = lvOf(w.dev, id), nl = Math.min(n.max, lv + 1);
     const out = { id, lv, next: nl, what: whatOf(w, n, nl), live: [], ui: uiOf(n) };
     if (lv >= n.max) return out;
     const w2 = Dev.bumped(w, id, nl), seen = {};
-    for (const e of n.eff) for (const r of rowsFor(e.flag || e.fam, w)) {
+    // 직접 플레이 몫: 잰 속도 − 계산 몫. 칸 1 카드에만 들어가고 손(막힘 행동이면 막힘도) 배율을 탄다
+    const hand = Math.max(0, num(obs, 0) - M.ana(w)), c0 = slot0(w), P0 = c0 && Dev.PROJ[c0];
+    const wallCard = !!P0 && Object.keys(P0.acts).some(a => Dev.WALL[a]);
+    const kOf = x => (x === w ? 1 : (Dev.fam(x.dev, 'ana.hand') / Dev.fam(w.dev, 'ana.hand')) * (wallCard ? Dev.fam(x.dev, 'ana.wall') / Dev.fam(w.dev, 'ana.wall') : 1));
+    const speed = { ana: x => M.ana(x) + hand * kOf(x), eta: x => M.eta(x, live0(w, c0) ? hand * kOf(x) : 0) };
+    for (const e of n.eff) for (const r of rowsFor(e.flag || e.fam, w, speed)) {
       if (seen[r.k]) continue;
       const now = r.f(w), after = r.f(w2);
       if (now == null && after == null) continue;

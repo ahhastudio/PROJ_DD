@@ -202,7 +202,7 @@ G.DevView = G.DevView || {};
   V.letterOk = key => { uiOf(V.world.dev).letterOk = key; changed(); };
   V.dequeue = i => { Dev().dequeue(V.world, i); changed(); };
   V.buy = id => {
-    const w = V.world, s0 = Dev().snap(w), x = Dev().explain(w, id), slots0 = w.dev.slots.length;
+    const w = V.world, s0 = Dev().snap(w), x = Dev().explain(w, id, V.anaRate), slots0 = w.dev.slots.length;
     const r = Dev().buy(w, id);
     if (!r.ok) { toast(F.why(r.why), 'bad'); return false; }
     V.onEvents([r.ev], w);
@@ -210,7 +210,10 @@ G.DevView = G.DevView || {};
     // 산 순간 보이는 변화: 상태 표시줄 전 → 후 · 터미널 빌드 한 줄 · 새로 생긴 자리 반짝임
     const t = Date.now();
     V.pops = V.pops || {};
-    for (const p of F.pops(s0, Dev().snap(w))) V.pops[p.k] = { txt: p.txt, until: t + 3200 };
+    // 개발 속도는 잰 값(직접 플레이 몫 포함)으로: explain의 전 → 후가 있으면 그것을 쓴다
+    const s1 = Dev().snap(w), ar = x.live.find(l => l.k === 'ana');
+    if (ar) { s0.ana = ar.now; s1.ana = ar.after; } else s1.ana = s0.ana;
+    for (const p of F.pops(s0, s1)) V.pops[p.k] = { txt: p.txt, until: t + 3200 };
     V.log = (V.log || []).concat(F.buildLine(id, r.ev.lv, x)).slice(-3);
     V.logUntil = t + 9000;
     changed();
@@ -425,6 +428,9 @@ G.DevView = G.DevView || {};
 
   // ── 오른쪽: 속성 패널 ──
   const sec = (title, ...kids) => h('div.dvi-sec', null, h('div.dvi-h', { text: title }), ...kids);
+  // 지금 숫자 전 → 후 줄(속성 패널 · 1초마다 그 자리만 고친다 — 잰 개발 속도가 바뀌므로)
+  const liveRows = live => (live.length ? [h('div.dvi-now', { text: G.t('dev.insp.now') })] : []).concat(live.map(l => h('div.dvi-eff.live', null,
+    h('span.dvi-fam', { text: l.label }), h('span.dvi-ch', null, h('span.now', { text: l.now }), h('span.arr', { text: '→' }), h('b.aft', { text: l.after })))));
   const nodeInsp = (w, id, v) => {
     const n = Dev().NODE[id], u = uiOf(w.dev);
     const head = h('div.dvi-head', null,
@@ -434,12 +440,10 @@ G.DevView = G.DevView || {};
       h('p.dvi-joke', { text: '“' + G.t('dev.n.' + id + '.d') + '”' }));
     const parts = [head];
     // 효과: 「사면 무엇이 달라지나」 한 줄(주) + 지금 세계 숫자 전 → 후
-    const ex = F.explain(Dev().explain(w, id));
+    const ex = F.explain(Dev().explain(w, id, V.anaRate));
     if (v.state === 'max') { parts.push(h('div.dvi-max', { text: '✓ ' + G.t('dev.insp.max') }), h('p.dvi-what.done', { text: ex.what })); return parts; }
     parts.push(h('div.dvi-sec.eff', null, h('div.dvi-h', { text: G.t('dev.insp.eff', { lv: v.lv + 1 }) }), h('p.dvi-what', { text: ex.what }),
-      ex.live.length ? h('div.dvi-now', { text: G.t('dev.insp.now') }) : null,
-      ...ex.live.map(l => h('div.dvi-eff.live', null,
-        h('span.dvi-fam', { text: l.label }), h('span.dvi-ch', null, h('span.now', { text: l.now }), h('span.arr', { text: '→' }), h('b.aft', { text: l.after }))))));
+      h('div.dvi-live', { 'data-id': id }, ...liveRows(ex.live))));
     if (v.reqs.length || v.later !== undefined) {
       const rows = v.reqs.map(r => h('div.dvi-req' + (r.ok ? '.ok' : '.no'), null, h('span.mk', { text: r.ok ? '✓' : '✗' }), h('span', { text: G.t(r.key, r.vars) })));
       if (v.later !== undefined) rows.push(h('div.dvi-later', null, h('span.mk', { text: '↳' }), h('span', { text: v.later ? G.t('dev.insp.later', { cond: G.t(v.later.key, v.later.vars) }) : G.t('dev.insp.laterNone') })));
@@ -626,6 +630,13 @@ G.DevView = G.DevView || {};
     q('users').textContent = G.t('dev.top.users', { n: G.fmt(Math.floor(dev.users || 0)) });
     q('rating').textContent = '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1);
     q('ana').textContent = G.t('dev.top.ana', { r: F.rate(Math.max(0, anaRate)) });
+    V.anaRate = Math.max(0, anaRate);
+    const lv = E.insp.querySelector('.dvi-live');
+    if (lv && Date.now() - (V.liveAt || 0) > 1000) {
+      V.liveAt = Date.now();
+      const id = lv.getAttribute('data-id'), x = Dev().NODE[id] && Dev().explain(w, id, V.anaRate);
+      if (x) { const rows = liveRows(F.explain(x).live), key = rows.map(r => r.textContent).join('|'); if (key !== lv.dataset.key) { lv.dataset.key = key; lv.replaceChildren(...rows); } }
+    }
     q('offline').textContent = G.t('dev.top.offline', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') });
     // 산 직후: 바뀐 칸은 잠깐 「전 → 후」로 반짝, 터미널에 빌드 줄
     const tn = Date.now();

@@ -9,7 +9,7 @@ const world = () => { const w = G.Save.newWorld(3, NOW); w.dev = Dev.newState();
 const row = (x, k) => x.live.find(r => r.k === k);
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, msg + ': ' + a + ' vs ' + b);
 
-test('explain_hand_multiplier_shows_per_action_and_eta', () => {
+test('explain_hand_multiplier_shows_dev_speed_and_eta', () => {
   const w = world();
   w.dev.nodes['spd.clock'] = 1;
   w.dev.slots[0].p = 'gameSpeed';
@@ -18,25 +18,34 @@ test('explain_hand_multiplier_shows_per_action_and_eta', () => {
   assert.strictEqual(x.what.key, 'dev.x.ana.postit');
   assert.strictEqual(x.what.vars.v, 50);
   assert.strictEqual(x.next, 1);
-  // 배속 카드: 게임이 도는 1초 = 분석 1 → 1.5
-  const per = row(x, 'perSec');
-  assert.deepStrictEqual(P(per.ctx), { card: 'gameSpeed', act: 'idleSec' });
-  close(per.now, 1, 'per now'); close(per.after, 1.5, 'per after');
+  G.setLang('ko');
+  assert.strictEqual(G.DevView.fmt.explain(x).what, '개발 속도 +50%');
+  // 손 · 행동 · 벽 줄은 없다: 개발 속도와 남은 시간만
+  assert.deepStrictEqual(P(x.live.map(r => r.k)), ['ana', 'eta']);
   const ana = row(x, 'ana');
   close(ana.now, 1, 'ana now'); close(ana.after, 1.5, 'ana after');
-  // 남은 분석 200 → 1/초면 200초, 1.5/초면 133초
+  // 남은 200 → 1/초면 200초, 1.5/초면 133초
   const eta = row(x, 'eta');
   close(eta.now, 200, 'eta now'); close(eta.after, 200 / 1.5, 'eta after');
   // 원래 세계는 그대로
   assert.strictEqual(w.dev.nodes['ana.postit'], undefined);
 });
 
-test('explain_hand_uses_slot_card_action', () => {
+test('explain_hand_uses_measured_speed_for_play_share', () => {
   const w = world();
-  w.dev.slots[0].p = 'xp';   // 자원: 레벨업 6
-  const per = row(Dev.explain(w, 'ana.postit'), 'per');
-  assert.deepStrictEqual(P(per.ctx), { card: 'xp', act: 'levelUp' });
-  close(per.now, 6, 'now'); close(per.after, 9, 'after');
+  w.dev.slots[0].p = 'xp';   // 자원 카드: 직접 플레이로만 쌓인다(계산 몫 = 방치 0.05)
+  w.dev.prog['xp:1'] = 0;
+  assert.deepStrictEqual(P(Dev.explain(w, 'ana.postit').live), [], 'no measured speed: nothing to scale');
+  const x = Dev.explain(w, 'ana.postit', 2.05);   // 잰 속도 2.05 = 방치 0.05 + 직접 2
+  const ana = row(x, 'ana');
+  close(ana.now, 2.05, 'now'); close(ana.after, 0.05 + 2 * 1.5, 'after');
+  const eta = row(x, 'eta'), need = Dev.next(w, 'xp').need;
+  close(eta.now, need / 2.05, 'eta now'); close(eta.after, need / 3.05, 'eta after');
+  // 막힘 감지기: 막힘 행동이 없는 카드면 속도는 그대로
+  assert.ok(!row(Dev.explain(w, 'ana.stuck', 2.05), 'ana'));
+  w.dev.slots[0].p = 'stageSkip';
+  const st = row(Dev.explain(w, 'ana.stuck', 2.05), 'ana');
+  close(st.after, 0.05 + 2 * 2, 'wall card doubles play share');
 });
 
 test('explain_users_and_price_translate_to_money', () => {
@@ -87,17 +96,15 @@ test('explain_macro_and_need_cut', () => {
   const x = Dev.explain(w, 'ana.m.battle');
   assert.strictEqual(x.what.key, 'dev.x.macro');
   assert.strictEqual(x.what.vars.grp, 'fight');
-  assert.strictEqual(x.what.vars.first, true);
-  const m = row(x, 'macro');
-  assert.strictEqual(m.ctx.card, 'enemyHp');
-  assert.strictEqual(m.now, 0);
-  close(m.after, (4.5 / 60 * 4 + 2.25 / 60 * 2), 'macro Lv1 rate');
+  assert.ok(x.what.vars.v > 100, 'macro Lv1 speeds the card up a lot: ' + x.what.vars.v);
+  const m = row(x, 'ana');
+  close(m.after - m.now, (4.5 / 60 * 4 + 2.25 / 60 * 2), 'macro Lv1 rate');
+  close(x.what.vars.v, Math.round((4.5 / 60 * 4 + 2.25 / 60 * 2) / (Dev.CFG.idleRate * 2) * 100), 'percent of the card speed');
   assert.deepStrictEqual(P(x.ui), ['slot:fight']);
   const n = Dev.explain(w, 'ana.pattern');
-  const r = row(n, 'need');
-  assert.strictEqual(r.ctx.card, 'enemyHp');
-  assert.strictEqual(r.now, Dev.needOf('enemyHp', 1));
-  assert.strictEqual(r.after, Math.round(Dev.needOf('enemyHp', 1) * 0.9));
+  assert.strictEqual(n.what.vars.v, 11, 'need −10% = speed +11%');
+  const r = row(n, 'eta'), need = Dev.needOf('enemyHp', 1), rate = Dev.CFG.idleRate * 2;
+  close(r.now, need / rate, 'eta now'); close(r.after, Math.round(need * 0.9) / rate, 'eta after');
 });
 
 test('explain_every_node_has_text_and_finite_numbers', () => {
