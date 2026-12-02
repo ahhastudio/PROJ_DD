@@ -2,7 +2,8 @@
 // ModPal 기능표 — 위험은 초당 게이지 %. 글 키 mp.f.<id> · mp.f.<id>.d
 // 단축키 Alt+Shift+글자: 크롬이 쓰는 Alt+Shift+I(의견 보내기) · T(도구 모음) · B(북마크 바)는 피한다
 G.MP = G.MP || {};
-G.MP.CFG = { decay: 2, haltMs: 60000, warn: 70 };
+// lumpSec: 기능을 켤 때 그 기능의 위험률 × lumpSec(초)를 게이지에 한 번 얹는다 — 지급 · 뽑기처럼 한 순간에만 읽히는 기능을 켰다 끄는 꼼수 방지
+G.MP.CFG = { decay: 2, haltMs: 60000, warn: 70, lumpSec: 30 };
 G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
 {
   const V = (id, cat, tier, steps, riskAt, hotkey, key) => ({ id, kind: 'value', key: key || id, cat, tier, steps, riskAt, hotkey });

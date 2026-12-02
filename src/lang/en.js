@@ -1663,7 +1663,7 @@
     "mp.why.noQuest": "No quests in progress",
     "mp.why.noSource": "No source available",
     "mp.why.chapter": "Clear chapter {ch}",
-    "mp.why.afford": "Not enough PAL",
+    "mp.why.afford": "Not enough currency",
     "mp.why.owned": "Already unlocked",
     "mp.why.max": "Already at max",
     "mp.f.master": "Enable mods",

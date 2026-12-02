@@ -165,5 +165,5 @@
 .mp-hung-btns { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 6px; }
 .mp-hung-btns button { padding: 5px 12px; border: 1px solid #8a90a6; border-radius: 4px; background: #f7f8fb; color: #1d2130; font: inherit; }
 .mp-hung-btns button:hover { background: #fff; border-color: #3ddc97; }
-.mp-hung-left { padding: 0 14px 10px; text-align: right; font-size: 11px; color: #8a90a6; }
+.mp-hung-left { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 3px 12px; border-radius: 12px; background: rgba(29,33,48,.82); color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; cursor: default; white-space: nowrap; }
 .mp-crash-banner { margin-top: 6px; padding: 4px 10px; border-radius: 6px; background: rgba(255,93,108,.15); color: var(--mp-red); font-size: 12px; font-weight: 600; }

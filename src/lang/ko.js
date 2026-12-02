@@ -1662,7 +1662,7 @@
     "mp.why.noQuest": "진행 중인 의뢰가 없어요",
     "mp.why.noSource": "획득처가 없어요",
     "mp.why.chapter": "{ch}장 클리어 필요",
-    "mp.why.afford": "PAL이 모자라요",
+    "mp.why.afford": "재화가 모자라요",
     "mp.why.owned": "이미 가진 기능이에요",
     "mp.why.max": "이미 최대 단계예요",
     "mp.f.master": "모드 사용",

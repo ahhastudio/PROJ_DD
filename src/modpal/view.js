@@ -37,7 +37,11 @@ G.MPView = G.MPView || {};
     const msg = id === 'shards' ? G.t('mp.done.shards', { hero: G.t('fan.hero.' + arg), n: f.n })
       : id === 'questRush' ? G.t('mp.done.questRush', { n: r.out.n }) : G.t('mp.done.' + id);
     toast(msg, 'unlock'); G.Sfx.play('coin');
-    if (r.events && r.events.length) V.onEvents(r.events, V.world);
+    if (r.events && r.events.length) {
+      V.onEvents(r.events, V.world);
+      if (G.MPCrash) G.MPCrash.onEvents(r.events, V.world);
+      if (G.FanView && G.FanView.onEvents) G.FanView.onEvents(r.events, V.world);
+    }
     changed();
   };
   V.buy = (id, step) => {

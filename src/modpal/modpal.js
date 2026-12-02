@@ -71,6 +71,13 @@ G.MP = G.MP || {};
     if (!f || !['toggle', 'value', 'edit', 'master'].includes(f.kind)) return false;
     if (!owns(mp, id) || MP.halted(mp, now)) return false;
     mp.on[id] = !mp.on[id];
+    if (mp.on[id]) {
+      // 켤 때 덩어리: 위험률 × lumpSec. 마스터를 켜면 이미 켜 둔 기능 전체의 비율만큼(마스터 자체는 위험 없음)
+      const rate = id === 'master' ? MP.rate(mp) : mp.on.master ? featRate(mp, f) : 0;
+      if (rate > 0 && G.Overload.bump(mp, rate * CFG().lumpSec, now, CFG()) === 'crash') {
+        for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
+      }
+    }
     return true;
   };
   const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -97,15 +104,16 @@ G.MP = G.MP || {};
     return MP.curValue(mp, id);
   };
   const stepIdx = (f, v) => Math.max(0, f.steps.indexOf(v));
+  const featRate = (mp, f) => {
+    if (f.kind === 'toggle') return f.risk || 0;
+    if (f.kind === 'value') return f.riskAt[stepIdx(f, MP.curValue(mp, f.id))];
+    if (f.kind === 'edit') return f.riskPer * MP.curValue(mp, f.id);
+    return 0;
+  };
   MP.rate = mp => {
     if (!mp.on.master) return 0;
     let r = 0;
-    for (const f of MP.FEATURES) {
-      if (f.kind === 'master' || !mp.on[f.id]) continue;
-      if (f.kind === 'toggle') r += f.risk || 0;
-      else if (f.kind === 'value') r += f.riskAt[stepIdx(f, MP.curValue(mp, f.id))];
-      else if (f.kind === 'edit') r += f.riskPer * MP.curValue(mp, f.id);
-    }
+    for (const f of MP.FEATURES) if (f.kind !== 'master' && mp.on[f.id]) r += featRate(mp, f);
     return r;
   };
   MP.mods = (mp, now) => {
@@ -129,7 +137,11 @@ G.MP = G.MP || {};
       }
     }
     const src = MP.source(mp);
-    if (src && src.tick) { const r = src.tick(w, srcState(mp, src), sec, now, !!running); if (r) events.push(...[].concat(r)); }
+    if (src && src.tick) {
+      // 출처가 던져도 시계 전체가 서지 않게: 그 출처 칸만 새로 만들고 계속 간다
+      try { const r = src.tick(w, srcState(mp, src), sec, now, !!running); if (r) events.push(...[].concat(r)); }
+      catch (e) { mp.src[src.id] = src.newState(); }
+    }
     return events;
   };
   // 한 번 쓰는 기능. 효과는 G.Fan 공개 함수로만. 효과 뒤 덩어리만큼 게이지 — 튕겨도 효과는 이미 들어갔다
@@ -141,20 +153,20 @@ G.MP = G.MP || {};
     if (MP.halted(mp, now)) return no('mp.why.halted');
     if (!w.fan || !G.Clock.fanRunning(w)) return no('mp.why.noGame');
     const fan = w.fan;
-    let out = {};
+    let out = {}, fanEvents = [];
     if (id === 'shards') {
       if (typeof arg !== 'string' || !fan.heroes[arg]) return no('mp.why.noHero');
       G.Fan.addCopy(fan, arg, f.n);
     } else if (id === 'stageSkip') {
       const r = G.Fan.skipStage(fan, now);
       if (!r) return no('mp.why.noSkip');
-      out = r;
+      out = r; fanEvents = r.events || [];
     } else if (id === 'questRush') {
       const n = G.Fan.questRush(fan, now);
       if (!n) return no('mp.why.noQuest');
       out = { n };
     } else return no('mp.why.unknown');
-    const events = [];
+    const events = fanEvents.slice();
     if (G.Overload.bump(mp, f.lump, now, CFG()) === 'crash') {
       for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
       events.push({ type: 'mpCrash' });

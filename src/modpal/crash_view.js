@@ -20,10 +20,9 @@ G.MPCrash = G.MPCrash || {};
         h('div', null, h('b', { text: G.t('mp.crash.title') }), h('p', { text: G.t('mp.crash.body') }))),
       h('div.mp-hung-btns', null,
         h('button', { onclick: () => { C.dismissed = mp.haltUntil; C.render(w); } }, G.t('mp.crash.wait')),
-        h('button', { onclick: () => { const b = G.WM.els.fantasy && G.WM.els.fantasy.querySelector('.wb-x'); if (b) b.click(); } }, G.t('mp.crash.close'))),
-      left);
+        h('button', { onclick: () => { const b = G.WM.els.fantasy && G.WM.els.fantasy.querySelector('.wb-x'); if (b) b.click(); } }, G.t('mp.crash.close'))));
     C.left = left; C.dlg = dlg;
-    return h('div.mp-hung', null, dlg);
+    return h('div.mp-hung', null, dlg, left);   // 남은 시간은 대화상자 밖 — [응답 대기] 뒤에도 보인다
   };
 
   C.render = w => {

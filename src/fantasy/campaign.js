@@ -71,10 +71,13 @@ G.Fan = G.Fan || {};
   Fan.skipStage = (fan, now) => {
     const i = FD.stageIndex(fan.stage);
     if (i < 0 || i !== FD.stageIndex(fan.best) + 1) return null;
-    const r = Fan.clearStage(fan, fan.stage, now);
-    fan.stage = Fan.nextStage(fan.stage) || fan.stage;
+    const stage = fan.stage, r = Fan.clearStage(fan, stage, now), next = Fan.nextStage(stage);
+    // sim.js의 첫 클리어와 같은 사건: fanClear + 해금마다 fanUnlock, 마지막 스테이지면 멈춤(엔딩)
+    const events = [{ type: 'fanClear', stage, rewards: r.rewards }];
+    for (const key of r.unlocks) events.push({ type: 'fanUnlock', key, stage });
+    if (next) fan.stage = next; else fan.stats.stopped = true;
     if (Fan.dropBattle) Fan.dropBattle(fan);
-    return { stage: fan.best, rewards: r.rewards, unlocks: r.unlocks };
+    return { stage: fan.best, rewards: r.rewards, unlocks: r.unlocks, events };
   };
 
   // 깬 곳까지의 해금을 모두 연다(사건 없음) — 해금이 새로 생기기 전의 저장을 불러올 때
