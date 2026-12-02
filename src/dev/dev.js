@@ -37,6 +37,17 @@ G.Dev = G.Dev || {};
     if (box) INBOX.delete(fan);
     return box || null;
   };
+  // 행동 예산(CFG.actCap): 키마다 모아 둔 횟수. 실행 상태라 저장하지 않는다(새로 불러오면 가득 — 많아야 actCap번)
+  const BUDGET = new WeakMap();
+  const budget = (dev, box, sec) => {
+    const cap = CFG().actCap || {}, per = CFG().actCapSec > 0 ? CFG().actCapSec : 60;
+    let b = BUDGET.get(dev);
+    if (!b) { b = {}; BUDGET.set(dev, b); }
+    for (const k in cap) {
+      b[k] = Math.min(cap[k], (k in b ? b[k] : cap[k]) + sec / per);
+      if (box && box[k] > 0) { const n = Math.min(box[k], b[k]); box[k] = n; b[k] -= n; }
+    }
+  };
 
   // 다음 개발 단계: step 1 = 해금, value 기능은 단계마다 하나씩(caps + 2). 끝이면 null.
   Dev.needOf = (id, step) => {
@@ -190,6 +201,7 @@ G.Dev = G.Dev || {};
     if (!(typeof sec === 'number' && sec > 0 && isFinite(sec))) sec = 0;
     Dev.syncSlots(dev);
     const box = takeInbox(w.fan);
+    budget(dev, box, sec);
     const hand = fam(dev, 'ana.hand'), wall = fam(dev, 'ana.wall');
     dev.prog = dev.prog || {};
     dev.stats = dev.stats || { earned: 0, hand: 0, auto: 0, done: 0 };

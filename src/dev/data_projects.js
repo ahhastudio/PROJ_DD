@@ -9,6 +9,8 @@ G.Dev.CFG = {
   nodeCost: [0, 150, 2000, 9000, 50000, 75000, 80000, 700000], nodeCostMul: 1.15,
   stageUsers: [0, 3000, 15000, 30000, 45000, 60000],
   patchMin: [0, 45, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],
+  // 공짜로 되풀이되는 행동(버튼 · 화면 열기)의 분석 예산: 키마다 최대 actCap[k]번까지 모아 두고 actCapSec마다 1번씩 다시 찬다(연타 방지)
+  actCap: { fakePay: 2, vipView: 2, journalOpen: 2 }, actCapSec: 60,
 };
 // 벽 행동: 가족 ana.wall이 곱해진다(막힐수록 빨리 만들어진다, 설계서 5-2)
 G.Dev.WALL = { bossLose: true, fakePay: true };

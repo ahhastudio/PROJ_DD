@@ -244,3 +244,24 @@ test('dev_text_keys_ko_en', () => {
     assert.strictEqual(G.LANG.zh[k], G.LANG.en[k]);
   }
 });
+
+// I3: 공짜로 되풀이되는 행동(가짜 충전 · VIP 화면 · 수첩 열기)은 행동 키마다 분당 예산 → 연타로 vipEdit · whale을 몇 분 만에 끝내지 못한다
+test('dev_cheap_acts_budget_per_minute', () => {
+  const w = world();
+  assert.ok(Dev.assign(w, 0, 'vipEdit').ok);
+  const per = PT('vipEdit', 'fakePay'), need = Dev.next(w, 'vipEdit').need, cap = Dev.CFG.actCap.fakePay;
+  acts(w, 'fakePay', 100);                       // 한 순간에 100번
+  Dev.tick(w, 0, NOW, true);
+  const got = w.dev.prog['vipEdit:1'] || 0;
+  assert.ok(got <= cap * per + 1e-9, 'burst capped: ' + got);
+  assert.ok(got >= per, 'first click still counts');
+  // 5분 동안 1초마다 가짜 충전 + VIP 화면: 끝나지 않는다
+  for (let s = 0; s < 300; s++) { acts(w, 'fakePay', 1); acts(w, 'vipView', 1); Dev.tick(w, 1, NOW, true); }
+  assert.ok(!w.mp2.owned.vipEdit, 'vipEdit not done by 5 min of spam: ' + w.dev.prog['vipEdit:1'] + '/' + need);
+  // 분당 한 번(사람 · 봇의 보통 클릭)은 다 쳐 준다
+  const w2 = world();
+  assert.ok(Dev.assign(w2, 0, 'vipEdit').ok);
+  for (let m = 0; m < 5; m++) { acts(w2, 'fakePay', 1); for (let s = 0; s < 60; s++) Dev.tick(w2, 1, NOW, true); }
+  const idle = 5 * 60 * Dev.CFG.idleRate;
+  assert.ok(Math.abs(w2.dev.prog['vipEdit:1'] - (5 * per + idle)) < 1e-6, 'one click a minute is fully counted: ' + w2.dev.prog['vipEdit:1']);
+});
