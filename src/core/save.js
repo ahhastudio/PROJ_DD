@@ -386,7 +386,12 @@ G.Save = G.Save || {};
         } else d = null;
       }
     } catch (e) { d = null; }
-    return d || Dev.newState();
+    if (!d) {   // 새 칸: 옛 튕김은 이미 치른 것으로(첫 틱에 한꺼번에 별점이 깎이지 않게)
+      d = Dev.newState();
+      const c = w && w.mp2 && w.mp2.crashes;
+      if (Number.isInteger(c) && c > 0) d.seen.crash = c;
+    }
+    return d;
   };
   S.loadDev = loadDev;
   S.deserialize = (str, now = Date.now()) => {

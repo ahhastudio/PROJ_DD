@@ -24,7 +24,7 @@ G.Dev = G.Dev || {};
     // ── S 게임 속도: Lv n = gameSpeed n단계 분석 열기. 레벨마다 다른 가지를 하나씩 요구해 배속만 파지 못하게 한다 ──
     N('spd.clock', 'S', 12, 7, 7, 0, ['core.laptop'], [{ fam: 'spd.open', add: 1 }],
       { lvPre: { 2: [{ feat: 'gameSpeed' }], 3: ['us.button'], 4: ['qa.trycatch'], 5: ['pt.diff'], 6: ['us.pro'], 7: [{ id: 'ana.multi', lv: 2 }] } }),
-    N('spd.smooth', 'S', 12, 5, 3, 3, [{ id: 'spd.clock', lv: 3 }], [{ fam: 'spd.risk', add: 0.15 }], soon()),   // Task 11: 배속 위험
+    N('spd.smooth', 'S', 12, 5, 3, 3, [{ id: 'spd.clock', lv: 3 }], [{ fam: 'spd.risk', add: 0.15 }]),   // 배속 위험(spd.risk)
     // ── A 분석 자동화 ──
     N('ana.postit', 'A', 10, 7, 5, 0, ['core.laptop'], [{ fam: 'ana.hand', add: 0.5 }]),
     N('ana.logger', 'A', 8, 7, 1, 1, ['ana.postit'], [{ flag: 'logger' }, { fam: 'ana.idle', add: 1 }]),   // 첫 자동화
@@ -49,16 +49,16 @@ G.Dev = G.Dev || {};
     N('ana.intern', 'A', 2, 5, 1, 7, ['ana.m.chores', { id: 'ana.multi', lv: 3 }, 'ana.queue'],
       [{ fam: 'ana.macro', add: 1 }, { flag: 'intern' }], Object.assign({ cap: true }, soon())),
     // ── Q 품질(Task 11) ──
-    N('qa.trycatch', 'Q', 10, 11, 3, 1, ['core.laptop'], [{ fam: 'gauge.rate', add: 0.1 }], soon('firstCrash')),
-    N('qa.restart', 'Q', 8, 11, 2, 2, ['qa.trycatch'], [{ fam: 'halt.ms', add: -20000 }], soon()),
-    N('qa.throttle', 'Q', 10, 13, 1, 2, ['qa.trycatch'], [{ flag: 'throttle' }], soon()),
-    N('qa.testbot', 'Q', 6, 11, 3, 3, ['qa.restart'], [{ fam: 'rating.hit', add: 0.2 }], soon()),
-    N('qa.stab', 'Q', 8, 13, 3, 3, ['qa.throttle'], [{ fam: 'gauge.rate', add: 0.1 }, { flag: 'riskTable' }], soon()),
-    N('qa.buffer', 'Q', 6, 14, 2, 4, ['qa.stab'], [{ fam: 'gauge.lump', add: 0.25 }], soon()),
-    N('qa.beta', 'Q', 5, 13, 1, 4, ['qa.testbot', 'qa.stab'], [{ flag: 'beta' }], soon()),
-    N('qa.changelog', 'Q', 4, 11, 3, 4, ['qa.testbot'], [{ fam: 'rating.rec', add: 0.5 }], soon()),
-    N('qa.replies', 'Q', 2, 11, 2, 5, ['qa.changelog'], [{ fam: 'event.hit', add: 0.25 }], soon()),
-    N('qa.feature', 'Q', 2, 14, 1, 6, ['qa.buffer', 'qa.replies'], [{ flag: 'feature' }, { fam: 'gauge.decay', add: 1 }], Object.assign({ cap: true }, soon())),
+    N('qa.trycatch', 'Q', 10, 11, 3, 1, ['core.laptop'], [{ fam: 'gauge.rate', add: 0.1 }], { cond: 'firstCrash' }),
+    N('qa.restart', 'Q', 8, 11, 2, 2, ['qa.trycatch'], [{ fam: 'halt.ms', add: -20000 }]),
+    N('qa.throttle', 'Q', 10, 13, 1, 2, ['qa.trycatch'], [{ flag: 'throttle' }]),
+    N('qa.testbot', 'Q', 6, 11, 3, 3, ['qa.restart'], [{ fam: 'rating.hit', add: 0.2 }]),
+    N('qa.stab', 'Q', 8, 13, 3, 3, ['qa.throttle'], [{ fam: 'gauge.rate', add: 0.1 }, { flag: 'riskTable' }]),
+    N('qa.buffer', 'Q', 6, 14, 2, 4, ['qa.stab'], [{ fam: 'gauge.lump', add: 0.25 }]),
+    N('qa.beta', 'Q', 5, 13, 1, 4, ['qa.testbot', 'qa.stab'], [{ flag: 'beta' }]),
+    N('qa.changelog', 'Q', 4, 11, 3, 4, ['qa.testbot'], [{ fam: 'rating.rec', add: 0.5 }]),
+    N('qa.replies', 'Q', 2, 11, 2, 5, ['qa.changelog'], [{ fam: 'event.hit', add: 0.25 }]),
+    N('qa.feature', 'Q', 2, 14, 1, 6, ['qa.buffer', 'qa.replies'], [{ flag: 'feature' }, { fam: 'gauge.decay', add: 1 }], { cap: true }),
     // ── P 패치 대응(Task 12) ──
     N('pt.diff', 'P', 14, 11, 3, 2, ['core.laptop'], [{ fam: 'need.fix', add: 0.1 }, { flag: 'diff' }], soon('firstPatch')),
     N('pt.tracer', 'P', 16, 11, 3, 3, ['pt.diff'], [{ fam: 'need.fix', add: 0.1 }], soon()),

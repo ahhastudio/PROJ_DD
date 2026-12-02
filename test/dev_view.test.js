@@ -86,12 +86,12 @@ test('devmap_labels_clear_of_nodes_and_each_other', () => {
 
 test('nodeview_lists_every_requirement_and_real_condition', () => {
   const w = world();
-  let v = Dev.nodeView(w, 'qa.trycatch');
+  let v = Dev.nodeView(w, 'pt.diff');
   assert.strictEqual(v.state, 'locked');
-  assert.deepStrictEqual(P(v.later), { key: 'dev.cond.firstCrash', vars: {} }, 'soon node shows its real condition');
+  assert.deepStrictEqual(P(v.later), { key: 'dev.cond.firstPatch', vars: {} }, 'soon node shows its real condition');
   assert.deepStrictEqual(P(v.reqs.map(r => [r.key, r.ok])), [['dev.cond.soon', false], ['dev.cond.pre', true]]);
-  assert.strictEqual(v.tier, 1);
-  v = Dev.nodeView(w, 'spd.smooth');
+  assert.strictEqual(v.tier, 2);
+  v = Dev.nodeView(w, 'pt.tracer');
   assert.strictEqual(v.later, null, 'soon without a later condition');
   v = Dev.nodeView(w, 'us.vault');
   assert.strictEqual(v.later, undefined, 'not a soon node');

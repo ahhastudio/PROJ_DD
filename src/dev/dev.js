@@ -170,7 +170,7 @@ G.Dev = G.Dev || {};
       delete dev.prog[nx.key];
       const mp = w.mp2;
       if (mp && mp.owned && G.MP) {
-        if (nx.step === 1) G.MP.unlock(mp, id, 'dev'); else G.MP.raise(mp, id, 'dev');
+        if (nx.step === 1) G.MP.unlock(mp, id, 'dev'); else G.MP.raise(mp, id, 'dev', now, w, ev);
       }
       dev.stats.done++;
       ev.push({ type: 'devDone', id, step: nx.step });

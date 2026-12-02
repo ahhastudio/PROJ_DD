@@ -38,6 +38,7 @@ G.Dev = G.Dev || {};
   Dev.onShip = (w, id, step) => {
     const ev = [], dev = w && w.dev, P = Dev.PROJ[id];
     if (!dev || typeof dev !== 'object' || !P) return ev;
+    if (fam(dev, 'beta')) dev.rating = clampR(num(dev.rating, CFG().rating0) + 0.1);   // qa.beta: 배포 때 별점 +0.1
     const u0 = Math.max(0, num(dev.users, 0));
     const burst = Math.min(1, fam(dev, 'users.burst'));
     if (burst > 0) {
@@ -79,6 +80,7 @@ G.Dev = G.Dev || {};
     if (bk > 0) r -= bk * C.brokenHitMin * min;
     else if (!hit && r < C.ratingAim) r = Math.min(C.ratingAim, r + C.recoverMin * fam(dev, 'rating.rec') * min);
     r = clampR(r);
+    if (fam(dev, 'feature')) r = Math.max(r, 3.5);   // qa.feature: 별점 하한
     dev.rating = r;
     if (before - r >= 0.1 - 1e-9) ev.push({ type: 'devRating', d: before - r });
     if (sec > 0) {

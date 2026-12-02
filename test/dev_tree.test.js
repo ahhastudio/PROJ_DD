@@ -66,10 +66,10 @@ test('tree_all_reachable_no_hidden', () => {
   } finally { Dev.condMet = orig; }
   // soon(Phase 2가 지운다): 소비자가 아직 없는 가지만
   const soon = Dev.NODES.filter(n => n.cond === 'soon').map(n => n.id).sort();
-  const want = Dev.NODES.filter(n => n.br === 'Q' || n.br === 'P' || /^ana\.(m\.|multi|intern)/.test(n.id) ||
-    ['us.cm', 'us.meme', 'spd.smooth'].includes(n.id)).map(n => n.id).sort();
+  const want = Dev.NODES.filter(n => n.br === 'P' || /^ana\.(m\.|multi|intern)/.test(n.id) ||
+    ['us.cm', 'us.meme'].includes(n.id)).map(n => n.id).sort();
   assert.deepStrictEqual(soon, want);
-  assert.strictEqual(Dev.nodeView(w, 'qa.trycatch').why.key, 'dev.cond.soon');
+  assert.strictEqual(Dev.nodeView(w, 'pt.diff').why.key, 'dev.cond.soon');
 });
 
 test('tree_first_click_speed', () => {

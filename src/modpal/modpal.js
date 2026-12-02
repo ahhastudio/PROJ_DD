@@ -17,6 +17,23 @@ G.MP = G.MP || {};
     if (!f || !f.steps) return 0;
     return MP.devAll === true ? f.steps.length - 1 : Math.max(0, Math.min(f.steps.length - 1, mp.caps[id] || 0));
   };
+  const offAll = mp => { for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false; mp.thr = {}; };
+  // 출처 조율(tune): 출처가 안 주면 null = 지금과 같다. 숫자가 아니면 그 칸은 기본값
+  const fin = v => typeof v === 'number' && isFinite(v);
+  MP.tuneOf = w => {
+    const mp = w && w.mp2, src = MP.source(mp);
+    if (!src || typeof src.tune !== 'function') return null;
+    let t;
+    try { t = src.tune(w, srcState(mp, src)); } catch (e) { return null; }
+    if (!t || typeof t !== 'object') return null;
+    const pos = (v, d) => (fin(v) && v > 0 ? v : d);
+    return { rateMul: pos(t.rateMul, 1), spdMul: pos(t.spdMul, 1), lumpMul: fin(t.lumpMul) && t.lumpMul >= 0 ? t.lumpMul : 1, decayMul: pos(t.decayMul, 1),
+      haltMs: fin(t.haltMs) && t.haltMs >= 0 ? t.haltMs : null, throttle: t.throttle === true };
+  };
+  MP.cfgOf = w => {
+    const t = MP.tuneOf(w);
+    return t ? Object.assign({}, CFG(), t.haltMs == null ? {} : { haltMs: t.haltMs }, { decay: CFG().decay * t.decayMul }) : Object.assign({}, CFG());
+  };
   const srcName = s => (typeof s === 'string' && s ? s.slice(0, 16) : 'src');
   MP.unlock = (mp, id, source) => {
     const f = feat(id);
@@ -26,7 +43,7 @@ G.MP = G.MP || {};
     else if (f.kind === 'edit') mp.values[id] = f.min;
     return true;
   };
-  MP.raise = (mp, id, source) => {
+  MP.raise = (mp, id, source, now, w, events) => {
     const f = feat(id);
     if (!f || f.kind !== 'value' || !(mp.owned && mp.owned[id])) return false;
     const c = (mp.caps[id] || 0) + 1;
@@ -35,8 +52,10 @@ G.MP = G.MP || {};
     mp.stepSrc = mp.stepSrc || {};
     mp.stepSrc[id + ':' + c] = srcName(source);
     // 켜진 채 단계를 올리면 새 단계 위험 × lumpSec를 한 번 얹는다(켰다 끄기 꼼수 방지와 같은 규칙)
-    if (mp.on && mp.on.master && mp.on[id] && f.riskAt[c] > 0 && G.Overload.bump(mp, f.riskAt[c] * CFG().lumpSec, Date.now(), CFG()) === 'crash') {
-      for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
+    const t = MP.tuneOf(w);
+    if (mp.on && mp.on.master && mp.on[id] && f.riskAt[c] > 0 && G.Overload.bump(mp, f.riskAt[c] * CFG().lumpSec * (t ? t.lumpMul : 1), typeof now === 'number' ? now : Date.now(), MP.cfgOf(w)) === 'crash') {
+      offAll(mp);
+      if (Array.isArray(events)) events.push({ type: 'mpCrash' });
     }
     return true;
   };
@@ -54,7 +73,7 @@ G.MP = G.MP || {};
     const st = srcState(mp, src), o = src.offer(w, st, f, step);
     if (!o.ok) return { ok: false, why: o.why };
     if (!src.pay(w, st, f, step)) return { ok: false, why: { key: 'mp.why.afford' } };
-    if (step == null) MP.unlock(mp, id, src.id); else MP.raise(mp, id, src.id);
+    if (step == null) MP.unlock(mp, id, src.id); else MP.raise(mp, id, src.id, now, w);
     return { ok: true };
   };
   MP.acquire = (w, id, now) => {
@@ -70,17 +89,17 @@ G.MP = G.MP || {};
     if (n > f.steps.length) return { ok: false, why: { key: 'mp.why.max' } };
     return acq(w, id, now, n);
   };
-  MP.toggle = (mp, id, now) => {
+  MP.toggle = (mp, id, now, w) => {
     const f = feat(id);
     if (!f || !['toggle', 'value', 'edit', 'master'].includes(f.kind)) return false;
     if (!owns(mp, id) || MP.halted(mp, now)) return false;
     mp.on[id] = !mp.on[id];
+    if (mp.thr) delete mp.thr[id];   // 플레이어가 만지면 자동 차단 기록은 지운다
     if (mp.on[id]) {
+      const t = MP.tuneOf(w);
       // 켤 때 덩어리: 위험률 × lumpSec. 마스터를 켜면 이미 켜 둔 기능 전체의 비율만큼(마스터 자체는 위험 없음)
       const rate = id === 'master' ? MP.rate(mp) : mp.on.master ? featRate(mp, f) : 0;
-      if (rate > 0 && G.Overload.bump(mp, rate * CFG().lumpSec, now, CFG()) === 'crash') {
-        for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
-      }
+      if (rate > 0 && G.Overload.bump(mp, rate * CFG().lumpSec * (t ? t.lumpMul : 1), now, MP.cfgOf(w)) === 'crash') offAll(mp);
     }
     return true;
   };
@@ -114,11 +133,12 @@ G.MP = G.MP || {};
     if (f.kind === 'edit') return f.riskPer * MP.curValue(mp, f.id);
     return 0;
   };
-  MP.rate = mp => {
+  const risky = (mp, t, f) => featRate(mp, f) * (t && f.id === 'gameSpeed' ? t.spdMul : 1);
+  MP.rate = (mp, t) => {
     if (!mp.on.master) return 0;
     let r = 0;
-    for (const f of MP.FEATURES) if (f.kind !== 'master' && mp.on[f.id]) r += featRate(mp, f);
-    return r;
+    for (const f of MP.FEATURES) if (f.kind !== 'master' && mp.on[f.id]) r += risky(mp, t, f);
+    return r * (t ? t.rateMul : 1);
   };
   MP.mods = (mp, now) => {
     if (!mp || !mp.on || !mp.on.master || MP.halted(mp, now)) return G.Fan.NO_MODS;
@@ -131,15 +151,36 @@ G.MP = G.MP || {};
     }
     return { mul: k => (k in mul ? mul[k] : 1), flag: k => !!flag[k] };
   };
+  // 과열 자동 차단: 게이지가 warn 이상이면 켜진 기능 중 위험이 가장 큰 것부터 하나씩 끄고, 40 아래로 내려오면 그것만 다시 켠다
+  const throttle = (mp, now, events, t) => {
+    if (!mp.on.master || MP.halted(mp, now)) return;
+    mp.thr = mp.thr || {};
+    if (mp.gauge >= CFG().warn) {
+      let best = null, hi = 0;
+      for (const f of MP.FEATURES) {
+        if (f.kind === 'master' || !mp.on[f.id]) continue;
+        const r = risky(mp, t, f);
+        if (r > hi) { hi = r; best = f.id; }
+      }
+      if (best) { mp.on[best] = false; mp.thr[best] = true; events.push({ type: 'mpThrottle', id: best, on: false }); }
+    } else if (mp.gauge < 40) {
+      for (const id of Object.keys(mp.thr)) {
+        delete mp.thr[id];
+        if (mp.thr && owns(mp, id) && !mp.on[id]) { mp.on[id] = true; events.push({ type: 'mpThrottle', id, on: true }); }
+      }
+    }
+  };
   MP.tick = (w, sec, now, running) => {
     const mp = w.mp2, events = [];
     if (!mp) return events;
+    const t = MP.tuneOf(w);
     if (running || mp.gauge > 0) {
-      if (G.Overload.step(mp, running ? MP.rate(mp) : 0, sec, now, CFG()) === 'crash') {
-        for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
+      if (G.Overload.step(mp, running ? MP.rate(mp, t) : 0, sec, now, MP.cfgOf(w)) === 'crash') {
+        offAll(mp);
         events.push({ type: 'mpCrash' });
       }
     }
+    if (t && t.throttle) throttle(mp, now, events, t);
     const src = MP.source(mp);
     if (src && src.tick) {
       // 출처가 던져도 시계 전체가 서지 않게: 그 출처 칸만 새로 만들고 계속 간다
@@ -171,8 +212,9 @@ G.MP = G.MP || {};
       out = { n };
     } else return no('mp.why.unknown');
     const events = fanEvents.slice();
-    if (G.Overload.bump(mp, f.lump, now, CFG()) === 'crash') {
-      for (const k of Object.keys(mp.on)) if (k !== 'master') mp.on[k] = false;
+    const t = MP.tuneOf(w);
+    if (G.Overload.bump(mp, f.lump * (t ? t.lumpMul : 1), now, MP.cfgOf(w)) === 'crash') {
+      offAll(mp);
       events.push({ type: 'mpCrash' });
     }
     return { ok: true, out, events };

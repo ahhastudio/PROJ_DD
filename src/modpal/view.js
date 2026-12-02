@@ -23,7 +23,7 @@ G.MPView = G.MPView || {};
     if (blocked()) return false;
     const mp = V.world.mp2;
     if (!MP.owned(mp, id)) { toast(G.t('mp.why.notOwned'), 'bad'); return false; }
-    if (!MP.toggle(mp, id, now())) return false;
+    if (!MP.toggle(mp, id, now(), V.world)) return false;
     G.Sfx.play('click');
     changed();
     return true;
@@ -181,7 +181,7 @@ G.MPView = G.MPView || {};
     g.querySelector('.fill').style.width = gv.toFixed(1) + '%';
     g.classList.toggle('hot', gv >= MP.CFG.warn);
     g.classList.toggle('halt', halted);
-    const r = MP.rate(mp);
+    const r = MP.rate(mp, MP.tuneOf(V.world));
     g.querySelector('.mp-g-sub').textContent = halted ? G.t('mp.recover', { s: MP.haltLeft(mp, t) }) : r > 0 && run ? G.t('mp.rate', { r: Math.round(r * 100) / 100 }) : '';
   };
 
