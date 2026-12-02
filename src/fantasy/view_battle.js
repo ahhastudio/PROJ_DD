@@ -276,7 +276,7 @@ G.FanBattleView = G.FanBattleView || {};
     // 보급함
     if (now - (S.lastChest || 0) > 500) {
       S.lastChest = now;
-      const p = G.Fan.supplyPending(fan, Date.now());
+      const p = G.Fan.supplyPending(fan, Date.now(), G.Clock.fanMods(V.world, Date.now()));
       S.chest.querySelector('.ct').textContent = V.dur(p.sec);
       S.chest.querySelector('.cbar i').style.width = (100 * p.sec / G.Fan.SUPPLY.cap) + '%';
       S.chest.classList.toggle('glow', p.sec >= 1800);

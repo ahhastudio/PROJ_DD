@@ -153,3 +153,17 @@ test('vip_mods_default_same', () => {
     assert.equal(Fan.speedMul(f, Fan.NO_MODS), exp ? 3 : 2);
   }
 });
+
+test('claim_supply_uses_vipEdit_and_idleUncap_mods', () => {
+  const mk = () => { const f = Fan.newGame(1, NOW); f.supplyAt = NOW - 100 * 3600 * 1000; return f; };
+  const base = Fan.claimSupply(mk(), NOW, Fan.NO_MODS).gold;
+  const vip = Fan.claimSupply(mk(), NOW, MM({ vipEdit: true }, { vipEditLv: 12 })).gold;
+  const unc = Fan.claimSupply(mk(), NOW, MM({ idleUncap: true })).gold;
+  assert.ok(vip > base); assert.ok(unc > vip);
+  // mods 없이 부르면 이전과 같다
+  assert.equal(Fan.claimSupply(mk(), NOW).gold, base);
+  // rush는 mods 칸 수를 따른다
+  const f = Fan.newGame(1, NOW); f.unlocked.rush = true; Fan.rollDay(f, NOW); f.daily.rush = 4;
+  assert.equal(Fan.rushCost(f, NOW), null);
+  assert.ok(Fan.rushCost(f, NOW, MM({ vipEdit: true }, { vipEditLv: 12 })) != null);
+});

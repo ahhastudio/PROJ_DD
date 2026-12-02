@@ -254,3 +254,23 @@ test('duel_top_cosmetic', () => {
   const m = g.mail.list.filter(x => x.key === 'duelWeek')[0];
   assert.ok(m.vars.rank > 1);
 });
+
+test('duel_top_cosmetic', () => {
+  const T = { flag: k => k === 'duelTop', mul: () => 1 };
+  const f = mk(); Fan.duelRoll(f, MON); f.duel.rating = 0;
+  const real = Fan.duelBoard(f, MON);
+  assert.equal(real.rank, 61); assert.ok(!real.fake);
+  const b = Fan.duelBoard(f, MON, T);
+  assert.equal(b.rank, 1); assert.equal(b.fake, true);
+  assert.ok(b.top[0].me);
+  assert.equal(b.top[0].rating, b.top[1].rating + 17);
+  assert.equal(b.top.length, 10);
+  assert.equal(f.duel.rating, 0);
+  assert.equal(Fan.duelBoard(f, MON, Fan.NO_MODS).rank, 61);
+  // 주간 정산은 진짜 순위
+  Fan.duelBoard(f, at(2026, 12, 13), T);
+  Fan.duelRoll(f, at(2026, 12, 14));
+  const ms = f.mail.list.filter(m => m.key === 'duelWeek');
+  assert.equal(ms.length, 1);
+  assert.equal(ms[0].vars.rank, 61);
+});

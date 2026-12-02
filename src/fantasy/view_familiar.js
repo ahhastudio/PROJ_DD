@@ -18,7 +18,7 @@ G.FanFamView = G.FanFamView || {};
     const s = fan.familiar;
     if (!s || !s.picked) return true;
     const lv = s.active ? Fan.familiarLv(fan, s.active) : 0;
-    return !!lv && lv < Fan.FAMILIAR.maxLv && (fan.cur.treat || 0) >= Fan.familiarCost(lv) * 3;
+    return !!lv && lv < Fan.FAMILIAR.maxLv && (fan.cur.treat || 0) >= Fan.familiarCost(lv, G.FanView && G.FanView.world ? G.Clock.fanMods(G.FanView.world, Date.now()) : undefined) * 3;
   };
   FV.info = fan => {
     const s = fan.familiar;

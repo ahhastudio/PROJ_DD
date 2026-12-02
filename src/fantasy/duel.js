@@ -49,14 +49,19 @@ G.Fan = G.Fan || {};
     return { rank, bots: b };
   };
   // duelTop(ModPal): 보여 주기만 바꾼다 — 내 줄 1위 · 표시 점수 = 1위 봇 + 17. d.rating · 주간 정산(rankIn)은 진짜 점수 그대로
+  // duelTop(ModPal)은 보여 주기만 바꾼다: 내 줄 1위 · 표시 점수 = 1위 봇 + 17. d.rating · 주간 정산(rankIn)은 진짜 값 그대로
   Fan.duelBoard = (fan, now = Date.now(), mods) => {
     Fan.duelRoll(fan, now);
     const d = ds(fan), wk = Fan.weekKey(now), { rank, bots: b } = rankIn(fan, wk, dayIdx(wk, now), d.rating);
     const all = b.map(x => ({ name: x.name, rating: x.rating, me: false }));
-    const fake = !!(mods && mods.flag && mods.flag('duelTop'));
-    all.push({ name: '', rating: fake ? Math.max(...b.map(x => x.rating)) + 17 : d.rating, me: true });
+    if (mods && mods.flag && mods.flag('duelTop')) {
+      all.sort((x, y) => y.rating - x.rating);
+      const shown = (all.length ? all[0].rating : d.rating) + 17;
+      return { rank: 1, fake: true, top: [{ name: '', rating: shown, me: true }].concat(all).slice(0, 10) };
+    }
+    all.push({ name: '', rating: d.rating, me: true });
     all.sort((x, y) => y.rating - x.rating || (x.me ? -1 : y.me ? 1 : 0));
-    return fake ? { rank: 1, fake: true, top: all.slice(0, 10) } : { rank, top: all.slice(0, 10) };
+    return { rank, top: all.slice(0, 10) };
   };
   const rewardOf = rank => { for (const [lim, r] of D.ranks) if (rank <= lim) return Object.assign({}, r); return Object.assign({}, D.ranks[D.ranks.length - 1][1]); };
 

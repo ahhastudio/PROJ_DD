@@ -16,7 +16,7 @@ G.FanRecruitView = G.FanRecruitView || {};
 
   const doRecruit = (V, fan, n) => {
     const rng = G.rng(fan.rs);
-    const r = G.Fan.recruit(fan, n, rng);
+    const r = G.Fan.recruit(fan, n, rng, G.Clock.fanMods(V.world, Date.now()));
     if (!r.ok) { V.toast(G.t('fan.ui.noDia')); return; }
     fan.rs = rng.state();
     V.dirty();

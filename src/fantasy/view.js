@@ -213,7 +213,7 @@ G.FanView = G.FanView || {};
     d.heroes = fan.team.some(id => id && (G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id)));
     d.recruit = !!fan.unlocked.recruit && (fan.cur.flyer > 0 || fan.cur.badge >= G.Fan.RECRUIT.badgeNeed);
     d.adv = G.FanAdv.anyDot(fan);
-    d.battle = G.Fan.supplyPending(fan, Date.now()).sec >= 3600 || (!!fan.stats.stopped && !G.Fan.allCleared(fan));
+    d.battle = G.Fan.supplyPending(fan, Date.now(), G.Clock.fanMods(w, Date.now())).sec >= 3600 || (!!fan.stats.stopped && !G.Fan.allCleared(fan));
     return d;
   };
 
