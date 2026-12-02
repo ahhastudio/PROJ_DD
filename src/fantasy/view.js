@@ -77,7 +77,7 @@ G.FanView = G.FanView || {};
   V.CUR_ICON = { gold: 'gold', xp: 'xp', dust: 'dust', dia: 'dia', flyer: 'flyer', badge: 'badge', stone: 'stone', coin: 'coin', trophy: 'trophy', medal: 'medal', treat: 'treat', ess1: 'ess1', ess2: 'ess2', ess3: 'ess3' };
   V.SLOT_ICON = { weapon: 'weapon', head: 'head', chest: 'chest_s', boots: 'boots' };
   V.Q_COLOR = ['#9aa5b1', '#4cbb5e', '#3a8ee6', '#a35ee8', '#f39a1c', '#ff4f6a'];
-  V.RAR_COLOR = { r: '#6fa0d0', sr: '#b06be0', ssr: '#ffb020', wanderer: '#2fc6a8' };
+  V.RAR_COLOR = { r: '#59a6ec', sr: '#a46cf0', ssr: '#ffb21a', wanderer: '#24c6a6' };   // css/fantasy.css --rar-* 과 같은 색
 
   V.fmt = n => G.Fan.fmt(n);   // 짧은 수(campaign.js). 수선의 G.fmt와 따로
   // 비용 한 칸: 아이콘 + 수(모자라면 빨강)
