@@ -27,6 +27,10 @@ G.Fan = G.Fan || {};
     for (let i = 0; i < Fan.VIP.length; i++) if (Number.isFinite(e) && e >= Fan.VIP[i].exp) lv = i;
     return lv;
   };
+  // ModPal whale(큰손 띠): 화면 연출만. 규칙 · 재화는 그대로
+  Fan.whaleOn = mods => !!(mods && mods.flag && mods.flag('whale'));
+  // vipEdit가 등급을 바꿨는지(화면 표시용 — 정석 등급과 다를 때만 true)
+  Fan.vipEdited = (fan, mods) => !!(mods && mods.flag && mods.flag('vipEdit')) && Fan.vipLevel(fan, mods) !== Fan.vipLevel(fan);
   Fan.vipPerks = (fan, mods) => Fan.VIP[Fan.vipLevel(fan, mods)].perks;
 
   // 배속: 1 · 2, 3은 VIP 혜택이 있을 때만(없으면 2)

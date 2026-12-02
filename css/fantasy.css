@@ -900,3 +900,25 @@
 .fan-msbody .fan-seg .fan-ico { width: 13px; height: 13px; }
 /* 전술 시험: 진형 팁 */
 .fan-pztip { margin: 4px 0; padding: 4px 8px; border-radius: 9px; background: #e8f6f8; color: #1f6a78; font-weight: 700; }
+
+/* ── ModPal 과시 연출(Task 8): 규칙은 그대로, 보이는 것만 ── */
+.fan-whale { flex: none; overflow: hidden; white-space: nowrap; height: 22px; line-height: 22px; font-size: 12px; font-weight: 900; letter-spacing: .02em;
+  background: linear-gradient(90deg, #3a2a10, #6b4a12 50%, #3a2a10); border-bottom: 2px solid #ffd35a; box-shadow: 0 2px 6px rgba(255,200,60,.35); z-index: 2; }
+.fan-whale[hidden] { display: none; }
+.fan-whale .run { display: inline-flex; animation: fan-whale-run 18s linear infinite; }
+.fan-whale .run span { padding-right: 4em; background: linear-gradient(90deg, #fff1b8, #ffc94a 30%, #fff8d8 50%, #ffc94a 70%, #fff1b8); background-size: 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: fan-whale-shine 2.4s linear infinite; }
+@keyframes fan-whale-run { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes fan-whale-shine { from { background-position: 200% 0; } to { background-position: 0 0; } }
+.fan-power.whale { background: linear-gradient(#ffd35a, #c98a12); color: #4a2a00; box-shadow: 0 0 10px rgba(255,210,80,.75), inset 0 -2px 0 rgba(0,0,0,.2); }
+.fan-power.whale b { color: #fff; }
+.fan-power .crown { display: inline-flex; width: 15px; height: 15px; color: #fff4c0; filter: drop-shadow(0 0 3px rgba(255,230,120,.9)); }
+.fan-power .crown svg { width: 100%; height: 100%; }
+.fan-vipcard.whale { border-color: #fff1a0; box-shadow: 0 3px 0 #8a6416, 0 0 0 3px #ffc94a, 0 0 18px rgba(255,200,60,.8); animation: fan-vip-glow 2s ease-in-out infinite alternate; }
+@keyframes fan-vip-glow { from { box-shadow: 0 3px 0 #8a6416, 0 0 0 3px #ffc94a, 0 0 10px rgba(255,200,60,.5); } to { box-shadow: 0 3px 0 #8a6416, 0 0 0 3px #fff1a0, 0 0 22px rgba(255,220,90,.95); } }
+.fan-vipedit { opacity: .6; font-style: italic; }
+.fan-dutop .cell.fake { border-color: #ffd23a; background: #fff6cf; }
+.fan-dutop .cell.fake b { color: #c27000; }
+.fan-dureal { font-size: 9.5px; color: var(--sub); opacity: .55; font-weight: 600; }
+.fan-duboard > div.me.fake .n { color: #e2a300; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .fan-whale .run, .fan-whale .run span, .fan-vipcard.whale { animation: none; } }

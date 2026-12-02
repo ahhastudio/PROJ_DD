@@ -127,23 +127,25 @@ G.FanVipView = G.FanVipView || {};
     host.append(VV.head, VV.body);
   };
   VV.render = (V, w) => {
-    const fan = w.fan, lv = G.Fan.vipLevel(fan, G.Clock.fanMods(V.world, Date.now()));
+    const fan = w.fan, md = G.Clock.fanMods(V.world, Date.now()), lv = G.Fan.vipLevel(fan, md);
+    const show = { whale: G.Fan.whaleOn(md), edited: G.Fan.vipEdited(fan, md) };
     V.rebuild(VV.head, JSON.stringify([G.lang]), () => A.head(V, G.t('fan.adv.vip')));
-    V.rebuild(VV.body, JSON.stringify([G.lang, lv, fan.vip.exp, fan.vip.mute]), () => vipBody(V, fan, lv));
+    V.rebuild(VV.body, JSON.stringify([G.lang, lv, fan.vip.exp, fan.vip.mute, show]), () => vipBody(V, fan, lv, show));
   };
   const perkList = p => [
     p.supplyH ? G.t('fan.vip.p.supply', { n: p.supplyH }) : null,
     p.rushExtra ? G.t('fan.vip.p.rush', { n: p.rushExtra }) : null,
     p.speed3 ? G.t('fan.vip.p.speed') : null,
   ].filter(Boolean);
-  const vipBody = (V, fan, lv) => {
+  const vipBody = (V, fan, lv, show = {}) => {
     const T = G.Fan.VIP, next = T[lv + 1], exp = fan.vip.exp || 0;
     return [
-      h('div.fan-vipcard', null,
+      h('div.fan-vipcard' + (show.whale ? '.whale' : ''), null,
         h('div.lv', null, h('small', null, 'VIP'), h('b', null, String(lv))),
         h('div.grow', null, h('b', null, G.t(T[lv].title)),
           next ? h('div.fan-prog', null, h('i', { style: { width: Math.min(100, 100 * exp / next.exp) + '%' } }), h('em', null, exp + ' / ' + next.exp)) : null,
-          h('div.sm', null, next ? G.t('fan.vip.next', { n: next.exp - exp, lv: lv + 1 }) : G.t('fan.vip.max')))),
+          h('div.sm', null, next ? G.t('fan.vip.next', { n: Math.max(0, next.exp - exp), lv: lv + 1 }) : G.t('fan.vip.max')),
+          show.edited ? h('div.sm.fan-vipedit', null, G.t('fan.vip.edited')) : null)),
       h('button.fan-btn.y.wide.fan-viptop', { onclick: () => SV.fail(V, 'topup') }, V.icon('dia'), G.t('fan.vip.topup')),
       h('div.fan-sub.hint', null, G.t('fan.vip.hint')),
       fan.vip.mute ? h('div.fan-sub.hint', null, G.t('fan.vip.muted')) : null,

@@ -167,3 +167,19 @@ test('claim_supply_uses_vipEdit_and_idleUncap_mods', () => {
   assert.equal(Fan.rushCost(f, NOW), null);
   assert.ok(Fan.rushCost(f, NOW, MM({ vipEdit: true }, { vipEditLv: 12 })) != null);
 });
+
+test('show_helpers_whale_and_vip_edited', () => {
+  const f = Fan.newGame(1, NOW);
+  assert.equal(Fan.whaleOn(MM({ whale: true })), true);
+  assert.equal(Fan.whaleOn(MM({})), false);
+  assert.equal(Fan.whaleOn(Fan.NO_MODS), false);
+  assert.equal(Fan.whaleOn(undefined), false);
+  assert.equal(Fan.vipEdited(f, MM({ vipEdit: true }, { vipEditLv: 9 })), true);
+  assert.equal(Fan.vipEdited(f, MM({ vipEdit: true }, { vipEditLv: 0 })), false);   // 정석 등급과 같으면 수정 표시 없음
+  assert.equal(Fan.vipEdited(f, MM({}, { vipEditLv: 9 })), false);
+  assert.equal(Fan.vipEdited(f, Fan.NO_MODS), false);
+  // whale은 규칙에 닿지 않는다
+  const before = JSON.stringify(f);
+  assert.equal(Fan.vipLevel(f, MM({ whale: true })), 0);
+  assert.equal(JSON.stringify(f), before);
+});

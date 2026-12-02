@@ -161,12 +161,13 @@ G.FanView = G.FanView || {};
   V.mount = (body, w) => {
     V.world = w;
     V.top = h('div.fan-top');
+    V.whale = h('div.fan-whale', { hidden: true });   // ModPal 큰손 띠(위쪽 금빛 흐르는 글)
     V.panes = {};
     const main = h('div.fan-main');
     for (const t of TABS) { const p = h('div.fan-pane.fan-pane-' + t.id); V.panes[t.id] = p; main.append(p); }
     V.nav = h('nav.fan-nav');
     V.toastHost = h('div.fan-toasts');
-    V.root = h('div.fan', null, V.top, main, V.nav, V.toastHost);
+    V.root = h('div.fan', null, V.top, V.whale, main, V.nav, V.toastHost);
     body.append(V.root);
     V.root.addEventListener('pointerdown', () => { V.hold = true; V.holdAt = performance.now(); });
     addEventListener('pointerup', () => { V.hold = false; }); addEventListener('pointercancel', () => { V.hold = false; });
@@ -198,11 +199,17 @@ G.FanView = G.FanView || {};
   const renderTop = (w) => {
     const fan = w.fan;
     const mails = G.Fan.mailPending(fan);
-    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails]);
+    const whale = G.Fan.whaleOn(G.Clock.fanMods(w, Date.now()));   // ModPal 큰손 띠: 연출만
+    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails, whale]);
     if (V.sig.top === sig) return;
     V.sig.top = sig;
+    V.whale.hidden = !whale;
+    if (whale) {
+      const msg = G.t('fan.whale.banner', { name: G.t('fan.whale.me') });
+      V.whale.replaceChildren(h('div.run', null, h('span', null, msg), h('span', { 'aria-hidden': 'true' }, msg)));
+    }
     V.top.replaceChildren(
-      h('div.fan-power', { title: G.t('fan.ui.teamPower') }, h('b', null, '⚡'), V.fmt(G.Fan.teamPower(fan))),
+      h('div.fan-power' + (whale ? '.whale' : ''), { title: G.t('fan.ui.teamPower') }, whale ? h('i.crown', { title: G.t('fan.whale.crown') }, V.icon('crown')) : null, h('b', null, '⚡'), V.fmt(G.Fan.teamPower(fan))),
       h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur', { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c]))))),
       // 우편: 안 받은 보상 수 배지
       h('button.fan-topmail', { title: G.t('fan.mail.title'), onclick: () => G.FanAdv.open(V, 'mail') }, V.icon('mail'), mails ? h('span.n', null, mails > 99 ? '99+' : String(mails)) : null));

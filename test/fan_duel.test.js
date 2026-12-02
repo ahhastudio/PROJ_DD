@@ -274,3 +274,13 @@ test('duel_top_cosmetic', () => {
   assert.equal(ms.length, 1);
   assert.equal(ms[0].vars.rank, 61);
 });
+
+test('duel_top_reward_rank_is_real', () => {
+  const T = { flag: k => k === 'duelTop', mul: () => 1 };
+  const f = mk(); Fan.duelRoll(f, MON); f.duel.rating = 0;
+  const real = Fan.duelBoard(f, MON), top = Fan.duelBoard(f, MON, T);
+  assert.equal(top.realRank, real.rank);
+  assert.equal(Fan.duelRewardRank(top), 61);
+  assert.equal(Fan.duelRewardRank(real), 61);
+  assert.equal(real.realRank, undefined);
+});

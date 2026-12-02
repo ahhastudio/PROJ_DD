@@ -91,7 +91,7 @@ G.FanDuelView = G.FanDuelView || {};
       return;
     }
     const d = fan.duel || Fan.newDuel();
-    const sig = JSON.stringify([G.lang, d, oppKey(fan, now), fan.cur.medal, V.partsTick, Math.floor(now / 60000)]);
+    const sig = JSON.stringify([G.lang, d, oppKey(fan, now), fan.cur.medal, V.partsTick, Math.floor(now / 60000), !!mods(V).flag('duelTop')]);
     V.rebuild(S.body, sig, () => listView(V, fan, now), 'list');
   };
 
@@ -107,10 +107,11 @@ G.FanDuelView = G.FanDuelView || {};
     const def = d.def.some(Boolean);
     return [
       h('div.fan-card.fan-dutop', null,
-        h('div.cell', null, h('span', null, G.t('fan.du.rank')), h('b', null, '#' + b.rank)),
+        h('div.cell' + (b.fake ? '.fake' : ''), null, h('span', null, G.t('fan.du.rank')), h('b', null, '#' + b.rank, b.fake ? ' ★' : ''),
+          b.fake ? h('small.fan-dureal', null, G.t('fan.du.realRank', { r: b.realRank })) : null),
         h('div.cell', null, h('span', null, G.t('fan.du.rating')), h('b', null, String(d.rating))),
         h('div.cell', null, h('span', null, G.t('fan.du.left')), h('b', null, left + '/' + D().daily)),
-        h('div.wk.fan-sub', null, G.t('fan.du.weekly'), ' ', Side.rewardRow(V, rankReward(b.rank)))),
+        h('div.wk.fan-sub', null, G.t('fan.du.weekly'), ' ', Side.rewardRow(V, rankReward(Fan.duelRewardRank(b))))),
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('duel'), G.t('fan.du.opps'), h('span.grow'),
           h('button.fan-btn.b.sm', { onclick: () => { if (Fan.duelRefresh(fan, Date.now())) V.dirty(); } }, G.t('fan.du.refresh'))),
@@ -135,8 +136,9 @@ G.FanDuelView = G.FanDuelView || {};
           h('span.grow'), h('span.t', null, ago(V, e.at, now))))) : h('div.fan-sub', null, G.t('fan.du.noLog'))),
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('crown'), G.t('fan.du.board')),
-        h('div.fan-duboard', null, ...b.top.map((x, i) => h('div' + (x.me ? '.me' : ''), null,
-          h('b.n', null, String(i + 1)), h('span.nm', null, x.me ? G.t('fan.du.me') : x.name), h('span.grow'), h('span.rt', null, String(x.rating))))),
+        h('div.fan-duboard', null, ...b.top.map((x, i) => h('div' + (x.me ? '.me' : '') + (x.me && b.fake ? '.fake' : ''), null,
+          h('b.n', null, x.me && b.fake ? '★' : String(i + 1)), h('span.nm', null, x.me ? G.t('fan.du.me') : x.name),
+          x.me && b.fake ? h('small.fan-dureal', null, G.t('fan.du.realRank', { r: b.realRank })) : null, h('span.grow'), h('span.rt', null, String(x.rating))))),
         b.rank > 10 ? h('div.fan-duboard', null, h('div.me', null, h('b.n', null, String(b.rank)), h('span.nm', null, G.t('fan.du.me')), h('span.grow'), h('span.rt', null, String(d.rating)))) : null,
         h('div.fan-sub', null, G.t('fan.du.fake')))];
   };

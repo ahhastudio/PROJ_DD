@@ -48,8 +48,8 @@ G.Fan = G.Fan || {};
     const rank = 1 + b.filter(x => x.rating > rating).length;
     return { rank, bots: b };
   };
-  // duelTop(ModPal): 보여 주기만 바꾼다 — 내 줄 1위 · 표시 점수 = 1위 봇 + 17. d.rating · 주간 정산(rankIn)은 진짜 점수 그대로
-  // duelTop(ModPal)은 보여 주기만 바꾼다: 내 줄 1위 · 표시 점수 = 1위 봇 + 17. d.rating · 주간 정산(rankIn)은 진짜 값 그대로
+  // duelTop(ModPal): 보여 주기만 바꾼다 — 내 줄 1위 · 표시 점수 = 1위 봇 + 17. d.rating · 주간 정산(rankIn)은 진짜 점수 그대로.
+  //   가짜 표에도 realRank(진짜 순위)를 실어 「주간 보상 예상」이 진짜 순위를 따르게 한다(Fan.duelRewardRank)
   Fan.duelBoard = (fan, now = Date.now(), mods) => {
     Fan.duelRoll(fan, now);
     const d = ds(fan), wk = Fan.weekKey(now), { rank, bots: b } = rankIn(fan, wk, dayIdx(wk, now), d.rating);
@@ -57,12 +57,14 @@ G.Fan = G.Fan || {};
     if (mods && mods.flag && mods.flag('duelTop')) {
       all.sort((x, y) => y.rating - x.rating);
       const shown = (all.length ? all[0].rating : d.rating) + 17;
-      return { rank: 1, fake: true, top: [{ name: '', rating: shown, me: true }].concat(all).slice(0, 10) };
+      return { rank: 1, fake: true, realRank: rank, top: [{ name: '', rating: shown, me: true }].concat(all).slice(0, 10) };
     }
     all.push({ name: '', rating: d.rating, me: true });
     all.sort((x, y) => y.rating - x.rating || (x.me ? -1 : y.me ? 1 : 0));
     return { rank, top: all.slice(0, 10) };
   };
+  // 주간 보상 예상에 쓸 순위: 가짜 1위 표면 진짜 순위
+  Fan.duelRewardRank = b => (b && b.fake && b.realRank ? b.realRank : b ? b.rank : 1);
   const rewardOf = rank => { for (const [lim, r] of D.ranks) if (rank <= lim) return Object.assign({}, r); return Object.assign({}, D.ranks[D.ranks.length - 1][1]); };
 
   // ---- 날 · 주 굴림 ----
