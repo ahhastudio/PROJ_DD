@@ -11,9 +11,10 @@
     const nav = (navigator.language || 'zh').toLowerCase();
     world.lang = nav.startsWith('en') ? 'en' : 'ko';   // 개발 중 기본은 한국어 · 영어 (2026-12-01 사용자 요청). 중국어는 언어 선택에서
   }
+  G.Desktop.legacy = !!q.get('legacy');   // 숨긴 앱(수선 · 풍령야영 · 디펜스)을 다시 본다
   G.setLang(world.lang);
   document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[G.lang];
-  document.title = G.t('app.xiuxian');
+  document.title = G.t('dev.title');
   if (q.get('dev')) { world.xiu.stones += 1e6; world.tr.mp += 1e5; G.Clock.TIME_MUL = 20; Object.assign(world.fan.cur, { dia: world.fan.cur.dia + 1e5, flyer: world.fan.cur.flyer + 100, gold: world.fan.cur.gold + 1e6, xp: world.fan.cur.xp + 1e6 }); }
 
   if (q.get('dev') && G.MP) { // devAll은 실행 깃발(저장 안 함). 돈은 world.dev에 들어가므로 저장된다 — 개발용(?dev) 전용
@@ -30,6 +31,7 @@
   if (G.DevView && world.dev) G.WM.register(G.DevView.app);
   if (G.DevInst && world.dev) for (let i = 1; i <= G.DevInst.MAX; i++) G.WM.register(G.DevInst.app(i));   // 다중 실행기 작은 창 devinst1~7
   // 처음엔 창을 열어 두지 않는다 — 플레이어가 바탕화면 아이콘으로 직접 연다 (2026-12-01 사용자 요청)
+  G.Desktop.closeHidden(world);   // 옛 저장에서 숨긴 앱 창이 열려 있으면 닫는다(상태는 남김)
   // 오프라인 정산: 게임 창이 열린 채로 꺼졌다면 비운 시간만큼 (최대 8시간, 트레이너 없이)
   const away = world.savedAt ? Date.now() - world.savedAt : 0;
   const off = G.Offline.apply(world, away);
@@ -39,12 +41,10 @@
   G.Xiu.checkUnlocks(world.xiu, []);
   G.Ach.check(world);
   G.GuideView.mount(document.getElementById('desktop'), world);
-  if (off) G.OfflineView.show(document.getElementById('desktop'), off);
-  // 개발 도구 오프라인 수입: 알림 + 개발 도구 창 안의 띠(닫을 때까지)
-  if (devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1)) {
-    G.DevView.showOffline(devOff);
-    setTimeout(() => G.Desktop.toast(G.t('dev.offline.toast', { m: G.DevView.fmt.money(devOff.money) }), 'unlock'), 900);
-  }
+  // 오프라인 창 하나에 개발 도구 돈 · 분석 + (있으면) 수선 정산. 개발 도구 창 안의 띠는 닫을 때까지 남는다
+  const devShown = devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1);
+  if (devShown) G.DevView.showOffline(devOff);
+  if (off || devShown) G.OfflineView.show(document.getElementById('desktop'), off, devShown ? devOff : null);
   document.querySelector('.start').addEventListener('click', () => G.WM.openApp('settings'));
   // 첫 실행 안내: 띄우는 순간의 언어로 쓰고(G.t를 그때 부른다), 떠 있는 동안 언어를 바꾸면 따라 바뀐다
   if (first) setTimeout(() => { const k = G.WM.isMobile() ? 'app.hintTap' : 'app.hint'; G.Desktop.toast(G.t(k), null, k); }, 600);

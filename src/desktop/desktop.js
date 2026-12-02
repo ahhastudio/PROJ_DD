@@ -5,13 +5,23 @@ G.Desktop = G.Desktop || {};
   const DK = G.Desktop, h = G.h;
   // 바탕화면 아이콘. ready:false = 준비 중
   DK.ICONS = [
-    { id: 'xiuxian', img: 'desk_xiuxian', glyph: '仙', labelKey: 'app.xiuxian', ready: true },
-    { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true },
+    { id: 'xiuxian', img: 'desk_xiuxian', glyph: '仙', labelKey: 'app.xiuxian', ready: true, hidden: true },
+    { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true, hidden: true },
     { id: 'fantasy', img: 'desk_fantasy', glyph: '⚔', labelKey: 'app.fantasy', ready: true },
     { id: 'modpal', img: 'desk_modpal', glyph: '◆', labelKey: 'app.modpal', ready: true },
     { id: 'devtools', img: 'desk_devtools', glyph: '⌨', labelKey: 'app.devtools', ready: true },
-    { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false },
+    { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false, hidden: true },
   ];
+
+  // 이번 출시에서 숨긴 앱(줄 · 코드 · 저장은 그대로). ?legacy=1이면 보인다.
+  DK.legacy = false;
+  DK.isHidden = id => { const ic = DK.ICONS.find(i => i.id === id); return !!(ic && ic.hidden && !DK.legacy); };
+  DK.visibleIcons = () => DK.ICONS.filter(ic => !DK.isHidden(ic.id));
+  // 옛 저장에서 숨긴 앱의 창이 열려 있으면 시작 때 닫는다(창 위치 · 상태는 남김). 닫힌 수선 창은 시계가 안 돈다.
+  DK.closeHidden = world => {
+    const wins = world && world.wm && world.wm.wins; if (!wins) return;
+    for (const id in wins) if (DK.isHidden(id) && wins[id].open) G.WM.close(world.wm, id);
+  };
 
   DK.mount = (root, world, save) => {
     DK.world = world; DK.save = save;
@@ -38,7 +48,7 @@ G.Desktop = G.Desktop || {};
   };
 
   DK.renderIcons = () => {
-    DK.el.icons.replaceChildren(...DK.ICONS.map(ic => h('button.desk-icon.di-' + ic.id + (ic.ready ? '' : '.soon'), {
+    DK.el.icons.replaceChildren(...DK.visibleIcons().map(ic => h('button.desk-icon.di-' + ic.id + (ic.ready ? '' : '.soon'), {
       ondblclick: () => DK.launch(ic), onclick: e => { if (e.detail === 0 || G.WM.isMobile()) DK.launch(ic); },   // 키보드 Enter · 휴대폰은 한 번 누르면
     }, G.Assets.iconEl(ic.img, ic.glyph), h('span', { text: G.t(ic.labelKey) + (ic.ready ? '' : ' (' + G.t('app.soon') + ')') }))));
   };
@@ -61,6 +71,7 @@ G.Desktop = G.Desktop || {};
         onclick: () => { if (id === top) G.WM.minimize(st, id); else G.WM.focus(st, id); G.WM.sync(); DK.renderTasks(); },
       }, G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: G.WM.apps[id].title ? G.WM.apps[id].title(DK.world) : G.t(G.WM.apps[id].titleKey) }))),
     ...Object.keys(groups).map(g => groupBtn(g, groups[g])));
+    if (G.GuideView && G.GuideView.reflow) G.GuideView.reflow();   // 안내 띠는 작업 단추 오른쪽부터
   };
 
   DK.render = () => {
@@ -72,7 +83,7 @@ G.Desktop = G.Desktop || {};
   DK.setLang = l => {
     G.setLang(l); DK.world.lang = l; DK.el.lang.value = l;
     document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[l] || l;
-    document.title = G.t('app.xiuxian');
+    document.title = G.t('dev.title');
     DK.renderIcons(); DK.renderTasks(); G.WM.sync();
     // 떠 있는 알림 중 글 키가 있는 것(첫 실행 안내 등)도 새 언어로
     for (const t of DK.el.toasts.children) if (t.dataset && t.dataset.key) t.textContent = G.t(t.dataset.key);

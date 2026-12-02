@@ -84,13 +84,14 @@
 .ev-result.win { background: #eef6ea; color: #2f6e3a; } .ev-result.lose { background: #f8e9e6; color: var(--vermilion); }
 
 /* 튜토리얼 */
-.guide { position: absolute; right: 14px; top: 14px; z-index: 1500; max-width: 340px; padding: 12px 14px 10px 40px; border-radius: 10px; background: rgba(31,28,24,.94); color: #f4ecdb; box-shadow: 0 8px 26px rgba(0,0,0,.4); animation: toastIn .3s; }
-.guide-tag { position: absolute; left: 12px; top: 10px; color: #e0b25a; font-size: 18px; }
-.guide-text { margin: 0 0 6px; line-height: 1.5; }
-.guide-skip { border: 0; background: none; color: #a99f8b; font-size: 11px; padding: 0; text-decoration: underline; }
+.guide { position: absolute; left: 430px; right: 232px; bottom: 0; height: 44px; z-index: 1500; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 34px; border-radius: 8px 8px 0 0; background: rgba(31,28,24,.96); color: #f4ecdb; font-size: 12.5px; box-shadow: 0 -4px 18px rgba(0,0,0,.3); animation: toastIn .3s; }
+.guide[hidden] { display: none; }
+.guide-tag { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #e0b25a; font-size: 16px; }
+.guide-text { margin: 0; line-height: 1.35; flex: 1; min-width: 0; }
+.guide-skip { border: 0; background: none; color: #a99f8b; font-size: 11px; padding: 0; text-decoration: underline; white-space: nowrap; cursor: pointer; }
 .guide-target { outline: 3px solid #e0b25a !important; outline-offset: 2px; border-radius: 6px; animation: guidePulse 1.2s ease-in-out infinite; }
 @keyframes guidePulse { 50% { outline-color: rgba(224,178,90,.25); } }
-@media (max-width: 760px) { .guide { left: 10px; right: 10px; top: auto; max-width: none; bottom: 62px; } }
+@media (max-width: 760px) { .guide { left: 10px; right: 10px; bottom: 50px; height: auto; min-height: 44px; padding: 8px 12px 8px 34px; border-radius: 10px; } }
 
 /* 모달 (오프라인 정산) */
 .modal-back { position: absolute; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px; background: rgba(15,14,12,.5); }

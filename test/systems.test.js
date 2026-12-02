@@ -83,7 +83,11 @@ test('codex records items once owned', () => {
 test('tutorial advances step by step as conditions are met', () => {
   const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
   assert.equal(G.Guide.step(w).id, 'openGame');
-  w.wm.wins.xiuxian = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'firstLayer');
+  w.wm.wins.xiuxian = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openDev');
+  w.wm.wins.devtools = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'buyClock');
+  w.dev.nodes['spd.clock'] = 1; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'assignSpeed');
+  w.dev.slots[0].p = 'gameSpeed'; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'turnOnSpeed');
+  w.mp2.on.gameSpeed = true; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'firstLayer');   // 수선이 안 숨겨진 시험 세계
   w.xiu.minor = 1; G.Guide.update(w); assert.notEqual(G.Guide.step(w).id, 'firstLayer');
   for (const s of G.Guide.STEPS) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][s.key], `${l}:${s.key}`);
 });

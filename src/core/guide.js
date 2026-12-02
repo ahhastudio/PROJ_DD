@@ -4,18 +4,27 @@ G.Guide = G.Guide || {};
 (() => {
   const U = G.Guide;
   const open = (w, id) => !!(w.wm && w.wm.wins && w.wm.wins[id] && w.wm.wins[id].open);
+  const lv = (w, id) => (w.dev && w.dev.nodes && w.dev.nodes[id]) | 0;
+  // 숨긴 앱(출시 바탕화면에서 안 보이는 수선 · 풍령야영)의 옛 단계는 건너뛴다. Desktop이 없으면(시험) 숨긴 것이 없다.
+  U.hiddenApp = id => !!(id && G.Desktop && G.Desktop.isHidden && G.Desktop.isHidden(id));
   U.STEPS = [
-    // 어느 게임 창(수선 · 판타지)이든 열면 끝 — 판타지만 하는 사람에게 안내가 계속 남지 않게
-    { id: 'openGame', target: '.desk-icon:nth-child(1)', done: w => open(w, 'xiuxian') || open(w, 'fantasy') },
-    { id: 'firstLayer', target: '.xiu-bar', done: w => w.xiu.minor >= 1 || w.xiu.realm >= 1 },
-    { id: 'setTrain', target: '.alloc', done: w => w.xiu.alloc.train > 0 || w.xiu.realm >= 1 },
-    { id: 'openTrainer', target: '.desk-icon:nth-child(2)', done: w => open(w, 'trainer') },
-    { id: 'buyFeature', target: '.tr-row .tr-buy', done: w => Object.keys(w.tr.owned).length >= 2 },
-    { id: 'turnOn', target: '.tr-row.master', done: w => !!w.tr.on.master && Object.keys(w.tr.on).some(k => k !== 'master' && w.tr.on[k]) },
-    { id: 'buyTech', target: '.xiu-tabs', done: w => w.xiu.techs.length >= 2 },
-    { id: 'breakthrough', target: '.break-go', done: w => w.xiu.realm >= 1 },
+    // 1) 게임 열기 → 개발 도구 열기 → 첫 배속 노드 사기 → 배속 카드 배정 → ModPal에서 배속 켜기 (모두 클릭만)
+    // 어느 게임 창(판타지 · 수선)이든 열면 끝 — 한 가지만 하는 사람에게 안내가 계속 남지 않게
+    { id: 'openGame', target: '.di-fantasy', done: w => open(w, 'fantasy') || open(w, 'xiuxian') },
+    { id: 'openDev', target: '.di-devtools', done: w => open(w, 'devtools') || lv(w, 'spd.clock') >= 1 },
+    { id: 'buyClock', target: '.dvm-node[data-id="spd.clock"]', done: w => lv(w, 'spd.clock') >= 1 },
+    { id: 'assignSpeed', target: w => (w.dev && w.dev.ui && w.dev.ui.tab === 'tree' ? '.dv-tabs .dv-tab:not(.on)' : '.dvb-card[data-id="gameSpeed"]'), done: w => !!(w.dev && w.dev.slots && w.dev.slots.some(s => s && s.p === 'gameSpeed')) || !!(w.mp2 && w.mp2.on && w.mp2.on.gameSpeed) },
+    { id: 'turnOnSpeed', target: w => (open(w, 'modpal') ? '.mp-card[data-id="gameSpeed"]' : '.di-modpal'), done: w => !!(w.mp2 && w.mp2.on && w.mp2.on.gameSpeed) },
+    // 2) 옛 수선 · 풍령야영 단계 — 숨긴 앱이면 건너뛴다
+    { id: 'firstLayer', app: 'xiuxian', target: '.xiu-bar', done: w => w.xiu.minor >= 1 || w.xiu.realm >= 1 },
+    { id: 'setTrain', app: 'xiuxian', target: '.alloc', done: w => w.xiu.alloc.train > 0 || w.xiu.realm >= 1 },
+    { id: 'openTrainer', app: 'trainer', target: '.di-trainer', done: w => open(w, 'trainer') },
+    { id: 'buyFeature', app: 'trainer', target: '.tr-row .tr-buy', done: w => Object.keys(w.tr.owned).length >= 2 },
+    { id: 'turnOn', app: 'trainer', target: '.tr-row.master', done: w => !!w.tr.on.master && Object.keys(w.tr.on).some(k => k !== 'master' && w.tr.on[k]) },
+    { id: 'buyTech', app: 'xiuxian', target: '.xiu-tabs', done: w => w.xiu.techs.length >= 2 },
+    { id: 'breakthrough', app: 'xiuxian', target: '.break-go', done: w => w.xiu.realm >= 1 },
   ].map(s => Object.assign(s, { key: 'guide.' + s.id }));
   U.step = w => U.STEPS[w.tut || 0] || null;
-  U.update = w => { w.tut = w.tut || 0; while (U.step(w) && U.step(w).done(w)) w.tut++; return U.step(w); };
+  U.update = w => { w.tut = w.tut || 0; while (U.step(w) && (U.hiddenApp(U.step(w).app) || U.step(w).done(w))) w.tut++; return U.step(w); };
   U.skip = w => { w.tut = U.STEPS.length; };
 })();

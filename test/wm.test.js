@@ -58,3 +58,25 @@ test('mini game windows dock in a strip right of the game window, inside the des
     }
   }
 });
+
+// ── 출시 바탕화면 (Task 15) ──
+const GD = load(['src/core/ns.js', 'src/desktop/wm.js', 'src/desktop/desktop.js', 'src/core/guide.js']);
+test('desk_release_icons', () => {
+  const DK = GD.Desktop;
+  assert.deepEqual([...DK.visibleIcons().map(i => i.id)], ['fantasy', 'modpal', 'devtools']);
+  for (const id of ['xiuxian', 'trainer', 'defense']) assert.ok(DK.ICONS.some(i => i.id === id && i.hidden), id + ' stays in ICONS');
+  DK.legacy = true;
+  assert.equal(DK.visibleIcons().length, 6); DK.legacy = false;
+});
+test('hidden app windows from an old save are closed at start, state kept', () => {
+  const DK = GD.Desktop, s = GD.WM.newState();
+  GD.WM.open(s, 'xiuxian', { x: 7, y: 8, w: 300, h: 200 }); GD.WM.open(s, 'fantasy');
+  DK.closeHidden({ wm: s });
+  assert.equal(s.wins.xiuxian.open, false); assert.equal(s.wins.xiuxian.x, 7); assert.equal(s.wins.fantasy.open, true);
+  DK.legacy = true; GD.WM.open(s, 'xiuxian'); DK.closeHidden({ wm: s }); assert.equal(s.wins.xiuxian.open, true); DK.legacy = false;
+});
+test('guide skips legacy xiuxian/trainer steps when those apps are hidden', () => {
+  const w = { tut: 5, wm: { wins: {} }, xiu: { minor: 0, realm: 0, alloc: {}, techs: [] }, tr: { owned: {}, on: {} }, dev: { nodes: {}, slots: [] }, mp2: { on: {} } };
+  GD.Guide.update(w);
+  assert.equal(GD.Guide.step(w), null);
+});
