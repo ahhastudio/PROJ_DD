@@ -46,6 +46,7 @@ test('dev_works_without_pal', () => {
   assert.ok(w.mp2.owned.gold, 'finished feature unlocked through the dev core');
   assert.strictEqual(w.mp2.owned.gold, 'dev');
   const w2 = G2.Save.newWorld(3, NOW);
+  delete w2.dev;
   assert.doesNotThrow(() => G2.MP.tick(w2, 1, NOW, true), 'no world.dev: nothing happens');
   assert.strictEqual(w2.dev, undefined);
 });
