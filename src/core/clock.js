@@ -12,8 +12,8 @@ G.Clock = G.Clock || {};
   C.running = w => { const wins = w.wm && w.wm.wins; return !wins || !!(wins.xiuxian && wins.xiuxian.open); };
   // 판타지도 같은 규칙: 창이 열려 있을 때만 전투가 돈다(보급함은 시계와 무관하게 시각 차이로 쌓인다)
   C.fanRunning = w => { const wins = w.wm && w.wm.wins; return !wins || !!(wins.fantasy && wins.fantasy.open); };
-  // 판타지 트레이너 mods 자리: 트레이너가 생기면 여기서 돌려준다(지금은 없음)
-  C.fanMods = (w, now) => G.Fan.NO_MODS;
+  // 판타지 mods: ModPal(world.mp2)이 돌려준다. ModPal이 없거나 꺼져 있으면 NO_MODS
+  C.fanMods = (w, now) => (G.MP && w.mp2 ? G.MP.mods(w.mp2, now) : G.Fan.NO_MODS);
   // 화면용: 승리 · 패배 창을 잠깐 보여 주는 동안 판타지 전투를 멈춘다(C.mono 기준) · 전투 사건 훅
   C.fanPauseUntil = 0;
   C.mono = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());   // 단조 시계(벽시계가 튀어도 안전)
@@ -23,8 +23,6 @@ G.Clock = G.Clock || {};
     // 따라잡기(실시간 1초 넘게 밀린 조각)에서는 화면 멈춤을 무시한다 → 판타지 시간을 잃지 않는다
     const paused = () => !C.catchingUp && C.fanPauseUntil > C.mono();
     const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w) && !paused();
-    // 속도 ×1 · ×2(VIP면 ×3)는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
-    const fanMul = w.fan && w.fan.auto ? G.Fan.speedMul(w.fan) : 1;
     let left = Math.min(Math.max(0, realMs || 0), C.MAX_CATCHUP_MS), now = nowMs;
     while (left > 1e-9) {
       const ms = Math.min(C.SLICE_MS, left), sec = ms / 1000;
@@ -32,12 +30,19 @@ G.Clock = G.Clock || {};
       if (run) for (const e of G.Xiu.tick(w.xiu, sec * mods.mul('speed'), mods)) events.push(e);
       for (const e of G.TR.tick(w.tr, sec, now, !run)) G.Xiu.log(w.xiu, events, e.type, e.key, e.vars);
       w.tr.mp += w.xiu.mpEarned; w.xiu.mpEarned = 0;
-      if (fanRun && !paused()) {
+      // ModPal 튕김 멈춤: 벽시계 haltUntil을 조각 시각 now로 본다 → 따라잡기에서도 지켜진다(화면 멈춤과 별개)
+      const halt = !!(G.MP && w.mp2 && G.MP.halted(w.mp2, now));
+      const fanRunNow = fanRun && !paused() && !halt;
+      if (fanRunNow) {
+        const mods = C.fanMods(w, now);
+        // 속도 ×1 · ×2(VIP면 ×3)는 화면 설정(fan.auto.speed): 판타지 조각 시간에 곱한다
+        const fanMul = w.fan.auto ? G.Fan.speedMul(w.fan, mods) : 1;
         const b0 = G.Fan.battle(w.fan);
-        for (const e of G.Fan.tick(w.fan, sec * fanMul, C.fanMods(w, now), now)) events.push(e);
+        for (const e of G.Fan.tick(w.fan, sec * fanMul, mods, now)) events.push(e);
         const bt = b0 || G.Fan.battle(w.fan);
         if (bt && C.fanBattleHook && bt.ev.length) C.fanBattleHook(bt, bt.ev);
       }
+      if (G.MP && w.mp2) for (const e of G.MP.tick(w, sec, now, fanRunNow)) events.push(e);
       left -= ms; now += ms;
     }
     return events;

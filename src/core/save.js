@@ -9,11 +9,11 @@ G.Save = G.Save || {};
   // now: 판타지 보급함이 이 시각부터 쌓인다(시험은 넘겨 준다)
   S.newWorld = (seed, now = Date.now()) => {
     if (seed == null) seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings() };
+    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings(), mp2: G.MP ? G.MP.newState() : undefined };
   };
 
   S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true });
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0 });
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2 });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -269,6 +269,64 @@ G.Save = G.Save || {};
     return f;
   };
 
+  const clone = x => JSON.parse(JSON.stringify(x));
+  // ModPal 칸(world.mp2) 검증 — 출처 칸(src.<id>)은 여기서 보지 않는다(loadMP가 그 칸만 따로 고친다)
+  const validMP = m => {
+    const MP = G.MP;
+    if (!MP || !isObj(m) || !isObj(m.owned) || !isObj(m.on) || !isObj(m.values) || !isObj(m.caps) || !isObj(m.src)) return false;
+    const feat = id => (typeof id === 'string' ? MP.feat(id) : null);
+    for (const id in m.owned) if (!feat(id) || typeof m.owned[id] !== 'string' || m.owned[id].length > 16) return false;
+    for (const id in m.on) if (!feat(id) || typeof m.on[id] !== 'boolean') return false;
+    for (const id in m.values) {
+      const f = feat(id), v = m.values[id];
+      if (!f) return false;
+      if (f.kind === 'value') { if (!f.steps.includes(v)) return false; }
+      else if (f.kind === 'edit') { if (!Number.isInteger(v) || v < f.min || v > f.max) return false; }
+      else return false;
+    }
+    for (const id in m.caps) { const f = feat(id); if (!f || !f.steps || !Number.isInteger(m.caps[id]) || m.caps[id] < 0 || m.caps[id] >= f.steps.length) return false; }
+    if (!fin(m.gauge) || m.gauge < 0 || m.gauge > 100 || !fin(m.haltUntil) || m.haltUntil < 0) return false;
+    if (!Number.isInteger(m.crashes) || m.crashes < 0 || typeof m.srcId !== 'string') return false;
+    if (m.stepSrc !== undefined && !(isObj(m.stepSrc) && Object.keys(m.stepSrc).every(k => typeof m.stepSrc[k] === 'string' && m.stepSrc[k].length <= 16))) return false;
+    return isObj(m.ui);
+  };
+  S.validMP = validMP;
+  // 저장된 값을 허용된 단계 · 상한으로 맞춘다: 상한을 넘는 value는 상한 값으로, 안 가진 기능은 끈다
+  const normalizeMP = (m, now) => {
+    const MP = G.MP;
+    // 벽시계가 뒤로 갔던 저장: 멈춤은 지금부터 최대 haltMs까지만
+    if (fin(now) && m.haltUntil > now + MP.CFG.haltMs) m.haltUntil = now + MP.CFG.haltMs;
+    for (const id in m.on) if (id !== 'master' && !m.owned[id]) delete m.on[id];
+    for (const id in m.values) {
+      const f = MP.feat(id);
+      if (f.kind !== 'value') continue;
+      const cap = m.caps[id] || 0;
+      if (f.steps.indexOf(m.values[id]) > cap) m.values[id] = f.steps[cap];
+    }
+  };
+  // ModPal 칸 불러오기: 기본값 채우기 → 검사 → 출처 칸 따로 검사 → 시험 운전. 깨지면 이 칸만 새로(수선 · 판타지는 그대로)
+  const loadMP = (got, now, fan) => {
+    const MP = G.MP;
+    if (!MP) return got;   // ModPal이 로드되지 않았으면 그대로 들고만 있는다
+    let m = null;
+    try {
+      if (isObj(got)) {
+        m = withDefaults(MP.newState(), clone(got));
+        if (validMP(m)) {
+          for (const id of Object.keys(m.src)) {
+            const src = MP.SOURCES[id], st = m.src[id];
+            if (src ? !src.valid(st) : !isObj(st)) m.src[id] = src ? src.newState() : undefined;
+            if (m.src[id] === undefined) delete m.src[id];
+          }
+          normalizeMP(m, now);
+          const tw = { fan: fan ? clone(fan) : undefined, mp2: clone(m) };
+          MP.tick(tw, 0.25, now, true);
+          MP.mods(tw.mp2, now);
+        } else m = null;
+      }
+    } catch (e) { m = null; }
+    return m || MP.newState();
+  };
   S.deserialize = (str, now = Date.now()) => {
     let o;
     try { o = JSON.parse(str); } catch (e) { return null; }
@@ -286,6 +344,8 @@ G.Save = G.Save || {};
       help: isObj(o.help) ? o.help : {}, achSeen: Number.isInteger(o.achSeen) ? o.achSeen : 0,
       savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
+    w.mp2 = loadMP(o.mp2, now, w.fan);
+    if (w.mp2 === undefined) delete w.mp2;
     if (!valid(w)) return null;
     // 정리: 진행 중 표시 지우기, 없는 기연 버리기, 중복 법보는 정철로
     const x = w.xiu;
@@ -296,7 +356,13 @@ G.Save = G.Save || {};
     for (const id of x.artifacts) { if (!G.D.ARTIFACTS[id]) continue; if (uniq.includes(id)) x.mats.ore = (x.mats.ore || 0) + G.Refine.dismantleOre(id); else uniq.push(id); }
     x.artifacts = uniq; x.equipped = [...new Set(x.equipped.filter(id => uniq.includes(id)))];
     // 마지막 확인: 한 조각 돌려 보고 터지면 깨진 저장으로 본다
-    try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); } catch (e) { return null; }
+    // ModPal 칸 때문에 터졌다면 그 칸만 새로 하고 한 번 더 본다(수선 · 판타지 저장은 버리지 않는다)
+    const probe = () => { try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); return true; } catch (e) { return false; } };
+    if (!probe()) {
+      if (!G.MP || !w.mp2) return null;
+      w.mp2 = G.MP.newState();
+      if (!probe()) return null;
+    }
     return w;
   };
 
