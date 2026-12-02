@@ -104,8 +104,12 @@ G.DevView = G.DevView || {};
     if (c.state === 'gated') { toast(F.why(c.why), 'bad'); return changed(); }
     if (c.state !== 'open') return changed();
     if (dev.queue.includes(id)) return changed();
-    const empty = dev.slots.findIndex(s => s && s.p == null);
-    if (empty >= 0) return V.assign(empty, id);
+    // 빈 칸이 있으면 그 카드가 가장 잘 도는 칸에(gameSpeed는 칸 0 — 작은 창에선 ~80배 느리다)
+    if (dev.slots.some(s => s && s.p == null)) {
+      const slot = Dev().place(w, id);
+      if (slot >= 0) { toast(G.t('dev.toast.assign', { name: F.featName(id), n: slot + 1 }), 'unlock'); G.Sfx && G.Sfx.play('click'); }
+      return changed();
+    }
     if (!again) return changed();
     if (queueCap(dev) > 0) return V.enqueue(id);
     return V.assign(0, id);

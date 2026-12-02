@@ -56,8 +56,7 @@ G.Dev = G.Dev || {};
     mail(dev, ids.length ? 'dev.mail.patch' : 'dev.mail.patchNone', ids);
     if (fam(dev, 'repairFirst')) for (const id of ids) {   // pt.repairfirst: 깨진 기능을 빈 칸에, 없으면 대기열 맨 앞에
       if (dev.slots.some(s => s && s.p === id)) continue;
-      const free = dev.slots.find(s => s && s.p == null);
-      if (free) { free.p = id; continue; }
+      if (Dev.place(w, id) >= 0) continue;   // 그 카드가 제 속도로 도는 칸(gameSpeed는 칸 0)
       const cap = Dev.queueCap(dev);
       if (!(cap > 0)) continue;
       const qi = dev.queue.indexOf(id);

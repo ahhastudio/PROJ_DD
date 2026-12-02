@@ -163,6 +163,26 @@ G.Dev = G.Dev || {};
     return [0, fam(dev, 'logger') ? rate * C.closedMul : 0];
   };
 
+  // 자동 배치(pt.repairfirst · 카드 누르기): 그 카드가 가장 잘 도는 빈 칸. 칸 0이 비면 칸 0.
+  //   칸 0이 차 있고 카드가 손 몫으로 도는 것(gameSpeed — 작은 창에선 ~80배 느리다)이면
+  //   칸 0의 카드(손 몫이 아닌 것)를 빈 작은 창으로 옮기고 칸 0에 놓는다. 놓은 칸(없으면 -1)을 돌려준다.
+  //   열림 검사는 부르는 쪽 몫(수리 카드는 막혀 있어도 칸을 잡는다)
+  Dev.place = (w, id) => {
+    const dev = w && w.dev;
+    if (!dev || !Array.isArray(dev.slots)) return -1;
+    Dev.syncSlots(dev);
+    const free = dev.slots.findIndex(s => s && s.p == null);
+    if (free < 0) return -1;
+    const handOf = x => Dev.PROJ[x] && Dev.idleRate(w, 0, x, true)[0] > 0;
+    let slot = free;
+    const occ = dev.slots[0].p;
+    if (free > 0 && handOf(id) && occ != null && !handOf(occ)) { dev.slots[free].p = occ; slot = 0; }
+    dev.slots[slot].p = id;
+    const qi = dev.queue.indexOf(id);
+    if (qi >= 0) dev.queue.splice(qi, 1);
+    return slot;
+  };
+
   // tick: ① 손 분석(수신함, 칸 0만) ② 방치 분석(칸 0 · 작은 창) ③ 매크로(창이 닫혀도) ④ 완성 → 자동 배포
   Dev.tick = (w, sec, now, running) => {
     const ev = [], dev = w && w.dev;
