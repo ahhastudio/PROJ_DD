@@ -67,6 +67,14 @@ G.Fan = G.Fan || {};
       if (!fan.unlocked[k] && FD.stageIndex(Fan.UNLOCK[k]) <= i) { fan.unlocked[k] = true; unlocks.push(k); }
     }
     if (Fan.mailMilestone) Fan.mailMilestone(fan, prev, i, now);   // 가짜 공지 우편(mail.js)
+    // 동료 합류(처음 몇 스테이지): 없는 영웅만 · 빈 진형 칸에 바로 넣는다
+    const jid = Fan.JOINS && Fan.JOINS[id];
+    if (jid && FD.HERO[jid] && !fan.heroes[jid]) {
+      Fan.addCopy(fan, jid);
+      const k = fan.team.indexOf(null);
+      if (k >= 0) fan.team[k] = jid;
+      return { rewards, unlocks, joins: [jid] };
+    }
     return { rewards, unlocks };
   };
 
@@ -78,6 +86,7 @@ G.Fan = G.Fan || {};
     // sim.js의 첫 클리어와 같은 사건: fanClear + 해금마다 fanUnlock, 마지막 스테이지면 멈춤(엔딩)
     const events = [{ type: 'fanClear', stage, rewards: r.rewards }];
     for (const key of r.unlocks) events.push({ type: 'fanUnlock', key, stage });
+    for (const hero of r.joins || []) events.push({ type: 'fanJoin', hero, stage });
     if (next) fan.stage = next; else fan.stats.stopped = true;
     if (Fan.dropBattle) Fan.dropBattle(fan);
     return { stage: fan.best, rewards: r.rewards, unlocks: r.unlocks, events };

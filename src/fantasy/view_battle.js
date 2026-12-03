@@ -328,7 +328,9 @@ G.FanBattleView = G.FanBattleView || {};
         const live = liveOf();
         if (live && G.FB.useUlt(live, i)) { e.currentTarget.classList.add('fire'); G.Sfx && G.Sfx.play('minor'); }
       },
-    }, V.portrait(u.ref, 52), h('span.ult', null, G.t('fan.ui.ult')), h('span.hp', null, h('i')), h('span.en', null, h('i')))));
+    }, V.portrait(u.ref, 52), h('span.ult', null, G.t('fan.ui.ult')), h('span.hp', null, h('i')), h('span.en', null, h('i')))),
+    // 빈 칸(영웅이 다섯보다 적을 때 — 처음 시작): 자리만 흐리게, 늘 다섯 칸
+    ...Array.from({ length: Math.max(0, 5 - bt.allies.length) }, () => h('span.fan-ptx', null, '?')));
   };
 
   const openStats = V => {

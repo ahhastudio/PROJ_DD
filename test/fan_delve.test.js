@@ -8,7 +8,7 @@ const Fan = G.Fan, FD = G.FD, FB = G.FB;
 const NOW = new Date(2026, 11, 2, 12).getTime(), DAY = 86400000;
 
 const open = (now = NOW) => {
-  const f = Fan.newGame(1, now);
+  const f = Fan.starter(Fan.newGame(1, now), 5);
   f.unlocked.delve = true;
   return f;
 };
@@ -394,7 +394,7 @@ test('delve_enemy_strength_fits', () => {
 });
 
 test('save_compat_delve', () => {
-  const f = Fan.newGame(1, NOW);
+  const f = Fan.starter(Fan.newGame(1, NOW), 5);
   assert.deepEqual(P(f.delve), { key: '', run: null, runs: 0, bestFloor: 0 });
   const old = JSON.parse(JSON.stringify(f)); delete old.delve;
   old.cur.gold = 4321;

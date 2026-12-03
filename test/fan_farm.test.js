@@ -34,7 +34,7 @@ test('farm_api_exists', () => {
 });
 
 test('lose_at_frontier_falls_back: 앞에서 지면 마지막으로 깬 곳으로, 자동 진행은 꺼진다', () => {
-  const f = Fan.starter(Fan.newState(3)); f.best = '3-10'; f.stage = '3-11';
+  const f = Fan.starter(Fan.newState(3), 5); f.best = '3-10'; f.stage = '3-11';
   const ev = runUntil(f, e => e.some(x => x.type === 'fanLose'));
   const lose = ev.find(x => x.type === 'fanLose');
   assert.ok(lose && lose.stage === '3-11');
@@ -48,14 +48,14 @@ test('lose_at_frontier_falls_back: 앞에서 지면 마지막으로 깬 곳으�
 });
 
 test('lose_with_nothing_cleared_stays: 깬 곳이 없으면 1-1에 남아 계속 다시 한다', () => {
-  const f = Fan.starter(Fan.newState(3));
+  const f = Fan.starter(Fan.newState(3), 5);
   for (const id of f.team) if (id) f.heroes[id].lv = 1;
-  f.team = [f.team[2], null, null, null, null];   // 하나만: 1-1도 진다
-  f.stage = '1-1';
+  f.team = [f.team[2], null, null, null, null];   // 하나만: 1-2에서 진다(1-1은 튜토리얼 한 마리라 이긴다)
+  f.stage = '1-2';
   const ev = runUntil(f, e => e.filter(x => x.type === 'fanLose').length >= 2, 900);
   assert.ok(ev.filter(x => x.type === 'fanLose').length >= 2, '두 번 진다');
   assert.ok(!ev.some(x => x.type === 'fanFallback'));
-  assert.equal(f.stage, '1-1');
+  assert.equal(f.stage, '1-2');
   assert.equal(f.auto.push, true);
   assert.ok(!f.stats.stopped);
 });
@@ -100,7 +100,7 @@ test('push_off_stays_after_first_clear: 자동 진행을 끄면 처음 깬 곳�
 });
 
 test('challenge_moves_to_frontier', () => {
-  const f = Fan.starter(Fan.newState(1)); f.best = '1-5'; f.stage = '1-3'; f.auto.push = false; f.stats.fallback = true;
+  const f = Fan.starter(Fan.newState(1), 5); f.best = '1-5'; f.stage = '1-3'; f.auto.push = false; f.stats.fallback = true;
   assert.equal(Fan.challenge(f), true);
   assert.equal(f.stage, '1-6'); assert.equal(f.auto.push, true); assert.ok(!f.stats.fallback);
   const z = Fan.newState(1); z.auto.push = false;
@@ -128,7 +128,7 @@ test('retry_every_challenges_after_n_farm_clears', () => {
 });
 
 test('fallback_then_retry_every_full_loop', () => {
-  const f = Fan.starter(Fan.newState(3));
+  const f = Fan.starter(Fan.newState(3), 5);
   for (const id of f.team) if (id) f.heroes[id].lv = 30;
   f.best = '1-2'; f.stage = '3-1';   // 진다 → 1-2에서 모은다 → N번 뒤 다시 1-3에 도전
   const ev = runUntil(f, e => e.some(x => x.type === 'fanChallenge'), 6000);
@@ -138,7 +138,7 @@ test('fallback_then_retry_every_full_loop', () => {
 });
 
 test('select_stage_rules', () => {
-  const f = Fan.starter(Fan.newState(1)); f.best = '1-5'; f.stage = '1-6';
+  const f = Fan.starter(Fan.newState(1), 5); f.best = '1-5'; f.stage = '1-6';
   assert.equal(Fan.selectStage(f, '1-7'), false); assert.equal(f.stage, '1-6');
   assert.equal(Fan.selectStage(f, '1-6'), false, '앞(안 깬 곳)은 도전으로');
   assert.equal(Fan.selectStage(f, '99-1'), false);
@@ -228,7 +228,7 @@ test('farm_income_per_second_bounded: 빨리 끝나는 전투 · 느린 전투 �
   const fast2 = strong(); fast2.best = '3-20'; Fan.selectStage(fast2, '1-1');
   const b = farmFor(fast2, S, 2);
   assert.ok(b.gold / S <= rate('1-1') * 1.01, '×2 ' + b.gold / S);
-  const slow = Fan.starter(Fan.newState(3)); for (const id of slow.team) if (id) slow.heroes[id].lv = 25;
+  const slow = Fan.starter(Fan.newState(3), 5); for (const id of slow.team) if (id) slow.heroes[id].lv = 25;
   slow.best = '1-12'; Fan.selectStage(slow, '1-12');
   const c = farmFor(slow, S);
   assert.ok(c.wins >= 3, '느린 전투 ' + c.wins);
@@ -256,13 +256,13 @@ test('farm_reward_scales_with_fight_time_capped', () => {
 });
 
 test('no_cascade: 깬 곳에서 지면 그 자리에서 다시, 더 물러나지 않는다', () => {
-  const f = Fan.starter(Fan.newState(3)); f.best = '3-10'; Fan.selectStage(f, '3-10');
+  const f = Fan.starter(Fan.newState(3), 5); f.best = '3-10'; Fan.selectStage(f, '3-10');
   const ev = runUntil(f, e => e.filter(x => x.type === 'fanLose').length >= 3, 900);
   assert.ok(ev.filter(x => x.type === 'fanLose').length >= 3);
   assert.ok(!ev.some(x => x.type === 'fanFallback'));
   assert.equal(f.stage, '3-10');
   // 앞에서 진 뒤 모으는 곳에서도 지면: 물러남은 한 번뿐
-  const g = Fan.starter(Fan.newState(3)); g.best = '3-10'; g.stage = '3-11';
+  const g = Fan.starter(Fan.newState(3), 5); g.best = '3-10'; g.stage = '3-11';
   const ev2 = runUntil(g, e => e.filter(x => x.type === 'fanLose').length >= 4, 900);
   assert.equal(ev2.filter(x => x.type === 'fanFallback').length, 1);
   assert.equal(g.stage, '3-10');

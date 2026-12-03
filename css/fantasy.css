@@ -713,7 +713,7 @@
 
 /* 휴대폰: 창이 화면을 채운다 → 장면을 조금 키운다 */
 @media (max-width: 760px) {
-  .fan-pt { max-width: none; }
+  .fan-pt, .fan-ptx { max-width: calc((100% - 24px) / 5); }
 }
 
 /* ── 3단계: 곁 전투 공용(view_side.js) — 진형 편집기 · 확인 창 · 작은 진형 ── */
@@ -1108,3 +1108,13 @@
 .fan-amt { display: block; font-size: 18px; color: var(--navy); margin-top: 6px; }
 .fan-amico { width: 56px; height: 56px; margin: 0 auto; border-radius: 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(#7b98f0, #4a6ee0); border: 2px solid var(--navy); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
 .fan-amico .fan-ico { width: 34px; height: 34px; }
+
+/* 동료 합류 팝업 */
+.fan-modal.join { max-width: 300px; text-align: center; }
+.fan-join { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.fan-join-t { font-family: var(--fd); font-size: 22px; color: var(--navy); }
+.fan-join-pic { padding: 6px; border-radius: 22px; background: radial-gradient(circle, #fff7c2, #ffd35a); box-shadow: 0 0 0 3px var(--navy), 0 0 30px rgba(255,200,60,.9); animation: fanPop .4s cubic-bezier(.2,1.6,.4,1); }
+.fan-join-nm { font-size: 18px; color: var(--navy); }
+.fan-ptx { flex: 1; max-width: 78px; aspect-ratio: 1 / 1.25; display: grid; place-items: center; border: 2px dashed rgba(255,255,255,.35); border-radius: 13px; color: rgba(255,255,255,.45); font: 800 20px var(--fd); }
+.fan-join-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.fan-join-one { display: flex; flex-direction: column; align-items: center; gap: 4px; }

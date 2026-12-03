@@ -7,9 +7,11 @@ G.Fan = G.Fan || {};
   const LIVE = new WeakMap();   // fan → 진행 중 전투
 
   // 시작 영웅: 역할이 모두 다른 일반 · 희귀 5명(앞줄 둘 · 뒷줄 셋). 이것만으로 초반 스테이지를 자동 진행한다.
+  // 시작 동료 다섯. 처음엔 첫째(써니) 하나로 시작하고, 나머지는 첫 클리어마다 합류한다(Fan.JOINS · campaign.js)
   Fan.STARTER = ['sunny', 'rashi', 'toby', 'nina', 'dora'];
-  Fan.starter = fan => {
-    Fan.STARTER.forEach((id, i) => {
+  Fan.JOINS = { '1-1': 'rashi', '1-2': 'toby', '1-3': 'nina', '1-5': 'dora' };
+  Fan.starter = (fan, n = 1) => {   // n: 시작 동료 수(게임은 1, 시험은 5로 옛 출발을 재현)
+    Fan.STARTER.slice(0, n).forEach((id, i) => {
       if (!FD.HERO[id]) return;
       if (!fan.heroes[id]) Fan.addCopy(fan, id);
       if (!fan.team.includes(id) && fan.team[i] == null) fan.team[i] = id;
@@ -109,6 +111,7 @@ G.Fan = G.Fan || {};
         events.push({ type: 'fanClear', stage, rewards: c.rewards });
         if (Fan.actGold) Fan.actGold(fan, 'goldEarn', c.rewards, now);
         for (const key of c.unlocks) events.push({ type: 'fanUnlock', key, stage });
+        for (const hero of c.joins || []) events.push({ type: 'fanJoin', hero, stage });
         if (!next) fan.stats.stopped = true;   // 마지막 스테이지 뒤엔 멈춤(엔딩)
         else if (fan.auto.push) fan.stage = next;
         return events;

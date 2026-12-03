@@ -179,7 +179,7 @@ test('stageEnemies: known monsters, unique positions, boss & strong tiers', () =
   for (const k of FD.BOSS_KEYS) assert.ok(FD.MONSTER_KEYS.includes(FD.BOSSES[k].body), k);
   for (const s of FD.stageList()) {
     const E = FD.stageEnemies(s.id);
-    assert.ok(E.length >= 2 && E.length <= 5, s.id);
+    assert.ok(E.length >= (s.id === '1-1' ? 1 : 2) && E.length <= 5, s.id);   // 1-1은 튜토리얼(한 마리)
     assert.equal(new Set(E.map(e => e.pos)).size, E.length);
     for (const e of E) {
       assert.ok(e.pos >= 0 && e.pos <= 4 && e.lv >= 1, s.id);

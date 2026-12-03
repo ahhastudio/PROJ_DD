@@ -54,7 +54,7 @@ test('mp_shards_add', () => {
   assert.ok(!r2.ok); assert.strictEqual(w2.mp2.gauge, 0); assert.ok(!w2.fan.heroes[none]);
 });
 test('mp_quest_rush', () => {
-  const w = mk(0); w.fan.unlocked.quests = true;
+  const w = mk(0); w.fan.unlocked.quests = true; Fan.starter(w.fan, 5);   // 옛 출발(동료 다섯)과 같은 수
   FD.HEROES.filter(h => h.rarity === 'ssr').slice(0, 12).forEach(h => Fan.addCopy(w.fan, h.id));
   for (const id in w.fan.heroes) w.fan.heroes[id].lv = 50;
   Fan.questRoll(w.fan, NOW);

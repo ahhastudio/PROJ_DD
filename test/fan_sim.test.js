@@ -40,7 +40,7 @@ test('auto_advance: 강한 진형으로 120초 틱하면 스테이지가 오른�
 
 // 물러나 모으기(2026-12-02)로 바뀜: 옛 auto.retry(진 곳 반복 / 끄면 멈춤)는 없다. 깬 곳이 없으면 그 자리에서 계속 다시 한다
 test('lose_without_clear_keeps_retrying', () => {
-  const f = Fan.starter(Fan.newState(3)); f.stage = FD.stageList()[FD.stageList().length - 1].id;   // 시작 영웅으로 마지막 스테이지는 바로 진다
+  const f = Fan.starter(Fan.newState(3), 5); f.stage = FD.stageList()[FD.stageList().length - 1].id;   // 시작 영웅으로 마지막 스테이지는 바로 진다
   const ev = runTicks(f, 5);
   assert.ok(ev.filter(e => e.type === 'fanLose').length >= 2);
   assert.equal(f.stage, FD.stageList()[FD.stageList().length - 1].id);
@@ -48,7 +48,7 @@ test('lose_without_clear_keeps_retrying', () => {
 });
 
 test('lose_never_stops_and_restart_resumes: 져도 멈추지 않는다(retryEvery를 꺼도) · 멈춤은 restart로 푼다', () => {
-  const f = Fan.starter(Fan.newState(3)); f.best = '1-3'; f.stage = FD.stageList()[FD.stageList().length - 1].id;
+  const f = Fan.starter(Fan.newState(3), 5); f.best = '1-3'; f.stage = FD.stageList()[FD.stageList().length - 1].id;
   f.auto.retryEvery = false;
   const ev = runTicks(f, 5);
   assert.equal(ev.filter(e => e.type === 'fanLose').length >= 1, true);
@@ -62,7 +62,8 @@ test('lose_never_stops_and_restart_resumes: 져도 멈추지 않는다(retryEver
 });
 
 test('battle_speed_mod_scales_dt', () => {
-  const a = strong(1), b = strong(1);   // 약하게: 2초 안에 끝나지 않게
+  const a = strong(1), b = strong(1);   // 약하게: 2초 안에 끝나지 않게(1-1은 한 마리라 1-2에서)
+  a.stage = b.stage = '1-2';
   runTicks(a, 2); runTicks(b, 2, { mul: k => (k === 'battleSpeed' ? 2 : 1), flag: () => false });
   assert.equal(Fan.battle(b).tick, Fan.battle(a).tick * 2);
 });
@@ -75,10 +76,10 @@ test('fan_unlock_event', () => {
   assert.ok(f.unlocked.recruit);
 });
 
-test('starter_roster_playable: 새 세계의 진형은 비어 있지 않고 1-1을 깬다', () => {
+test('starter_roster_playable: 새 세계의 진형은 영웅 하나로 시작해 1-1을 깬다', () => {
   const w = G.Save.newWorld(5, T0);
   const ids = w.fan.team.filter(Boolean);
-  assert.ok(ids.length >= 3 && ids.length <= 5);
+  assert.strictEqual(ids.length, 1);
   for (const id of ids) assert.ok(['r', 'sr'].includes(FD.HERO[id].rarity) && w.fan.heroes[id]);
   assert.equal(new Set(ids.map(id => FD.HERO[id].role)).size, ids.length);
   assert.equal(w.fan.supplyAt, T0);

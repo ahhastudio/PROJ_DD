@@ -175,7 +175,8 @@
     const i = FD.stageIndex(id);
     if (i < 0) return null;
     const s = LIST[i], E = FD.ENEMY_LV, ref = E.base + E.perStage * i + E.perChapter * (s.ch - 1);
-    return FD.enemiesFor(s, i, ref, FD.chapterFaction(s.ch));
+    const list = FD.enemiesFor(s, i, ref, FD.chapterFaction(s.ch));
+    return i === 0 ? list.slice(0, 1) : list;   // 1-1은 튜토리얼: 영웅 하나로 시작하니 적도 한 마리
   };
 
   // 몬스터 능력치(레벨 · 등급 반영). 성장 계수는 봇으로 맞춘다.

@@ -687,6 +687,8 @@
     "fan.ui.noDia": "Not enough diamonds",
     "fan.ui.nothing": "Nothing gathered yet",
     "fan.ui.ok": "OK",
+    "fan.ui.join": "A new ally joins!",
+    "fan.ui.joinD": "New allies joined your party and were added to the formation.",
     "fan.ui.go": "Go",
     "fan.ui.howStrong": "How to get stronger",
     "fan.ui.tip.formation": "Fix your formation",

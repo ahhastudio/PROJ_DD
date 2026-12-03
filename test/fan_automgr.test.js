@@ -7,11 +7,11 @@ const { runFanBot, makePlayer } = require(path.join(__dirname, '..', 'tools', 'f
 
 const sha = x => crypto.createHash('sha1').update(JSON.stringify(x)).digest('hex');
 
-// 봇 결과 해시(2026-12-03 장비 드롭 변경 뒤 다시 고정 — 리팩터 전 코드와 같은 값임을 확인). 정책을 바꾸면 이 값이 바뀐다 — 바꿨다면 원장에 이유를 적는다
+// 봇 결과 해시. 게임 데이터를 바꾸면 다시 고정한다(2026-12-03: 장비 드롭 · 영웅 하나로 시작). 정책 코드는 리팩터 전과 같은 값임을 확인했다. 정책을 바꾸면 이 값이 바뀐다 — 바꿨다면 원장에 이유를 적는다
 test('automgr_policy_matches_bot', () => {
-  assert.strictEqual(sha(runFanBot({ seed: 1, days: 2 })), 'ddd59255ad16caddc4506400de28cea532ade0fe');
-  assert.strictEqual(sha(runFanBot({ seed: 2, days: 2, skip: ['duel', 'charm'] })), 'eb901b736322f1b016381abd81c38a7ec3f7b899');
-  assert.strictEqual(sha(runFanBot({ seed: 3, days: 2, noStage3: true })), 'dad622cd594324c1c6ced650c97dc4952a0a8a63');
+  assert.strictEqual(sha(runFanBot({ seed: 1, days: 2 })), '6ac7d6db5fb3d271818aaa39ade8057d09ec6747');
+  assert.strictEqual(sha(runFanBot({ seed: 2, days: 2, skip: ['duel', 'charm'] })), 'd4a0839e9b1c9da8398190f70357574d188f7279');
+  assert.strictEqual(sha(runFanBot({ seed: 3, days: 2, noStage3: true })), '713a66b9b7247ea05e9caba6dcdfb64ddc001ba6');
 });
 
 test('automgr_bot_uses_module', () => {

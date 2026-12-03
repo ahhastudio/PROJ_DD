@@ -686,6 +686,8 @@
     "fan.ui.noDia": "다이아가 모자라요",
     "fan.ui.nothing": "아직 쌓인 게 없어요",
     "fan.ui.ok": "확인",
+    "fan.ui.join": "새 동료 합류!",
+    "fan.ui.joinD": "원정대에 새 동료가 들어왔어요. 진형에 바로 넣었어요.",
     "fan.ui.go": "가기",
     "fan.ui.howStrong": "강해지는 법",
     "fan.ui.tip.formation": "진형 바꾸기",

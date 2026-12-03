@@ -14,7 +14,7 @@ const run = (bt, mods) => {
   return [n, bt.result, bt.tick, Math.round(d)];
 };
 const goldenFan = () => {
-  const f = Fan.newGame(1, NOW);
+  const f = Fan.starter(Fan.newGame(1, NOW), 5);
   for (const id of f.team) { f.heroes[id].lv = 80; f.heroes[id].tier = 1; }
   return f;
 };
@@ -138,7 +138,7 @@ test('fan_eff_keys_sum', () => {
 });
 
 test('side_slot_one_at_a_time', () => {
-  const f = Fan.newGame(1, NOW);
+  const f = Fan.starter(Fan.newGame(1, NOW), 5);
   assert.equal(Fan.sideLive(f), null);
   const b1 = FB.fromStage(f, '1-1', 1), b2 = FB.fromStage(f, '1-2', 2);
   Fan.sideStart(f, 'delve', b1);
@@ -156,7 +156,7 @@ test('unlock_stage3_catchup', () => {
   assert.deepEqual(P({ journal: U.journal, delve: U.delve, duel: U.duel, charm: U.charm, puzzle: U.puzzle, hunt: U.hunt, familiar: U.familiar, keepsake: U.keepsake }),
     { journal: '2-1', delve: '2-4', duel: '2-28', charm: '6-4', puzzle: '6-40', hunt: '8-1', familiar: '8-1', keepsake: '10-1' });
   assert.equal(Fan.UNLOCK_LATER, undefined);
-  const f = Fan.newGame(1, NOW);
+  const f = Fan.starter(Fan.newGame(1, NOW), 5);
   f.best = '9-1'; f.stage = '9-1';
   const old = JSON.parse(JSON.stringify(f));
   for (const k of ['journal', 'delve', 'duel', 'charm', 'puzzle', 'hunt', 'familiar', 'keepsake']) delete old.unlocked[k];
@@ -169,7 +169,7 @@ test('unlock_stage3_catchup', () => {
 test('save_compat_currencies', () => {
   const NEW = ['coin', 'trophy', 'medal', 'treat', 'ess1', 'ess2', 'ess3'];
   for (const c of NEW) assert.ok(FD.CURRENCIES.includes(c), c);
-  const f = Fan.newGame(1, NOW);
+  const f = Fan.starter(Fan.newGame(1, NOW), 5);
   for (const c of NEW) assert.equal(f.cur[c], 0);
   const old = JSON.parse(JSON.stringify(f));
   for (const c of NEW) delete old.cur[c];

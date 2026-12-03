@@ -287,6 +287,24 @@ G.FanView = G.FanView || {};
     V.render(V.world); G.Desktop.save();
   };
 
+  // 동료 합류 팝업(처음 몇 스테이지). 창이 안 보이면 바탕화면 알림만
+  //   여럿이 잇달아 합류하면(빠른 진행 · 오프라인 따라잡기) 팝업을 쌓지 않고 한 장에 모은다
+  V.joinQ = [];
+  V.joinPop = id => {
+    G.Sfx && G.Sfx.play('unlock');
+    if (!V.shown()) { G.Desktop.toast('✦ ' + G.t('fan.ui.join') + ' ' + V.heroName(id), 'unlock'); return; }
+    if (!V.joinQ.includes(id)) V.joinQ.push(id);
+    if (V.joinClose) { const c = V.joinClose; V.joinClose = null; c(); }
+    const ids = V.joinQ.slice(), big = ids.length === 1 ? 96 : 64;
+    const close = V.modal(h('div.fan-join', null,
+      h('div.fan-join-t', null, G.t('fan.ui.join')),
+      h('div.fan-join-row', null, ...ids.map(x => h('div.fan-join-one', null, h('div.fan-join-pic', null, V.portrait(x, big)), h('b.fan-join-nm', null, V.heroName(x))))),
+      h('div.fan-sub', null, G.t('fan.ui.joinD')),
+      h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => close() }, G.t('fan.ui.ok')))),
+      { cls: 'join', onClose: () => { if (V.joinClose === close) { V.joinClose = null; V.joinQ = []; } } });
+    V.joinClose = close;
+  };
+
   // 시계 사건: 해금 알림 · 클리어 보상 · 패배
   V.onEvents = (events, w) => {
     for (const e of events) {
@@ -296,6 +314,7 @@ G.FanView = G.FanView || {};
         else G.Desktop.toast('✦ ' + G.t('fan.ui.unlock.' + e.key), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
       }
+      if (e.type === 'fanJoin') V.joinPop(e.hero);
       if (['fanClear', 'fanLose', 'fanFarm', 'fanFallback', 'fanChallenge'].includes(e.type)) G.FanBattleView && G.FanBattleView.onResult(V, e);
     }
   };
