@@ -56,6 +56,7 @@ G.FanVipView = G.FanVipView || {};
     const go = () => {
       const r = G.Fan.shopBuy(fan, o.slot, G.FanView.gnow());
       if (!r) { V.toast(G.t(o.price.dia ? 'fan.ui.noDia' : 'fan.shop.noGold')); return; }
+      G.FanView.autoMark('shop');
       close();
       G.Sfx && G.Sfx.play('coin');
       V.toast(G.t('fan.shop.bought', { name: itemName(o) }));

@@ -30,7 +30,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     const lvUp = n => {
       let k = 0;
       while (k < n && G.Fan.levelUp(fan, id)) k++;
-      if (k) { G.Sfx && G.Sfx.play('minor'); V.toast(G.t('fan.ui.leveled', { name: V.heroName(id), lv: hs.lv })); V.dirty(); }
+      if (k) { G.FanView.autoMark('level'); G.Sfx && G.Sfx.play('minor'); V.toast(G.t('fan.ui.leveled', { name: V.heroName(id), lv: hs.lv })); V.dirty(); }
     };
     return h('div.fan-detail', { style: { '--fc': meta.color, '--rc': V.RAR_COLOR[d.rarity] } },
       h('div.fan-dhead', null,
@@ -101,7 +101,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     const n = next ? next.n : 0;
     const up = () => {
       if (!G.Fan.keepsakeUp(fan, id, G.Clock.fanMods(V.world, Date.now()))) { V.toast(G.t('fan.ks.short', { cur: G.t('fan.cur.' + next.cur) })); return; }
-      G.Sfx && G.Sfx.play(lv + 1 === 10 || lv + 1 === 20 || lv + 1 === 30 ? 'unlock' : 'minor');
+      G.FanView.autoMark('kit'); G.Sfx && G.Sfx.play(lv + 1 === 10 || lv + 1 === 20 || lv + 1 === 30 ? 'unlock' : 'minor');
       V.toast(G.t('fan.ks.upped', { n: lv + 1 })); V.dirty();
     };
     const marks = [10, 20, 30];
@@ -129,7 +129,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
         h('div.fan-copies', null, V.portrait(id, 30), h('div.fan-prog' + (hs.copies >= need ? '.full' : ''), null, h('i', { style: { width: Math.min(100, 100 * hs.copies / need) + '%' } }), h('em', null, G.t('fan.ui.copies', { n: hs.copies, need })))),
         // 장수가 모자라도 누를 수는 있다(흐리게) → 알림 + 가짜 결제 팝업(하루 한도 · 다시 보지 않기는 규칙이 지킨다)
         h('button.fan-btn.y' + (G.Fan.canAwaken(fan, id) ? '' : '.off'), { onclick: () => {
-          if (G.Fan.awaken(fan, id)) { G.Sfx && G.Sfx.play('unlock'); V.toast(G.t('fan.ui.awakened', { name: V.heroName(id), step: G.t('fan.step.' + FD.TIERS[hs.tier].id) }), 'unlock'); V.dirty(); return; }
+          if (G.Fan.awaken(fan, id)) { G.FanView.autoMark('awaken'); G.Sfx && G.Sfx.play('unlock'); V.toast(G.t('fan.ui.awakened', { name: V.heroName(id), step: G.t('fan.step.' + FD.TIERS[hs.tier].id) }), 'unlock'); V.dirty(); return; }
           V.toast(G.t('fan.ui.copiesShort', { n: hs.copies, need }));
           if (G.FanShopView) G.FanShopView.offer(V, 'awakenShort');
         } }, G.t('fan.awaken'))),
@@ -140,7 +140,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     const hs = fan.heroes[id], GR = FD.GEAR;
     return h('div.fan-card', null,
       h('div.fan-h', null, G.t('fan.ui.gear'), h('span.grow'),
-        h('button.fan-btn.y.sm', { onclick: () => { G.Fan.autoEquip(fan, id); V.toast(G.t('fan.ui.autoEquipped')); V.dirty(); } }, G.t('fan.ui.autoEquip'))),
+        h('button.fan-btn.y.sm', { onclick: () => { G.Fan.autoEquip(fan, id); V.toast(G.t('fan.ui.autoEquipped')); V.dirty(); G.FanView.autoMark('gear'); } }, G.t('fan.ui.autoEquip'))),
       h('div.fan-gslots', null, ...GR.SLOTS.map(slot => {
         const it = fan.gearInv.find(x => x.uid === hs.gear[slot]);
         return h('div.fan-gslot', null,

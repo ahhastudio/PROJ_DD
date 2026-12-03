@@ -53,6 +53,7 @@ G.FanSpireView = G.FanSpireView || {};
     S.ended = true;
     const fan = fanOf(V), win = G.FB.over(S.bt) === 'win';
     const res = win ? G.Fan.spireWin(fan, S.kind, S.bt, G.FanView.gnow()) : null;
+    if (res) G.FanView.autoMark('spire');
     S.result = { win, res };
     G.Fan.spireClose(fan);
     A.forget();

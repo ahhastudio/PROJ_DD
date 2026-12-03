@@ -20,6 +20,7 @@ G.FanHuntView = G.FanHuntView || {};
   // 다른 모드에 밀리거나 화면을 떠나면: 지금까지 피해로 끝내고 받는다
   const cashOut = (V, fan, bt) => {
     const res = Fan.huntFinish(fan, bt, G.FanView.gnow(), mods(V));
+    if (res) G.FanView.autoMark('hunt');
     if (res) V.toast(G.t('fan.hu.cashed', { dmg: V.fmt(res.dmg), t: res.tier }));
     reset(); A.forget();
   };
@@ -48,6 +49,7 @@ G.FanHuntView = G.FanHuntView || {};
   const onEnd = V => {
     if (!S.bt || S.result) return;
     const res = Fan.huntFinish(fanOf(V), S.bt, G.FanView.gnow(), mods(V));
+    if (res) G.FanView.autoMark('hunt');
     S.result = { res };
     A.forget();
     G.Sfx && G.Sfx.play(res && res.tier > 0 ? 'unlock' : 'minor');

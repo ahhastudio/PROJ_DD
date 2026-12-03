@@ -18,6 +18,8 @@ G.FanAdv = G.FanAdv || {};
     return hh >= 24 ? G.t('fan.ui.dh', { d: Math.floor(hh / 24), h: hh % 24 }) : G.t('fan.ui.hm', { h: hh, m: m % 60 });
   };
   A.CARDS = [
+    // 자동 관리(view_automgr.js): 늘 열림. 빨간 점 = 새 기록
+    { id: 'autoMgr', icon: 'auto', color: '#4a6ee0' },
     { id: 'spire', icon: 'spire', color: '#7b6cf0', unlock: 'spire', arg: 'main',
       dot: (fan, now) => G.Fan.spireReady(fan, 'main', now),
       info: fan => G.t('fan.adv.floorN', { n: (fan.spire ? fan.spire.main : 0) }) },
@@ -139,16 +141,18 @@ G.FanAdv = G.FanAdv || {};
     const rows = A.CARDS.map(c => {
       const open = isOpen(fan, c), has = !!screenOf(c);
       const infoFn = c.info || (has && screenOf(c).info) || null;
-      return { c, open, has, dot: d[c.id], info: open && infoFn ? infoFn(fan, now) : null };
+      const aa = open && G.FanAutoView ? G.FanAutoView.cardLine(fan, c.id, now) : null;   // 곁 모드: 「자동 · 오늘 …」
+      return { c, open, has, dot: d[c.id], info: open && infoFn ? infoFn(fan, now) : null, aa };
     });
-    const sig = JSON.stringify([G.lang, rows.map(r => [r.open, r.has, r.dot, r.info])]);
+    const sig = JSON.stringify([G.lang, rows.map(r => [r.open, r.has, r.dot, r.info, r.aa])]);
     V.rebuild(A.list, sig, () => [
       h('div.fan-advtitle', null, V.icon('compass'), h('b', null, G.t('fan.adv.title')), h('span.fan-sub', null, G.t('fan.adv.sub'))),
       h('div.fan-advgrid', null, ...rows.map(r => h('button.fan-advcard' + (r.open ? '' : '.lock') + (r.dot ? '.dot' : '') + (r.open && !r.has ? '.soon' : ''), {
         style: { '--ac': r.c.color }, onclick: () => tapCard(V, fan, r.c),
       }, h('span.ai', null, V.icon(r.open ? r.c.icon : 'lock')),
       h('span.at', null, h('b', null, G.t('fan.adv.' + r.c.id)),
-        h('span', null, !r.open ? V.lockMsg(r.c.unlock) : r.info != null ? r.info : G.t(r.has ? 'fan.adv.d.' + r.c.id : 'fan.adv.soonS')))))),
+        h('span', null, !r.open ? V.lockMsg(r.c.unlock) : r.info != null ? r.info : G.t(r.has ? 'fan.adv.d.' + r.c.id : 'fan.adv.soonS')),
+        r.aa ? h('span.aa', null, r.aa) : null)))),
     ], 'list');
   };
 })();

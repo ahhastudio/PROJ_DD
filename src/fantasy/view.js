@@ -46,6 +46,7 @@ G.FanView = G.FanView || {};
     shop: '<path d="M3 9l2-5h14l2 5z" fill="currentColor"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 12v9h14v-9" fill="currentColor" opacity=".35"/><path d="M10 21v-5h4v5" fill="currentColor"/>',
     mail: '<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="currentColor" opacity=".3"/><rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
     vip: '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z" fill="currentColor"/><path d="M8 15.5h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>',
+    auto: '<path d="M19.5 12a7.5 7.5 0 0 1-13.4 4.6M4.5 12a7.5 7.5 0 0 1 13.4-4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M18.8 3.5v4.6h-4.6M5.2 20.5v-4.6h4.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/>',
     clock: '<circle cx="12" cy="12" r="9.5" fill="currentColor" opacity=".25"/><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5V12l3.5 2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
     flag: '<path d="M5 2v20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 3h12l-3 4 3 4H6z" fill="currentColor"/>',
     coin: '<circle cx="12" cy="12" r="9" fill="#b8c4cf" stroke="#4a5560" stroke-width="1.5"/><circle cx="12" cy="12" r="6" fill="none" stroke="#4a5560" stroke-width="1.2"/><path d="M12 8.5v7M9.5 12h5" stroke="#4a5560" stroke-width="1.6" stroke-linecap="round"/>',
@@ -152,6 +153,20 @@ G.FanView = G.FanView || {};
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 2200);
   };
   V.lockMsg = key => G.t('fan.ui.lockAt', { stage: G.Fan.UNLOCK[key] });
+  // 자동 관리 첫 사용 표시: 플레이어가 화면에서 직접 했을 때만 부른다(봇 · 자동은 부르지 않는다). 새로 열렸으면 팝업
+  V.autoMark = item => {
+    const fan = V.world && V.world.fan;
+    if (!fan || !G.FanAuto || !G.FanAuto.mark(fan, item)) return;
+    if (G.FanAdv.forget) G.FanAdv.forget();
+    // 획득 · 공개 · 결과 창이 닫힌 다음에(떠 있으면 0.5초마다 다시 본다, 1분까지)
+    let tries = 0;
+    const show = () => {
+      if (!G.FanAutoView || !V.root) return;
+      if (V.root.querySelector('.fan-ov') && ++tries < 120) { setTimeout(show, 500); return; }
+      G.FanAutoView.unlockPop(V, item);
+    };
+    setTimeout(show, 350);
+  };
 
   // 탭: 각 모듈은 mount(V, pane) 한 번 · render(V, w) 매번
   const TABS = [

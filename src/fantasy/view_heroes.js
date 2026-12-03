@@ -137,7 +137,7 @@ G.FanHeroView = G.FanHeroView || {};
         teamFx(V, fan),
         famChip(V, fan),
         h('div.fan-sub', null, G.t(HV.st.slot != null ? 'fan.ui.formHintSel' : 'fan.ui.formHint')),
-        h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); } }, G.t('fan.ui.strongest')))),
+        h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); G.FanView.autoMark('team'); } }, G.t('fan.ui.strongest')))),
       h('div.fan-hgrid', null, ...ids.map(id => HV.card(V, fan, id, { up: false, onclick: () => place(V, fan, id), on: fan.team.includes(id) }))));
   };
 })();
