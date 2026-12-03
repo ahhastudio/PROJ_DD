@@ -35,7 +35,7 @@ G.Dev = G.Dev || {};
   M.money = w => Dev.income(w);
   M.price = w => Dev.unitPrice(w);
   M.usersT = w => Dev.usersTarget(w);
-  M.usersCap = w => CFG().usersCap * Dev.fam(w.dev, 'users.cap') * Dev.fam(w.dev, 'users.top');
+  M.usersCap = w => Dev.usersCapOf(w);
   M.offH = w => CFG().offlineH + Dev.fam(w.dev, 'offline.h');
   M.queue = w => Dev.queueCap(w.dev);
   M.slots = w => Dev.slotCount(w.dev);

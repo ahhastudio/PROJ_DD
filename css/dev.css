@@ -444,7 +444,11 @@
 .dvk-s { font: 10.5px var(--mono); color: var(--dv-ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dvk.up .dvk-s { color: var(--dv-ok); }
 .dvk.down .dvk-s, .dvk.down .dvk-v { color: var(--dv-bad); }
+/* 사용률 막대: 본편 플레이어 중 쓰는 비율(100% = 엔딩) */
+.dvk-bar { display: block; height: 3px; margin-top: 3px; border-radius: 2px; background: #2a2f38; overflow: hidden; }
+.dvk-bar > i { display: block; height: 100%; width: 0; background: var(--dv-acc); border-radius: 2px; transition: width .6s; }
 @container dv (max-width: 560px) {
+  .dvk-bar { grid-column: 1 / -1; margin-top: 2px; }
   .dv-kpi { grid-template-columns: 1fr 1fr; }
   .dvk { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'l l' 'v s'; align-items: baseline; column-gap: 7px; padding: 3px 10px 4px; }
   .dvk-l { grid-area: l; }

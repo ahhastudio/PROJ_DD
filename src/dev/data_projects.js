@@ -9,7 +9,9 @@ G.Dev.CFG = {
   offlineH: 1, queueMax: 3,
   need: [270, 450, 1350, 3600, 9000], needStep: 1.8, fixMul: 0.4,
   nodeCost: [0, 150, 2000, 9000, 50000, 75000, 110000, 900000], nodeCostMul: 1.15,
-  stageUsers: [0, 3000, 15000, 30000, 45000, 60000],
+  // 본편(방치 용사단) 플레이어 수 — 트레이너 사용자는 이 수를 넘지 못한다. 사용률 = users / basePlayers, ≥ usageDone이면 100%(엔딩)
+  basePlayers: 60000, usageDone: 0.995,
+  stageUsers: [0, 3000, 15000, 30000, 45000, 60000],   // = 사용률 0 · 5 · 25 · 50 · 75 · 100%
   patchMin: [0, 45, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],
   highTier: 3,   // 막힘 감지기(dev.high)가 빨라지게 하는 「높은 단계」 기능 = 묶음 단계(tier) 이상
 };
