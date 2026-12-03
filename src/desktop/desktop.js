@@ -30,7 +30,8 @@ G.Desktop = G.Desktop || {};
   DK.mount = (root, world, save) => {
     DK.world = world; DK.save = save;
     root.replaceChildren();
-    const wall = h('div.wallpaper');
+    const wall = h('div.wallpaper', null, h('div.wall-deco'));
+    const envEl = h('div.desk-env', { 'aria-hidden': 'true' });   // 작업 환경(템포 2차): 단계 이름 · 책상 소품
     const bg = G.Assets.img('bg_desktop'); if (bg) wall.style.backgroundImage = `url(${bg.src})`;
     const icons = h('div.desk-icons');
     const wins = h('div.desk-wins');
@@ -48,8 +49,8 @@ G.Desktop = G.Desktop || {};
       h('b.mb-app'), h('span.mb-menus'), h('span.mb-right'));
     const start = h('div.startmenu', { hidden: true, onclick: e => e.stopPropagation() });
     document.addEventListener('click', () => { if (!start.hidden) DK.toggleStart(false); });
-    root.append(wall, icons, wins, toasts, menubar, bar, start);
-    DK.el = { root, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
+    root.append(wall, envEl, icons, wins, toasts, menubar, bar, start);
+    DK.el = { root, env: envEl, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
       mbApp: menubar.querySelector('.mb-app'), mbMenus: menubar.querySelector('.mb-menus'), mbRight: menubar.querySelector('.mb-right') };
     DK.el.lang.value = G.lang;
     G.WM.mountDOM(wins, world, () => { DK.renderTasks(); save(); });
@@ -65,7 +66,25 @@ G.Desktop = G.Desktop || {};
     (inBar ? DK.el.mbRight : DK.el.bar).append(DK.el.tray);
     DK.el.mbMenus.replaceChildren(...['file', 'edit', 'view', 'window', 'help'].map(k => h('span', { text: G.t('desk.m.' + k) })));
     DK.toggleStart(false);
-    DK.renderIcons(); DK.renderTasks(); DK.render();
+    DK.renderIcons(); DK.renderTasks(); DK.applyEnv(); DK.render();
+  };
+
+  // 작업 환경(2026-12-03 템포 설계서 2차): 번 돈으로 가짜 PC가 바뀐다 — 바탕 · 창 꾸밈 · 작업 표시줄/독은 class env-0~6(css/desktop.css),
+  //   책상 소품은 바탕화면 구석 선반. dev.env가 바뀌면 render가 다시 그린다(틱 · 오프라인 정산 · 불러오기 모두)
+  DK.envKey = null;
+  DK.envNow = () => {
+    const dev = DK.world && DK.world.dev;
+    return G.Dev && G.Dev.envView && dev ? G.Dev.envView(dev) : null;
+  };
+  DK.applyEnv = () => {
+    if (!DK.el || !DK.el.env) return;
+    const v = DK.envNow(), n = G.Dev && G.Dev.ENV_STAGES ? G.Dev.ENV_STAGES.length : 0;
+    DK.envKey = (v ? DK.world.dev.env : -1) + ':' + G.lang;
+    for (let i = 0; i < n; i++) DK.el.root.classList.toggle('env-' + i, !!v && v.stage === i);
+    DK.el.env.hidden = !v;
+    if (!v) return;
+    const head = h('div.de-h', null, h('small', { text: G.t('dev.env.title') }), h('b', { text: G.t('dev.env.' + v.name) }));
+    DK.el.env.replaceChildren(head, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : []));
   };
   DK.setTheme = t => { DK.world.settings.theme = G.Save.THEMES.includes(t) ? t : 'tile'; DK.applyTheme(); DK.save(); };
 
@@ -118,6 +137,8 @@ G.Desktop = G.Desktop || {};
   };
 
   DK.render = () => {
+    const ev = DK.envNow();
+    if ((ev ? DK.world.dev.env : -1) + ':' + G.lang !== DK.envKey) DK.applyEnv();
     DK.el.mp.textContent = G.fmt(Math.floor(DK.world.tr.mp)) + ' MP';
     DK.el.mp.title = G.t('tr.mp');
     const d = new Date(), loc = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN' }[G.lang] || 'ko-KR';

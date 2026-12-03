@@ -12,7 +12,7 @@ G.Dev = G.Dev || {};
     v: 2, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], ready: [], fresh: [], nodes: { 'core.laptop': 1 },
     seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, dev: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
     ev: { cur: null, nextAt: 0, last: {}, n: 0, at: 0 },
-    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, ui: { tab: 'board', sel: null, hl: null },
+    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, env: 0, ui: { tab: 'board', sel: null, hl: null },
   });
 
   // 배율 가족 — tree.js가 노드 효과로 채운다. 여기서는 노드 없음 = 기본값(mul · cut 1, add 0, flag 거짓).
@@ -291,6 +291,7 @@ G.Dev = G.Dev || {};
     if (Dev.patchTick) ev.push(...Dev.patchTick(w, sec));
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
     if (Dev.storyTick) ev.push(...Dev.storyTick(w, sec));
+    if (Dev.envTick) ev.push(...Dev.envTick(w));   // 작업 환경(템포 2차): 누적 매출로 꾸밈 단계
     return ev;
   };
 

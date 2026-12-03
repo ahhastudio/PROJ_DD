@@ -3,7 +3,7 @@
 //   G.DevNov.push(items, w)  새로운 것들을 줄에 넣고 차례로 보여 준다
 //     · 큰 순간: 늘 화면 전체(잠깐 어두워짐 + 가운데 큰 카드 + 효과음) — 드물어서(30~40분에 하나) 끊어도 된다
 //     · 작은 것: 개발 도구 창이 보이면 화면 위쪽 가운데 카드(3.6초, 눌러 닫기), 아니면 바탕화면 알림
-//   G.DevBig.show({ kicker, title, sub, badge, tone }, onDone)  큰 카드 하나(2차 작업 환경 업그레이드도 이것을 쓴다)
+//   G.DevBig.show({ kicker, title, sub, badge, tone, sfx }, onDone)  큰 카드 하나(2차 작업 환경 업그레이드도 이것을 쓴다 — sfx 'env')
 // 불러올 때 DOM을 만지지 않는다(시험 vm에서도 로드된다). 경로 고르기(route)는 DOM 없이 시험한다.
 G.DevNov = G.DevNov || {};
 G.DevBig = G.DevBig || {};
@@ -22,7 +22,7 @@ G.DevBig = G.DevBig || {};
     return !(G.WM && G.WM.isMobile && G.WM.isMobile()) || G.WM.top(w.wm) === 'devtools';
   };
   // 큰 카드 꾸밈: 배지 글자 · 색
-  N.bigLook = it => (it.kind === 'spd' ? { badge: '×' + it.x, tone: 'spd' } : it.kind === 'stage' ? { badge: it.pct + '%', tone: 'stage' } : { badge: it.badge || '★', tone: it.tone || 'env' });
+  N.bigLook = it => (it.kind === 'spd' ? { badge: '×' + it.x, tone: 'spd' } : it.kind === 'stage' ? { badge: it.pct + '%', tone: 'stage' } : { badge: it.glyph || it.badge || '★', tone: it.tone || 'env' });
 
   N.q = null;
   N.busy = false;
@@ -49,7 +49,7 @@ G.DevBig = G.DevBig || {};
     const done = () => { N.busy = false; setTimeout(N.pump, 250); };
     if (r === 'big') {
       const it = c.items[0], t = Dev().novText(w, it), lk = N.bigLook(it);
-      B.show({ kicker: G.t('dev.nov.bigKicker'), title: t.title, sub: t.hint, badge: lk.badge, tone: lk.tone }, done);
+      B.show({ kicker: G.t('dev.nov.bigKicker'), title: t.title, sub: t.hint, badge: lk.badge, tone: lk.tone, sfx: it.kind === 'env' ? 'env' : 'big' }, done);
     } else card(c.items, w, done);
   };
 
@@ -81,7 +81,7 @@ G.DevBig = G.DevBig || {};
     const close = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => { el.remove(); if (onDone) onDone(); }, 360); };
     el.onclick = close;
     rt.append(el);
-    G.Sfx && G.Sfx.play('big');
+    G.Sfx && G.Sfx.play(o.sfx || 'big');
     setTimeout(close, B.MS);
   };
 })();

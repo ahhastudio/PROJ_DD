@@ -167,6 +167,7 @@ G.Dev = G.Dev || {};
     const r = Dev.offlineDev ? Dev.offlineDev(w, devSec, typeof now === 'number' ? now : Date.now()) : { pts: 0, ev: [] };
     for (const e of r.ev) if (e.type === 'devFixed') fixed.push(e.id);
     const done = r.ev.filter(e => e.type === 'devDone' || e.type === 'devReady').map(e => e.id);
+    if (Dev.envTick) r.ev.push(...Dev.envTick(w));   // 작업 환경: 오프라인 수입으로 넘은 걸음도 돌아오면 카드
     return { sec, money, pts: r.pts, devSec, done, fixed, ev: r.ev };   // ev: 템포 카드(새로운 것)가 오프라인 배포도 센다
   };
 })();

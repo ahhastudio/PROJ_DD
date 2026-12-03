@@ -70,6 +70,7 @@ G.Sfx = G.Sfx || {};
     thunder: t => { noise(t, 1.1, 0.6, 900); noise(t + 0.05, 0.25, 0.5, 4000); },
     glitch: t => { for (let i = 0; i < 6; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 200 + Math.random() * 2000; g.gain.value = 0.06; o.connect(g); g.connect(sfxGain); o.start(t + i * 0.04); o.stop(t + i * 0.04 + 0.03); } },
     slash: t => noise(t, 0.18, 0.4, 6000),
+    env: t => { [0, 1, 2, 3, 4].forEach((k, i) => pluck(PENTA[k] * 2, t + i * 0.07, 0.9, 0.18, sfxGain)); gong(262, t + 0.38, 2.2, 0.22); [4, 2, 4].forEach((k, i) => pluck(PENTA[k] * 4, t + 0.5 + i * 0.12, 1.3, 0.12, sfxGain)); },   // 작업 환경 업그레이드(템포 2차)
     big: t => { gong(196, t, 2.4, 0.3); [0, 2, 4, 2, 4].forEach((k, i) => pluck(PENTA[k] * (i < 3 ? 2 : 4), t + 0.12 + i * 0.09, 1.1, 0.2, sfxGain)); },   // 개발 도구 「큰 순간」
   };
 

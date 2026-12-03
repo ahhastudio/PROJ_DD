@@ -388,6 +388,7 @@ G.Save = G.Save || {};
     if (isObj(d.ev) && d.ev.cur != null && !(typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur])) d.ev.cur = null;
     if (isObj(d.career) && !(fin(d.career.knowhow) && d.career.knowhow >= 0)) d.career.knowhow = 0;
     if (!isObj(d.nov) || Array.isArray(d.nov)) d.nov = {};   // 템포: 이미 본 「새로운 것」(깨지면 비운다 — 카드가 한 번 더 뜰 뿐)
+    if (Dev.envFix && isObj(d.stats)) Dev.envFix(d);   // 템포 2차: 작업 환경 걸음 — 없거나 깨지면 누적 매출로(카드는 다시 안 뜬다)
   };
   // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
   const loadDev = (got, now, w) => {
@@ -397,6 +398,7 @@ G.Save = G.Save || {};
     try {
       if (isObj(got)) {
         d = withDefaults(Dev.newState(), clone(got));
+        if (!('env' in got)) delete d.env;   // 옛 저장: 작업 환경은 0이 아니라 누적 매출로 정한다(normalizeDev)
         if (d.v === 1 && Dev.migrate) Dev.migrate(d, w && w.mp2);   // 옛 저장(분석 = 판타지 행동) → v2: 지운 노드는 돈으로, 진행은 비율로
         if (isObj(d.nodes) && isObj(d.prog)) normalizeDev(d);
         if (validDev(d)) {
