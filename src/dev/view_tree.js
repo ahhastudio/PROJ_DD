@@ -1,18 +1,18 @@
 'use strict';
 // 개발 도구 — 노드 맵(도구 트리). 위쪽은 DOM 없는 배치 도우미(시험 대상: 격자 → 좌표 · 선 길 찾기),
 // 아래쪽은 SVG 그리기. 규칙은 G.Dev.nodeView만 읽는다. 맵은 고정 한 화면(끌기 · 줌 없음): 기본 viewBox 1250×700,
-// 그리는 칸이 세로로 넉넉하면 줄 간격(ROW)만 46 → 76까지 늘리고, 가로는 노드가 있는 폭으로 자른다(크게 보이게).
+// 그리는 칸이 세로로 넉넉하면 줄 간격(ROW)만 52 → 80까지 늘리고, 가로는 노드가 있는 폭으로 자른다(크게 보이게).
 G.DevMap = G.DevMap || {};
 (() => {
   const M = G.DevMap;
-  M.W = 1250; M.H = 700; M.ROW = 46;
-  M.px = gx => 25 + gx * 50;
+  M.CX = 58; M.ROW0 = 56; M.W = 1250; M.H = 700; M.ROW = M.ROW0;   // 칸 간격: 이름표가 노드 아래에 들어가고 이웃과 겹치지 않게
+  M.px = gx => 25 + gx * M.CX;
   M.py = gy => 4 + gy * M.ROW;
   // 줄 간격: 칸 너비 · 높이(px)에 맞춰 46~76 (지금 값을 바꾸고 viewBox를 돌려준다)
   M.fit = (pw, ph) => {
     const xs = G.Dev.NODES.map(n => n.x), x0 = M.px(Math.min(...xs)) - 80, x1 = M.px(Math.max(...xs)) + 90, vw = x1 - x0;
-    let row = 46;
-    if (pw > 0 && ph > 0) row = Math.max(46, Math.min(76, Math.floor(((vw * ph / pw) - 66) / 14)));
+    let row = M.ROW0;
+    if (pw > 0 && ph > 0) row = Math.max(M.ROW0, Math.min(80, Math.floor(((vw * ph / pw) - 66) / 14)));
     M.ROW = row;
     M.H = M.py(14) + 62;
     return { x: x0, y: 0, w: vw, h: M.H };
@@ -73,8 +73,7 @@ G.DevMap = G.DevMap || {};
   // ── 이름표 자리 ── 노드 상자 · 다른 이름표와 겹치지 않는 자리를 아래 → 오른쪽 → 왼쪽 → 위 순서로 고른다(탐욕).
   //   글자 폭은 근사(한중일 1em, 그 밖 0.56em). 넘치면 말줄임. 결과는 언어별로 캐시.
   M.FS = 24; M.LH = 23;
-  M.box = n => (n.cap ? { w: 46, h: 38 } : { w: 40, h: 34 });
-  M.drawBox = n => (n.cap ? { w: 52, h: 43 } : { w: 46, h: 39 });   // 그릴 때만 조금 크게(이름표 자리는 M.box 기준 — 간격 3 안에 들어간다)
+  M.box = n => (n.cap ? { w: 52, h: 42 } : { w: 46, h: 38 });
   const wid = t => { let n = 0; for (const ch of t) n += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.53; return n; };
   const clip = (t, max) => { if (wid(t) <= max) return t; let out = ''; for (const ch of t) { if (wid(out + ch) > max - 0.7) return out + '…'; out += ch; } return out; };
   // 두 줄 나누기: 낱말(띄어쓰기 · 하이픈) 사이에서 긴 줄이 가장 짧아지는 곳. 그래도 넘치면 말줄임
@@ -96,16 +95,17 @@ G.DevMap = G.DevMap || {};
   M.textW = l => wid(l) * M.FS;
   const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
   // 노드 상자(꼬리표 포함) — 이름표가 피할 것
-  M.nodeRect = n => { const { w, h } = M.box(n), x = M.px(n.x), y = M.py(n.y); return { x0: x - w / 2 - 2, x1: x + w / 2 + 12, y0: y - h / 2 - 8, y1: y + h / 2 + 2 }; };
+  M.nodeRect = n => { const { w, h } = M.box(n), x = M.px(n.x), y = M.py(n.y); return { x0: x - w / 2 - 2, x1: x + w / 2 + 14, y0: y - h / 2 - 10, y1: y + h / 2 + 2 }; };   // 상자 + 오른쪽 위 꼬리표
   // 자리 후보 → {anchor, x, y(첫 줄 기준선), lines, rect}
   const place = (n, side, ls) => {
     const { w, h } = M.box(n), x = M.px(n.x), y = M.py(n.y), lw = Math.max(...ls.map(M.textW)), th = ls.length * M.LH, asc = M.FS * 0.8;
     let ax, ay, anchor, rect;
-    if (side === 'below') { anchor = 'middle'; ax = x; ay = y + h / 2 + 4 + asc; rect = { x0: x - lw / 2, x1: x + lw / 2, y0: y + h / 2 + 3, y1: y + h / 2 + 4 + th }; }
-    else if (side === 'above') { anchor = 'middle'; ax = x; ay = y - h / 2 - 9 - th + asc; rect = { x0: x - lw / 2, x1: x + lw / 2, y0: y - h / 2 - 9 - th, y1: y - h / 2 - 8 }; }
-    else if (side === 'belowL') { anchor = 'end'; ax = x + 8; ay = y + h / 2 + 4 + asc; rect = { x0: ax - lw, x1: ax, y0: y + h / 2 + 3, y1: y + h / 2 + 4 + th }; }
-    else if (side === 'belowR') { anchor = 'start'; ax = x - 8; ay = y + h / 2 + 4 + asc; rect = { x0: ax, x1: ax + lw, y0: y + h / 2 + 3, y1: y + h / 2 + 4 + th }; }
-    else if (side === 'right') { anchor = 'start'; ax = x + w / 2 + 14; ay = y - th / 2 + asc; rect = { x0: ax - 2, x1: ax + lw, y0: y - th / 2, y1: y + th / 2 }; }
+    const B0 = y + h / 2 + 4, B = B0 + 2 + asc;   // 아래: 상자와 4 띄운다
+    if (side === 'below') { anchor = 'middle'; ax = x; ay = B; rect = { x0: x - lw / 2, x1: x + lw / 2, y0: B0, y1: B0 + 2 + th }; }
+    else if (side === 'above') { anchor = 'middle'; ax = x; ay = y - h / 2 - 13 - th + asc; rect = { x0: x - lw / 2, x1: x + lw / 2, y0: y - h / 2 - 13 - th, y1: y - h / 2 - 11 }; }
+    else if (side === 'belowL') { anchor = 'end'; ax = x + 8; ay = B; rect = { x0: ax - lw, x1: ax, y0: B0, y1: B0 + 2 + th }; }
+    else if (side === 'belowR') { anchor = 'start'; ax = x - 8; ay = B; rect = { x0: ax, x1: ax + lw, y0: B0, y1: B0 + 2 + th }; }
+    else if (side === 'right') { anchor = 'start'; ax = x + w / 2 + 18; ay = y - th / 2 + asc; rect = { x0: ax - 2, x1: ax + lw, y0: y - th / 2, y1: y + th / 2 }; }
     else { anchor = 'end'; ax = x - w / 2 - 6; ay = y - th / 2 + asc; rect = { x0: ax - lw, x1: ax + 2, y0: y - th / 2, y1: y + th / 2 }; }
     return { anchor, x: ax - x, y: ay - y, lines: ls, rect };
   };
@@ -117,10 +117,10 @@ G.DevMap = G.DevMap || {};
     const xs = nodes.map(n => n.x), X0 = M.px(Math.min(...xs)) - 78, X1 = M.px(Math.max(...xs)) + 88;
     const free = (r, self) => r.x0 >= X0 && r.x1 <= X1 && r.y0 >= 2 && r.y1 <= M.H - 2 &&
       !boxes.some((b, i) => nodes[i] !== self && hit(r, b)) && !placed.some(p => hit(r, p));
-    const SIDES = ['below', 'right', 'left', 'above', 'belowL', 'belowR'], narrow = side => side !== 'right' && side !== 'left';
+    const SIDES = ['below', 'belowL', 'belowR', 'above', 'right', 'left'], narrow = side => side !== 'right' && side !== 'left';
     const tries = n => {
       const name = nameOf(n.id), t = [];
-      for (const k of [2, 1]) for (const side of SIDES) for (const mw of narrow(side) ? [4.1] : [5.4, 3.0]) t.push(place(n, side, M.wrap(name, mw, k)));
+      for (const side of SIDES) for (const k of [2, 1]) for (const mw of narrow(side) ? [4.1, 5.2] : [5.4, 3.0]) t.push(place(n, side, M.wrap(name, mw, k)));
       return t;
     };
     const area = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
@@ -128,13 +128,24 @@ G.DevMap = G.DevMap || {};
     // 자리가 적은 노드(상자만 보고 둘 수 있는 후보 수)부터 → 가운데 · 붐비는 곳이 먼저 자리를 잡는다
     const room = n => tries(n).filter(c => free(c.rect, n)).length;
     const order = nodes.map(n => [n, room(n)]).sort((a, b) => a[1] - b[1] || a[0].y - b[0].y || a[0].x - b[0].x).map(p => p[0]);
-    for (const n of order) {
-      const cs = tries(n);
-      let best = cs.find(c => free(c.rect, n));
-      if (!best) best = cs.slice().sort((a, b) => cost(a.rect, n) - cost(b.rect, n))[0];
-      placed.push(best.rect);
-      out[n.id] = best;
-    }
+    // 한 번 놓기: preferWhole이면 말줄임 없는 빈자리를 먼저. 빈자리를 못 찾은(겹친) 노드 수를 돌려준다
+    const whole = c => !c.lines.some(l => l.endsWith('…'));
+    const run = (preferWhole, ord) => {
+      placed.length = 0;
+      const miss = [];
+      for (const n of ord) {
+        const cs = tries(n);
+        let best = (preferWhole && cs.find(c => free(c.rect, n) && whole(c))) || cs.find(c => free(c.rect, n));
+        if (!best) { miss.push(n); best = cs.slice().sort((a, b) => cost(a.rect, n) - cost(b.rect, n))[0]; }
+        placed.push(best.rect);
+        out[n.id] = best;
+      }
+      return miss;
+    };
+    // 겹친 노드가 있으면 그 노드를 앞에 세워 다시(몇 번까지). 그래도 남으면 말줄임을 받아들이고 같은 순서로
+    let ord = order, miss = run(true, ord);
+    for (let k = 0; k < 6 && miss.length; k++) { ord = miss.concat(ord.filter(n => !miss.includes(n))); miss = run(true, ord); }
+    if (miss.length) run(false, ord);
     LABELS = out; LABELS_KEY = key;
     return out;
   };
@@ -218,7 +229,7 @@ G.DevTree = G.DevTree || {};
     const ns = ids.map(id => G.Dev.NODE[id]);
     if (!ns.length) return full;
     let x0 = Math.min(...ns.map(n => M.px(n.x))) - 84, x1 = Math.max(...ns.map(n => M.px(n.x))) + 92;
-    let y0 = Math.min(...ns.map(n => M.py(n.y))) - 36, y1 = Math.max(...ns.map(n => M.py(n.y))) + 66;
+    let y0 = Math.min(...ns.map(n => M.py(n.y))) - 40, y1 = Math.max(...ns.map(n => M.py(n.y))) + 78;
     const MW = 620, MH = 360;
     if (x1 - x0 < MW) { const c = (x0 + x1) / 2; x0 = c - MW / 2; x1 = c + MW / 2; }
     if (y1 - y0 < MH) { const c = (y0 + y1) / 2; y0 = c - MH / 2; y1 = c + MH / 2; }
@@ -265,7 +276,7 @@ G.DevTree = G.DevTree || {};
     for (const n of nodes) {
       const v = views[n.id], k = fog[n.id];
       if (!v || !k) continue;
-      const x = M.px(n.x), y = M.py(n.y), { w, h } = M.drawBox(n);
+      const x = M.px(n.x), y = M.py(n.y), { w, h } = M.box(n);
       const dim = ui.hl && n.br !== ui.hl && n.br !== 'C';
       if (k === 'fog') {   // 한 걸음 너머: 이름 없는 작은 「?」(누를 수 없다)
         gN.append(s('g', { class: 'dvm-fog br-' + n.br + (dim ? ' dim' : ''), transform: `translate(${x},${y})`, 'aria-hidden': 'true' },

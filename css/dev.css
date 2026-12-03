@@ -216,7 +216,7 @@
 .dvm-tag text { font: 700 10.5px var(--mono); fill: #a6adba; }
 .has .dvm-tag rect { fill: var(--br); }
 .has .dvm-tag text { fill: #111; }
-.dvm-label { font: 600 24px var(--ui); letter-spacing: -.01em; fill: #c3c8d2; paint-order: stroke; stroke: #17191e; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
+.dvm-label { font: 600 24px var(--ui); letter-spacing: -.01em; fill: #c3c8d2; paint-order: stroke; stroke: #17191e; stroke-opacity: .92; stroke-width: 7px; stroke-linejoin: round; pointer-events: none; }
 .st-locked .dvm-label { fill: #8a909c; }
 .st-buyable .dvm-label, .sel .dvm-label { fill: #fff; }
 .dvm-ring { fill: none; stroke: #fff; stroke-width: 2; stroke-opacity: .9; }

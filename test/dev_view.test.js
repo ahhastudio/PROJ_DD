@@ -81,7 +81,7 @@ test('devmap_labels_clear_of_nodes_and_each_other', () => {
   }
   G.setLang('ko');
   M.fit(0, 0);
-  assert.strictEqual(M.ROW, 46);
+  assert.strictEqual(M.ROW, M.ROW0);
 });
 
 test('nodeview_lists_every_requirement_and_real_condition', () => {
