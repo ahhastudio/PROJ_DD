@@ -135,10 +135,23 @@ G.DevView = G.DevView || {};
   };
 
   // 게시판 카드 예상 한 줄(Dev.forecast 결과): 「개발 N분 · 출시하면 사용자 +X명 · 수익 +$Y/초」
+  // 짧은 수(사용률 칸): 2.2만 · 6만 / 22K · 60K — 1만(10K) 밑은 그대로
+  F.short = n => {
+    n = Math.max(0, Math.floor(n));
+    const en = G.lang === 'en', unit = en ? 1e3 : 1e4;
+    if (n < 1e4) return String(n);
+    const x = Math.round(n / unit * 10) / 10;
+    return (x >= 100 ? String(Math.round(x)) : String(x)) + (en ? 'K' : G.lang === 'ko' ? '만' : '万');
+  };
+  // 사용률 칸: 「사용률 37%」 · 「2.2만 / 6만」 · 막대 %. 99.5% 미만은 내림(100%는 엔딩 문턱과 같게)
+  F.usage = (users, base) => {
+    const r = Math.max(0, users) / base, pct = r >= G.Dev.CFG.usageDone ? 100 : Math.min(99, Math.floor(r * 100));
+    return { pct, v: G.t('dev.kpi.usage', { p: pct }), sub: F.short(Math.min(users, base)) + ' / ' + F.short(base) };
+  };
   F.forecast = fc => {
     if (!fc) return '';
     const vars = { t: fc.sec == null ? G.t('dev.live.none') : F.eta(fc.sec), u: G.fmt(Math.round(fc.users)), m: F.cash(fc.money) };
-    return G.t(fc.fix ? 'dev.card.fcFix' : fc.capped ? 'dev.card.fcCap' : 'dev.card.fc', vars);
+    return G.t(fc.fix ? 'dev.card.fcFix' : fc.full ? 'dev.card.fcFull' : fc.capped ? 'dev.card.fcCap' : 'dev.card.fc', vars);
   };
   // 버전 비교기 미리 보기 한 줄(Dev.patchPreview 결과)
   F.preview = pv => (pv ? G.t(pv.ids.length ? 'dev.pv.line' : 'dev.pv.none', { t: F.eta(pv.in), names: pv.ids.map(F.featName).join(', ') }) : '');
@@ -333,7 +346,7 @@ G.DevView = G.DevView || {};
     E.code = G.DevCode ? G.DevCode.mount() : h('div');
     E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.code, E.note, E.pane, E.term);
     // 판매 대시보드(KPI): 돈 · 수익/초 · 사용자(+N/분) · 별점 — 창 맨 위, 늘 보인다
-    const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'));
+    const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'), k === 'users' ? h('i.dvk-bar', null, h('i')) : null);
     E.kpi = h('div.dv-kpi', null, kpi('money', 'big'), kpi('income'), kpi('users'), kpi('rating'));
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
@@ -511,7 +524,7 @@ G.DevView = G.DevView || {};
       const row = (k, v) => h('div.dvi-eff', null, h('span.dvi-fam', { text: G.t(k) }), h('b.aft', { text: v }));
       parts.push(sec(G.t('dev.insp.fc'), row('dev.insp.fcTime', fc.sec == null ? G.t('dev.live.none') : F.eta(fc.sec)),
         row('dev.insp.fcUsers', '+' + G.fmt(Math.round(fc.users))), row('dev.insp.fcMoney', '+' + F.cash(fc.money) + G.t('dev.top.perSec')),
-        fc.capped ? h('p.dvi-why', { text: G.t('dev.insp.fcCap') }) : null));
+        fc.capped ? h('p.dvi-why', { text: G.t(fc.full ? 'dev.insp.fcFull' : 'dev.insp.fcCap') }) : null));
     }
     if (c.state === 'ready') parts.push(h('div.dvi-btns', null, h('button.dvi-btn.go', { onclick: () => V.ship(id) }, '⇪ ' + G.t('dev.slot.ship'))));
     if (c.state === 'gated') parts.push(h('p.dvi-why.lock', null, ico('lock', 'xs'), F.why(c.why)));
@@ -697,8 +710,13 @@ G.DevView = G.DevView || {};
     const ur = Dev().usersRate(w) * 60, tgt = Dev().usersTarget(w);
     kp('money', G.t('dev.kpi.money'), F.money(dev.money || 0), G.t('dev.kpi.earned', { n: F.money((dev.stats && dev.stats.earned) || 0) }));
     kp('income', G.t('dev.kpi.income'), '+' + F.cash(st.money.total) + G.t('dev.top.perSec'), G.t('dev.kpi.price', { n: F.cash(st.money.price) }));
-    kp('users', G.t('dev.kpi.users'), G.fmt(Math.floor(dev.users || 0)),
-      (Math.abs(ur) >= 0.5 ? (ur > 0 ? '+' : '−') + G.fmt(Math.round(Math.abs(ur))) + G.t('dev.kpi.perMin') + ' · ' : '') + G.t('dev.kpi.target', { n: G.fmt(Math.round(tgt)) }), ur >= 0.5 ? 'up' : ur <= -0.5 ? 'down' : '');
+    // 사용률 칸: 본편 플레이어 중 내 트레이너를 쓰는 비율(100% = 엔딩) · 작은 줄 = 사용자 / 본편 · 변화/분 · 얇은 막대
+    const us = F.usage(dev.users || 0, Dev().CFG.basePlayers);
+    kp('users', G.t('dev.kpi.users'), us.v,
+      us.sub + (us.pct < 100 && Math.abs(ur) >= 0.5 ? ' · ' + (ur > 0 ? '+' : '−') + G.fmt(Math.round(Math.abs(ur))) + G.t('dev.kpi.perMin') : ''), us.pct < 100 && ur >= 0.5 ? 'up' : ur <= -0.5 ? 'down' : '');
+    const ue = E.kpi.querySelector('[data-k=users]'), bar = ue && ue.querySelector('.dvk-bar > i'), tip = G.t('dev.kpi.target', { n: G.fmt(Math.round(tgt)) });
+    if (bar && bar.style.width !== us.pct + '%') bar.style.width = us.pct + '%';
+    if (ue && ue.title !== tip) ue.title = tip;
     kp('rating', G.t('dev.kpi.rating'), '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1), G.t('dev.kpi.crash', { n: G.fmt((w.mp2 && w.mp2.crashes) || 0) }), (dev.rating || 0) < 3 ? 'down' : '');
     if (G.DevCode) G.DevCode.frame(w, typeof document !== 'undefined' && !document.hidden && E.root.offsetParent !== null);
     const runT = G.t(run ? 'dev.attach.on' : 'dev.attach.off');

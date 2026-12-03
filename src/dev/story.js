@@ -76,9 +76,9 @@ G.Dev = G.Dev || {};
     for (let s = from + 1; s <= to; s++) { mail(dev, 'dev.mail.stage' + s); ev.push({ type: 'devStage', stage: s }); }
     dev.stage = to;
   };
-  // 사용자 문턱으로 본 단계: 단계 5는 us.thatapp을 가진 때만
+  // 사용자 문턱으로 본 단계: 단계 5(사용률 100% = 99.5% 이상)는 us.thatapp을 가진 때만
   Dev.stageOf = w => {
-    const dev = w && w.dev, U = CFG().stageUsers, u = num(dev && dev.users, 0);
+    const dev = w && w.dev, U = CFG().stageUsers, u = Dev.usage(w) >= 1 ? CFG().basePlayers : num(dev && dev.users, 0);
     let i = 0;
     for (let k = 0; k < U.length; k++) if (u >= U[k]) i = k;
     return fam(dev, 'thatapp') ? i : Math.min(i, U.length - 2);
@@ -98,7 +98,7 @@ G.Dev = G.Dev || {};
     }
     if (users) {
       const u0 = Math.max(0, num(dev.users, 0));
-      dev.users = Math.max(0, u0 * (1 + users));
+      dev.users = Dev.capUsers(Math.max(0, u0 * (1 + users)));
       out.users = dev.users - u0;
     }
     if (rating) {
