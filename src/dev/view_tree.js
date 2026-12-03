@@ -152,6 +152,35 @@ G.DevMap = G.DevMap || {};
     return out;
   };
 
+  // ── 안개 ── views(id → nodeView) → { id: 'full' | 'fog' } (없는 id = 그리지 않는다)
+  //   full = 산 노드 · 지금 살 수 있거나 돈만 모자란 노드(닿는 노드) · 선행 노드를 다 갖추고 조건만 남은 「다음」 노드
+  //   fog  = 그 밖에서 부모 하나가 닿는 노드인 것(한 걸음 너머) — 흐린 「?」. 더 먼 노드는 숨긴다.
+  const parentsOf = n => (n.pre || []).map(r => (typeof r === 'string' ? r : r.id)).filter(id => id && G.Dev.NODE[id]);
+  M.fog = views => {
+    const out = {}, reach = id => { const v = views[id]; return !!v && (v.lv > 0 || v.state === 'buyable' || v.state === 'poor'); };
+    for (const n of G.Dev.NODES) {
+      const v = views[n.id];
+      if (!v) continue;
+      const ps = parentsOf(n);
+      if (reach(n.id) || ps.every(p => views[p] && views[p].lv > 0)) out[n.id] = 'full';
+      else if (ps.some(reach)) out[n.id] = 'fog';
+    }
+    return out;
+  };
+  // 휴대폰 목록: 가지별 묶음 [{br, ids(또렷한 노드, 살 수 있는 것 먼저), fog(「?」 개수)}]. hl이면 그 가지만
+  const ORD = { buyable: 0, poor: 1, owned: 2, locked: 3, max: 4 };
+  M.listGroups = (views, fog, hl) => {
+    const out = [];
+    for (const br of ['C'].concat(M.BR)) {
+      if (hl && br !== hl) continue;
+      const ns = G.Dev.NODES.filter(n => n.br === br && fog[n.id]);
+      const ids = ns.filter(n => fog[n.id] === 'full').sort((a, b) => (ORD[views[a.id].state] - ORD[views[b.id].state]) || (a.tier - b.tier) || (a.y - b.y) || (a.x - b.x)).map(n => n.id);
+      const nf = ns.length - ids.length;
+      if (ids.length || nf) out.push({ br, ids, fog: nf });
+    }
+    return out;
+  };
+
   // 꺾은선 → 모서리가 둥근 SVG path (격자 좌표 → viewBox 좌표)
   M.pathD = (pts, rad) => {
     const P = pts.map(([x, y]) => [M.px(x), M.py(y)]);
