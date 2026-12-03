@@ -12,7 +12,7 @@ G.Fan = G.Fan || {};
 
   // 첫 클리어 보상 — 봇으로 맞춤(2026-12-01). 스테이지 번호에 비례하고 보스는 크게.
   //   모집 전단(flyer): 스테이지마다 1 · 정예 2 · 보스 20 — 복사본(각성)이 레벨 상한을 푸는 유일한 길이라 깨는 만큼 모집한다.
-  Fan.CLEAR_REWARD = { gold: 60, goldPer: 12, xp: 30, xpPer: 6, dia: 5, bossGold: 5, bossXp: 5, bossDia: 40, flyer: 1, eliteFlyer: 2, bossFlyer: 20 };
+  Fan.CLEAR_REWARD = { eliteGear: 1, bossGear: 2, gold: 60, goldPer: 12, xp: 30, xpPer: 6, dia: 5, bossGold: 5, bossXp: 5, bossDia: 40, flyer: 1, eliteFlyer: 2, bossFlyer: 20 };
   Fan.clearReward = id => {
     const i = FD.stageIndex(id), s = FD.stageList()[i], R = Fan.CLEAR_REWARD;
     const m = s.boss ? R.bossGold : 1, x = s.boss ? R.bossXp : 1;
@@ -21,6 +21,8 @@ G.Fan = G.Fan || {};
       xp: (R.xp + R.xpPer * i) * x,
       dia: s.boss ? R.bossDia : (s.elite ? R.dia : 0),
       flyer: s.boss ? R.bossFlyer : (s.elite ? R.eliteFlyer : R.flyer),
+      // 장비 확정(2026-12-03): 초반에 장비가 거의 안 나와서 정예 1 · 보스 2. 일반 스테이지는 없음(키 자체를 안 둔다)
+      ...(s.boss ? { gear: R.bossGear } : s.elite ? { gear: R.eliteGear } : {}),
     };
   };
 
@@ -56,8 +58,9 @@ G.Fan = G.Fan || {};
     const i = FD.stageIndex(id), prev = FD.stageIndex(fan.best);
     if (i < 0 || i <= prev) return { rewards: null, unlocks: [] };
     const rewards = Fan.clearReward(id);
-    for (const k in rewards) fan.cur[k] += rewards[k];
+    for (const k in rewards) if (k !== 'gear') fan.cur[k] += rewards[k];
     fan.best = id;
+    if (rewards.gear && Fan.rollGear) Fan.rollGear(fan, rewards.gear);   // 장비는 재화가 아니라 가방으로(이 스테이지 기준 품질)
     if (Fan.count) Fan.count(fan, 'clear', 1, now);
     const unlocks = [];
     for (const k in Fan.UNLOCK) {

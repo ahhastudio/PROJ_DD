@@ -6,7 +6,7 @@ G.Fan = G.Fan || {};
   const CAP = 12 * 3600;   // 보급함 상한(초)
   // 초당 비율 — 봇으로 맞춤(2026-12-01). best 스테이지 번호 기준.
   //   다이아(dia): 하루 3천~5천 → 접속마다 10회 모집 한 번쯤. 밤새 쌓인 보급함이 벽을 넘게 해 주는 몫.
-  Fan.SUPPLY = { cap: CAP, gold: 0.5, goldPer: 0.12, xp: 0.25, xpPer: 0.06, dust: 0.0004, dustPer: 0.00012, gear: 0.00002, gearPer: 0.000006, dia: 0.04, diaPer: 0.00006 };
+  Fan.SUPPLY = { cap: CAP, gold: 0.5, goldPer: 0.12, xp: 0.25, xpPer: 0.06, dust: 0.0004, dustPer: 0.00012, gear: 0.0003, gearPer: 0.000006, dia: 0.04, diaPer: 0.00006 };
   Fan.RUSH = { hours: 2, costs: [0, 50, 80, 100] };
 
   // 스테이지 순번 i의 초당 단가
