@@ -118,12 +118,4 @@ test('story_phase2_events', () => {
   for (const id of ['detect', 'warn', 'official', 'tuber', 'press', 'boss']) assert.ok(Dev.EVENT[id], id);
   assert.ok(late.length >= 13);
 });
-
-test('env_css_every_stage_both_themes', () => {
-  // 단계마다 바탕이 달라지고, 두 테마 모두 막대(작업 표시줄 · 독 · 메뉴 막대)도 달라진다(css/desktop.css)
-  const css = require('fs').readFileSync(require('path').join(__dirname, '..', 'css', 'desktop.css'), 'utf8');
-  for (let i = 0; i < Dev.ENV_STAGES.length; i++) {
-    assert.ok(css.includes('#desktop.env-' + i + ' .wall'), 'wallpaper env-' + i);
-    for (const th of ['tile', 'dock']) assert.ok(new RegExp('#desktop\\.theme-' + th + '\\.env-' + i + ' \\.(taskbar|menubar)').test(css), th + ' bar env-' + i);
-  }
-});
+// 단계마다 CSS(CRT · 끊김 · 막대)는 dev_spec.test.js가 본다(사양 업그레이드로 바꿈)

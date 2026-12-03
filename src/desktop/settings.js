@@ -1,5 +1,5 @@
 'use strict';
-// 설정 창: 소리 · 배경음 · 음량 · 효과(떠오르는 숫자) · 언어 · 저장 내보내기/불러오기 · 처음부터 · 안내 다시 보기
+// 설정 창: 소리 · 배경음 · 음량 · 효과(떠오르는 숫자 · 화면 효과 끄기) · 언어 · 저장 내보내기/불러오기 · 처음부터 · 안내 다시 보기
 G.SettingsView = G.SettingsView || {};
 (() => {
   const V = G.SettingsView, h = G.h;
@@ -14,6 +14,8 @@ G.SettingsView = G.SettingsView || {};
       row(G.t('set.sfx'), chk('sound')), row(G.t('set.bgm'), chk('bgm')),
       row(G.t('set.volume'), h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: st.volume, oninput: e => { st.volume = +e.target.value; G.Sfx.apply(); }, onchange: () => save() })),
       row(G.t('set.particles'), chk('particles')),
+      // 사양 업그레이드의 CRT · 끊김 · 작은 화면을 모두 끈다(바로 적용)
+      row(G.t('set.fxOff'), h('input', { type: 'checkbox', checked: !!st.fxOff, onchange: e => { st.fxOff = e.target.checked; G.Desktop.applySpec(G.Desktop.specShown, false); save(); } })),
       h('h4', { text: G.t('set.theme') }),
       h('div.set-langs', null, ...G.Save.THEMES.map(t => h('button' + (G.Desktop.theme() === t ? '.on' : ''), { onclick: () => { G.Desktop.setTheme(t); V.build(w); } }, G.t('set.theme.' + t)))),
       h('h4', { text: G.t('set.lang') }),

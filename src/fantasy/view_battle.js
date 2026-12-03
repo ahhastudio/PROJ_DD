@@ -269,7 +269,8 @@ G.FanBattleView = G.FanBattleView || {};
     G.Clock.fanBattleHook = onBattle;
     const step = now => {
       const w = V.world, win = w.wm.wins.fantasy;
-      if (win && win.open && !win.min && !document.hidden && V.tab === 'battle') {
+      // 사양 업그레이드: 낡은 PC는 그림만 띄엄띄엄(G.Lag — 전투 계산은 시계가 하므로 그대로)
+      if (win && win.open && !win.min && !document.hidden && V.tab === 'battle' && (!G.Lag || G.Lag.frame('battle', now))) {
         draw(V, now);
         frameDom(V, w, now);
       }

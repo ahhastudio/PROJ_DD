@@ -31,7 +31,8 @@ G.Desktop = G.Desktop || {};
     DK.world = world; DK.save = save;
     root.replaceChildren();
     const wall = h('div.wallpaper', null, h('div.wall-deco'));
-    const envEl = h('div.desk-env', { 'aria-hidden': 'true' });   // 작업 환경(템포 2차): 단계 이름 · 책상 소품
+    const envEl = h('div.desk-env', { 'aria-hidden': 'true' });   // 내 PC(사양 업그레이드): 지금 사양 · 가짜 FPS · 주변기기
+    const crt = h('div.crt', { 'aria-hidden': 'true' });            // 브라운관 겹(주사선 · 둥근 가장자리 · 색 번짐) — 맨 위, 누르기는 통과
     const bg = G.Assets.img('bg_desktop'); if (bg) wall.style.backgroundImage = `url(${bg.src})`;
     const icons = h('div.desk-icons');
     const wins = h('div.desk-wins');
@@ -49,12 +50,16 @@ G.Desktop = G.Desktop || {};
       h('b.mb-app'), h('span.mb-menus'), h('span.mb-right'));
     const start = h('div.startmenu', { hidden: true, onclick: e => e.stopPropagation() });
     document.addEventListener('click', () => { if (!start.hidden) DK.toggleStart(false); });
-    root.append(wall, envEl, icons, wins, toasts, menubar, bar, start);
-    DK.el = { root, env: envEl, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
+    root.append(wall, envEl, icons, wins, toasts, menubar, bar, start, crt);
+    DK.el = { root, env: envEl, crt, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
       mbApp: menubar.querySelector('.mb-app'), mbMenus: menubar.querySelector('.mb-menus'), mbRight: menubar.querySelector('.mb-right') };
     DK.el.lang.value = G.lang;
     G.WM.mountDOM(wins, world, () => { DK.renderTasks(); save(); });
     if (typeof matchMedia !== 'undefined') matchMedia('(max-width: 760px)').addEventListener('change', () => DK.applyTheme());
+    // 브라우저 크기가 바뀌면 화면 틀(Spec.frame)도 다시
+    let rt = null;
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => DK.applySpec(DK.specShown, false), 150); });
+    DK.specShown = null;
     DK.applyTheme();
   };
 
@@ -69,22 +74,106 @@ G.Desktop = G.Desktop || {};
     DK.renderIcons(); DK.renderTasks(); DK.applyEnv(); DK.render();
   };
 
-  // 작업 환경(2026-12-03 템포 설계서 2차): 번 돈으로 가짜 PC가 바뀐다 — 바탕 · 창 꾸밈 · 작업 표시줄/독은 class env-0~6(css/desktop.css),
-  //   책상 소품은 바탕화면 구석 선반. dev.env가 바뀌면 render가 다시 그린다(틱 · 오프라인 정산 · 불러오기 모두)
+  // 사양 업그레이드(2026-12-03 템포 설계서 「작업 환경 → 사양 업그레이드로 변경」): 번 돈으로 가짜 PC 사양이 오른다.
+  //   단계 → 효과는 G.Spec(spec.js), 끊김은 G.Lag(lag.js), 그림은 css/desktop.css(env-0~6 · crt-on · lag-* · fx-0~3 · body.framed).
+  //   DK.specShown = 지금 보이는 단계. 게임 중 단계가 오르면 큰 카드(G.DevBig)가 뜰 때 바뀐다(DK.specReveal — 화면이 커지거나 CRT가 꺼지는 걸 보게).
+  //   불러오기 · 오프라인 정산 뒤는 바로. 내 PC 패널은 dev.env가 바뀌면 render가 다시 그린다.
   DK.envKey = null;
   DK.envNow = () => {
     const dev = DK.world && DK.world.dev;
     return G.Dev && G.Dev.envView && dev ? G.Dev.envView(dev) : null;
   };
+  DK.fxOff = () => !!(DK.world && DK.world.settings && DK.world.settings.fxOff);
+  DK.REVEAL_WAIT = 45000;   // 큰 카드가 줄에 밀려도 이 안에는 바뀐다
   DK.applyEnv = () => {
     if (!DK.el || !DK.el.env) return;
-    const v = DK.envNow(), n = G.Dev && G.Dev.ENV_STAGES ? G.Dev.ENV_STAGES.length : 0;
+    const v = DK.envNow();
     DK.envKey = (v ? DK.world.dev.env : -1) + ':' + G.lang;
-    for (let i = 0; i < n; i++) DK.el.root.classList.toggle('env-' + i, !!v && v.stage === i);
+    const stage = v ? v.stage : 0;
+    if (DK.specShown == null || stage < DK.specShown) DK.applySpec(stage, false);
+    else if (stage > DK.specShown && DK.specWant !== stage) {
+      DK.specWant = stage;
+      clearTimeout(DK.specTm);
+      DK.specTm = setTimeout(() => DK.specReveal(stage), DK.REVEAL_WAIT);
+    }
+    DK.renderShelf();
+  };
+  DK.specReveal = stage => {
+    const v = DK.envNow(), now = v ? v.stage : 0;
+    if (DK.specShown == null || stage <= DK.specShown || stage > now) return;
+    clearTimeout(DK.specTm); DK.specWant = null;
+    DK.applySpec(stage, true);
+  };
+  // 내 PC 패널: 보이는 단계 이름 + 가짜 FPS + 모은 주변기기
+  DK.renderShelf = () => {
+    const v = DK.envNow();
     DK.el.env.hidden = !v;
     if (!v) return;
-    const head = h('div.de-h', null, h('small', { text: G.t('dev.env.title') }), h('b', { text: G.t('dev.env.' + v.name) }));
-    DK.el.env.replaceChildren(head, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : []));
+    const st = DK.specShown == null ? v.stage : DK.specShown, lk = G.Spec.look(st, DK.fxOff());
+    const fps = lk.label ? h('span.de-fps.' + (lk.label < 30 ? 'lo' : lk.label < 100 ? 'mid' : 'hi'), { text: lk.label + ' FPS' }) : null;
+    const head = h('div.de-h', null, h('small', { text: G.t('dev.env.title') }), h('b', { text: G.t('dev.env.' + G.Dev.ENV_STAGES[st]) }), fps);
+    // 부품 표: 이번 단계에 바뀐 칸이 빛난다
+    const P = G.Spec.PARTS[st], P0 = st > 0 ? G.Spec.PARTS[st - 1] : P;
+    const val = k => (k === 'gpu' ? G.t('dev.spec.gpu.' + P.gpu) : P[k]);
+    const parts = h('div.de-parts', null, ...G.Spec.PART_KEYS.map(k => h('span.de-p' + (P[k] !== P0[k] ? '.new' : ''), null, h('small', { text: G.t('dev.spec.' + k) }), h('b', { text: val(k) }))));
+    DK.el.env.replaceChildren(head, parts, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : []));
+  };
+  // 단계 적용: 클래스 · 끊김 · 화면 틀(넓은 화면만 작게) · 창 다시 맞추기. anim = 업그레이드 순간(CRT 꺼짐 → 화면 커짐)
+  DK.specScreen = null;
+  DK.applySpec = (stage, anim) => {
+    if (!DK.el || !G.Spec) return;
+    const root = DK.el.root, off = DK.fxOff();
+    stage = G.Spec.clampStage(stage == null ? (DK.envNow() || { stage: 0 }).stage : stage);
+    const prev = DK.specShown, lk = G.Spec.look(stage, off), was = prev == null ? null : G.Spec.look(prev, off);
+    DK.specShown = stage;
+    for (let i = 0; i < G.Spec.N; i++) root.classList.toggle('env-' + i, i === stage);
+    for (let i = 0; i <= 3; i++) root.classList.toggle('fx-' + i, i === lk.fx);
+    if (G.Lag) G.Lag.set(lk, root);
+    const crtOff = anim && was && was.crt && !lk.crt;
+    clearTimeout(DK.crtTm);
+    root.classList.remove('crt-off');
+    if (crtOff) {   // 브라운관이 꺼지고(0.6초) 그 뒤에 화면이 커진다
+      root.classList.add('crt-off');
+      DK.crtTm = setTimeout(() => { root.classList.remove('crt-off', 'crt-on'); DK.setFrame(stage, true); }, 600);
+    } else {
+      root.classList.toggle('crt-on', lk.crt);
+      DK.setFrame(stage, anim);
+    }
+    DK.renderShelf();
+  };
+  // 화면 틀: 바탕화면 #desktop 자리 · 크기(인라인) · 테두리 모양(data-screen) — 창은 새 크기에 맞춰 다시 놓는다
+  DK.setFrame = (stage, anim) => {
+    const root = DK.el.root, wins = DK.el.wins, st = DK.world.wm;
+    const vw = innerWidth, vh = innerHeight, mobile = G.WM.isMobile();
+    const f = G.Spec.frame(stage, vw, vh, DK.fxOff());
+    const barH = Math.max(0, root.clientHeight - wins.clientHeight);
+    const okV = v => v && v.w > 0 && v.h > 0;
+    const from = okV(st.view) ? st.view : { w: wins.clientWidth || vw, h: wins.clientHeight || vh - barH };
+    const mounting = !DK.specScreen, wasFull = mounting || DK.specScreen.full;
+    root.classList.toggle('spec-anim', !!anim);
+    clearTimeout(DK.animTm);
+    if (anim) DK.animTm = setTimeout(() => root.classList.remove('spec-anim'), 1300);
+    if (f.full) { root.style.left = root.style.top = root.style.width = root.style.height = ''; }
+    else Object.assign(root.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px' });
+    root.dataset.screen = f.full ? 'full' : G.Spec.look(stage, DK.fxOff()).screen;
+    if (typeof document !== 'undefined') document.body.classList.toggle('framed', !f.full);
+    DK.specScreen = f;
+    if (mobile) return;   // 휴대폰: 창이 화면을 꽉 채운다(자리 안 씀)
+    const to = { w: f.w, h: Math.max(200, f.h - barH) };
+    // 시작할 때(저장된 창 자리가 다른 크기 기준이면)와 틀이 바뀔 때만 창을 다시 맞춘다 — 게임 중 전체 화면끼리 브라우저 크기만 바뀌면 지금처럼 둔다
+    if ((mounting || !(wasFull && f.full)) && (from.w !== to.w || from.h !== to.h)) {
+      const defs = sz => {
+        const o = {};
+        for (const id in st.wins) {
+          const app = G.WM.apps[id];
+          try { const r = app && G.WM.rectOf(app, sz.w, sz.h); if (r) o[id] = G.WM.fitRect(r, sz.w, sz.h); } catch (e) { /* 자리 없는 창 */ }
+        }
+        return o;
+      };
+      G.WM.rescale(st, from, to, defs(from), defs(to));
+      G.WM.sync();
+    }
+    st.view = to;
   };
   DK.setTheme = t => { DK.world.settings.theme = G.Save.THEMES.includes(t) ? t : 'tile'; DK.applyTheme(); DK.save(); };
 

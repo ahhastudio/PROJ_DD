@@ -231,18 +231,29 @@
 .sm-power i { position: relative; display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; }
 .sm-power i::after { content: ''; position: absolute; left: 50%; top: -5px; width: 2px; height: 8px; margin-left: -1px; background: currentColor; border-radius: 1px; }
 
-/* ───────── 작업 환경(2026-12-03 템포 설계서 2차): 번 돈으로 가짜 PC가 바뀐다 ─────────
-   #desktop.env-0~6 = 중고 노트북 · 듀얼 모니터 · 새 PC · 작은 사무실 · 스튜디오 · 바닷가 워케이션 · 사옥 꼭대기 층.
-   두 테마 모두: 바탕(.wallpaper + .wall-deco 두 겹) · 창 제목줄 · 작업 표시줄/독 · 소품 선반(.desk-env). 실제 로고 · 그림 없음 — 그라디언트만. */
+
+/* ───────── 사양 업그레이드(2026-12-03 템포 설계서 「작업 환경 → 사양 업그레이드로 변경」) ─────────
+   #desktop.env-0~6 = 낡은 PC + 브라운관 · 메모리 · LCD 모니터 · 그래픽카드 · 와이드 모니터 · 빠른 저장 장치 · 최고 사양.
+   틀(body.framed + #desktop[data-screen]) · CRT(.crt, crt-on) · 끊김(lag-steps · lag-freeze, lag.js) · 창 열림(.win-in, fx-0~3) · 내 PC 패널(.desk-env).
+   모두 정적 겹(그라디언트 · 그림자) · 투명도/이동 애니메이션뿐 — 매 프레임 필터는 없다. 설정 「화면 효과 끄기」면 CRT · 끊김 · 축소가 빠진다. */
 .wall-deco, .wall-deco::before, .wall-deco::after { position: absolute; inset: 0; pointer-events: none; }
 .wall-deco::before, .wall-deco::after { content: ''; }
 .wallpaper { transition: filter .8s; }
+
+/* 내 PC 패널: 지금 사양 · 가짜 FPS · 모은 주변기기 */
 .desk-env { position: absolute; z-index: 1; right: 14px; top: 14px; width: 232px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 10px;
   background: rgba(255,255,255,.22); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.3); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
 .desk-env[hidden] { display: none; }
 .de-h { display: flex; align-items: baseline; gap: 8px; }
 .de-h small { font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; opacity: .8; }
-.de-h b { font-size: 13px; }
+.de-h b { font-size: 13px; flex: 1; min-width: 0; }
+.de-fps { font: 700 10.5px var(--mono); padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,.45); text-shadow: none; white-space: nowrap; }
+.de-fps.lo { color: #ff6b6b; } .de-fps.mid { color: #ffd166; } .de-fps.hi { color: #6ff0a0; }
+.de-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 6px; }
+.de-p { display: flex; align-items: baseline; gap: 5px; padding: 2px 6px; border-radius: 5px; background: rgba(0,0,0,.22); font-size: 11.5px; white-space: nowrap; overflow: hidden; }
+.de-p small { font-size: 10px; opacity: .72; }
+.de-p b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.de-p.new { background: rgba(79,209,232,.32); box-shadow: inset 0 0 0 1px rgba(120,230,255,.7); }
 .de-gear { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
 .de-g { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; font-size: 13px; line-height: 1; background: rgba(255,255,255,.85); color: #2a2a2a; text-shadow: none; box-shadow: 0 1px 2px rgba(0,0,0,.25); cursor: default;
   font-family: 'DejaVu Sans', 'Segoe UI Symbol', var(--ui); }
@@ -252,119 +263,83 @@
 @media (max-width: 760px) {
   .desk-env { right: 10px; top: 10px; width: 184px; }
   .theme-dock .desk-env { left: 10px; right: auto; top: 14px; }   /* 휴대폰 도크: 아이콘이 오른쪽 */
-  #desktop.theme-dock.env-4 .task span:not(.ico), #desktop.theme-dock.env-6 .task span:not(.ico) { color: #ececf4; }
 }
 
-/* env-0 중고 노트북: 바랜 화면 · 주사선 · 죽은 화소 하나, 무겁고 칙칙한 막대 */
-#desktop.env-0 .wallpaper { filter: grayscale(.6) brightness(.8) contrast(.9); }
-#desktop.env-0 .wall-deco::after { background: repeating-linear-gradient(0deg, rgba(0,0,0,.07) 0 1px, transparent 1px 3px), radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0,0,0,.45)); }
-#desktop.env-0 .wall-deco::before { inset: auto; left: 61%; top: 37%; width: 3px; height: 3px; background: #ff3d3d; box-shadow: 0 0 2px #ff3d3d; }
-#desktop.env-0 .desk-env { background: rgba(60,60,60,.45); border-color: rgba(255,255,255,.12); backdrop-filter: none; }
-#desktop.theme-tile.env-0 .taskbar { background: #cfcfcf; backdrop-filter: none; border-top: 1px solid #b4b4b4; box-shadow: none; }
-#desktop.theme-dock.env-0 .taskbar { background: rgba(170,170,170,.6); backdrop-filter: none; border-color: rgba(255,255,255,.2); }
-#desktop.theme-dock.env-0 .menubar { background: rgba(200,200,200,.75); backdrop-filter: none; }
-#desktop.theme-tile.env-0 .win .win-title { background: #e2e2e2; }
-#desktop.theme-dock.env-0 .win .win-title { background: #d9d9d9; }
+/* 틀: 넓은 화면에서 바탕화면이 가운데 작은 화면(Spec.frame) — 둘레는 검은 모니터 테두리. 모니터를 바꾸면 커진다 */
+body.framed { background: #040405; }
+#desktop.spec-anim { transition: left 1.1s cubic-bezier(.25,.8,.25,1), top 1.1s cubic-bezier(.25,.8,.25,1), width 1.1s cubic-bezier(.25,.8,.25,1), height 1.1s cubic-bezier(.25,.8,.25,1), border-radius .8s; }
+body.framed #desktop[data-screen="crt"] { box-shadow: 0 0 0 16px #19191b, 0 0 0 18px #2e2e33, 0 0 0 40px #0e0e10, 0 30px 90px #000; }
+body.framed #desktop[data-screen="lcd"] { border-radius: 3px; box-shadow: 0 0 0 12px #0c0c0e, 0 0 0 13px #2a2a2f, 0 24px 70px #000; }
+body.framed #desktop[data-screen="wide"] { border-radius: 2px; box-shadow: 0 0 0 7px #0a0a0c, 0 0 0 8px #25252a, 0 20px 60px #000; }
 
-/* env-1 듀얼 모니터: 화면 가운데 베젤, 오른쪽 모니터는 색이 살짝 다르다(중고라서) */
-#desktop.env-1 .wall-deco::before { left: calc(50% - 9px); right: auto; width: 18px; background: linear-gradient(90deg, #0d0d0f, #2b2b30 30%, #3a3a40 50%, #2b2b30 70%, #0d0d0f); box-shadow: 0 0 18px rgba(0,0,0,.55); }
-#desktop.env-1 .wall-deco::after { left: calc(50% + 9px); background: linear-gradient(180deg, rgba(255,214,150,.16), rgba(255,180,120,.1)); }
-/* 막대도 두 모니터에 걸쳐 색이 갈린다 */
-#desktop.theme-tile.env-1 .taskbar { background: linear-gradient(90deg, rgba(238,242,250,.84) 50%, rgba(252,238,220,.88) 50%); }
-#desktop.theme-dock.env-1 .menubar { background: linear-gradient(90deg, rgba(245,240,255,.42) 50%, rgba(255,228,196,.52) 50%); }
-#desktop.theme-dock.env-1 .taskbar { background: linear-gradient(90deg, rgba(255,255,255,.3) 50%, rgba(255,232,205,.38) 50%); }
+/* CRT(낡은 PC · 메모리 단계): 둥근 화면 · 주사선 · 가장자리 어둡게 · 색 번짐 · 은은한 빛과 깜빡임 */
+.crt { position: absolute; inset: 0; z-index: 10000; pointer-events: none; display: none; border-radius: inherit; overflow: hidden; }
+#desktop.crt-on { border-radius: 30px / 26px; text-shadow: .8px 0 rgba(255,40,80,.42), -.8px 0 rgba(40,170,255,.42); }
+#desktop.crt-on .crt { display: block;
+  background:
+    radial-gradient(ellipse 86% 82% at 50% 50%, transparent 56%, rgba(0,0,0,.3) 80%, rgba(0,0,0,.78) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.26) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, rgba(255,30,60,.09), transparent 7%, transparent 93%, rgba(30,140,255,.09));
+  box-shadow: inset 0 0 80px rgba(0,0,0,.6), inset 0 0 16px rgba(150,255,200,.22); }
+#desktop.crt-on .crt::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; background: linear-gradient(transparent, rgba(255,255,255,.06), transparent); animation: crtRoll 8s linear infinite; }
+#desktop.crt-on .crt::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 62% 48% at 36% 26%, rgba(255,255,255,.09), transparent 70%); animation: crtFlicker .22s steps(2) infinite; }
+@keyframes crtRoll { from { transform: translateY(-100%); } to { transform: translateY(460%); } }
+@keyframes crtFlicker { 50% { opacity: .7; } }
+#desktop.crt-on .wallpaper { filter: saturate(.62) contrast(1.1) brightness(.9) sepia(.18); }
+/* 첫 단계(램 4GB · 내장 그래픽이 램을 나눠 씀): 색이 모자라 얼룩덜룩(디더링 무늬) · 더 바랜 색 — 메모리를 늘리면 걷힌다 */
+#desktop.crt-on.env-0 .crt { background:
+    radial-gradient(ellipse 86% 82% at 50% 50%, transparent 56%, rgba(0,0,0,.3) 80%, rgba(0,0,0,.78) 100%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.26) 0 1px, transparent 1px 3px),
+    repeating-conic-gradient(rgba(255,255,255,.07) 0 25%, rgba(0,0,0,.07) 0 50%) 0 0 / 2px 2px,
+    linear-gradient(90deg, rgba(255,30,60,.11), transparent 7%, transparent 93%, rgba(30,140,255,.11)); }
+@media (max-width: 760px) { #desktop.crt-on { border-radius: 18px / 16px; } }
+/* LCD로 바꿀 때: 브라운관이 꺼진다(하얗게 → 가로줄 → 점) */
+#desktop.crt-off .crt { display: block; background: #f4fff8; box-shadow: none; animation: crtOff .6s ease-in forwards; }
+#desktop.crt-off .crt::before, #desktop.crt-off .crt::after { content: none; }
+@keyframes crtOff { 0% { opacity: 0; } 18% { opacity: .95; transform: none; } 62% { opacity: 1; transform: scaleY(.008); } 100% { opacity: 0; transform: scale(0, .008); } }
 
-/* env-2 새 PC: 더 선명한 화면 · 무지개 조명 띠 · 활성 창에 색 그림자 */
-#desktop.env-2 .wallpaper { filter: saturate(1.2) brightness(1.04); }
-#desktop.env-2 .wall-deco::after { background: radial-gradient(ellipse 40% 30% at 12% 85%, rgba(255,60,140,.35), transparent 70%), radial-gradient(ellipse 40% 30% at 88% 15%, rgba(60,220,255,.35), transparent 70%); }
-#desktop.env-2 .taskbar::before, #desktop.env-3 .taskbar::before, #desktop.env-4 .taskbar::before, #desktop.env-5 .taskbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
+/* 끊김: CSS 애니메이션 · 전환이 계단식으로(낮은 프레임) · 가끔 0.15~0.3초 멈칫. 그림만 — 누르기는 즉시 */
+#desktop.lag-steps *, #desktop.lag-steps *::before, #desktop.lag-steps *::after {
+  animation-timing-function: steps(var(--lag-steps, 3), end) !important; transition-timing-function: steps(var(--lag-steps, 3), end) !important; }
+#desktop.lag-freeze *, #desktop.lag-freeze *::before, #desktop.lag-freeze *::after { animation-play-state: paused !important; }
+
+/* 창 열림: 낡은 PC는 느리고 끊기고, 빠른 저장 장치부터 바로 + 빛 */
+.win.win-in { animation: winIn .3s cubic-bezier(.2,.8,.3,1); }
+@keyframes winIn { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+#desktop.env-0 .win.win-in, #desktop.env-1 .win.win-in, #desktop.env-2 .win.win-in { animation-duration: .55s; }
+#desktop.fx-2 .win.win-in, #desktop.fx-3 .win.win-in { animation: winInFx .16s cubic-bezier(.2,.9,.3,1.15); }
+@keyframes winInFx { from { opacity: 0; transform: scale(.97); box-shadow: 0 0 0 2px rgba(110,170,255,.9), 0 0 44px rgba(110,170,255,.75); } }
+
+/* env-0~2 낡은 본체(브라운관 → LCD를 달아도 본체는 그대로): 칙칙한 회색 막대 · 반투명 없음 */
+#desktop.env-0 .wallpaper, #desktop.env-1 .wallpaper, #desktop.env-2 .wallpaper { filter: saturate(.8) brightness(.96); }
+#desktop.crt-on.env-0 .wallpaper { filter: saturate(.4) contrast(1.25) brightness(.86) sepia(.25); }
+#desktop.crt-on.env-1 .wallpaper { filter: saturate(.7) contrast(1.08) brightness(.92) sepia(.12); }
+#desktop.crt-on.env-0 .desk-icon .ico { filter: saturate(.5); }
+#desktop.theme-tile.env-0 .taskbar, #desktop.theme-tile.env-1 .taskbar, #desktop.theme-tile.env-2 .taskbar { background: #cfcfcf; backdrop-filter: none; border-top: 1px solid #b4b4b4; box-shadow: none; }
+#desktop.theme-dock.env-0 .taskbar, #desktop.theme-dock.env-1 .taskbar, #desktop.theme-dock.env-2 .taskbar { background: rgba(170,170,170,.72); backdrop-filter: none; border-color: rgba(255,255,255,.2); }
+#desktop.theme-dock.env-0 .menubar, #desktop.theme-dock.env-1 .menubar, #desktop.theme-dock.env-2 .menubar { background: rgba(200,200,200,.82); backdrop-filter: none; }
+#desktop.theme-tile.env-0 .win .win-title, #desktop.theme-tile.env-1 .win .win-title, #desktop.theme-tile.env-2 .win .win-title { background: #e2e2e2; }
+#desktop.theme-dock.env-0 .win .win-title, #desktop.theme-dock.env-1 .win .win-title, #desktop.theme-dock.env-2 .win .win-title { background: #d9d9d9; }
+#desktop.env-0 .win, #desktop.env-1 .win, #desktop.env-2 .win { box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+#desktop.env-0 .desk-env, #desktop.env-1 .desk-env, #desktop.env-2 .desk-env { background: rgba(60,60,60,.5); border-color: rgba(255,255,255,.12); backdrop-filter: none; }
+
+/* env-3 · 4 그래픽카드: 또렷한 색 · 깊은 그림자 · 반투명 막대(기본) */
+#desktop.env-3 .wallpaper, #desktop.env-4 .wallpaper { filter: saturate(1.08); }
+#desktop.env-3 .win.active, #desktop.env-4 .win.active { box-shadow: 0 18px 52px rgba(0,0,0,.45); }
+
+/* env-5 빠른 저장 장치 · env-6 최고 사양: 무지개 조명 띠 · 활성 창 빛 · 최고 사양은 바탕에 은은한 조명까지 */
+#desktop.env-5 .wallpaper, #desktop.env-6 .wallpaper { filter: saturate(1.18) contrast(1.03); }
+#desktop.env-5 .taskbar::before, #desktop.env-6 .taskbar::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; pointer-events: none;
   background: linear-gradient(90deg, #ff3b6b, #ffb03b, #3bff8a, #3bc8ff, #b03bff, #ff3b6b); background-size: 200% 100%; animation: rgbFlow 6s linear infinite; }
-#desktop.theme-dock.env-2 .taskbar::before, #desktop.theme-dock.env-3 .taskbar::before, #desktop.theme-dock.env-4 .taskbar::before, #desktop.theme-dock.env-5 .taskbar::before { top: auto; bottom: 3px; left: 18px; right: 18px; border-radius: 2px; }
-#desktop.theme-tile.env-2 .taskbar { background: rgba(236,242,255,.86); box-shadow: 0 -4px 22px rgba(90,140,255,.28); }
-#desktop.theme-dock.env-2 .taskbar { box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 0 26px rgba(110,150,255,.55), 0 10px 30px rgba(0,0,0,.25); }
-#desktop.env-2 .win.active { box-shadow: 0 0 0 1px rgba(90,140,255,.45), 0 18px 50px rgba(50,90,220,.4); }
-#desktop.env-2 .desk-env { border-color: rgba(140,180,255,.6); box-shadow: 0 0 18px rgba(90,140,255,.35); }
+#desktop.theme-dock.env-5 .taskbar::before, #desktop.theme-dock.env-6 .taskbar::before { top: auto; bottom: 3px; left: 18px; right: 18px; border-radius: 2px; }
 @keyframes rgbFlow { to { background-position: 200% 0; } }
-
-/* env-3 작은 사무실: 창으로 드는 햇빛 · 따뜻한 막대 · 제목줄 위 청록 선 */
-#desktop.env-3 .wallpaper { filter: saturate(1.1) sepia(.12); }
-#desktop.env-3 .wall-deco::before { background: linear-gradient(112deg, transparent 18%, rgba(255,244,214,.26) 18% 30%, transparent 30% 34%, rgba(255,244,214,.2) 34% 46%, transparent 46%); }
-#desktop.env-3 .wall-deco::after { background: linear-gradient(180deg, rgba(255,196,120,.12), rgba(120,70,30,.18) 92%); }
-#desktop.theme-tile.env-3 .taskbar { background: rgba(252,246,234,.9); }
-#desktop.theme-dock.env-3 .taskbar { background: rgba(255,244,226,.38); }
-#desktop.env-3 .taskbar::before { background: linear-gradient(90deg, #2f9e8f, #7fd1c4, #2f9e8f); animation: none; }
-#desktop.env-3 .win.active .win-title { box-shadow: inset 0 3px 0 #2f9e8f; }
-#desktop.env-3 .desk-env { background: rgba(255,248,236,.32); border-color: rgba(255,236,200,.6); }
-
-/* env-4 스튜디오: 어두운 방 · 네온 조명 · 모니터 셋(베젤 둘) · 어두운 제목줄과 막대 */
-#desktop.env-4 .wallpaper { filter: none; background-color: #06070d; background-image:
-  radial-gradient(ellipse 45% 40% at 18% 28%, rgba(255,40,170,.5), transparent 70%),
-  radial-gradient(ellipse 45% 42% at 82% 24%, rgba(0,220,255,.45), transparent 70%),
-  radial-gradient(ellipse 80% 40% at 50% 112%, rgba(120,60,255,.6), transparent 70%),
-  linear-gradient(180deg, #0c0e1e, #05060c); }
-#desktop.env-4 .wall-deco::before { background: linear-gradient(90deg, transparent calc(33.33% - 8px), #000 calc(33.33% - 8px), #24242c 33.33%, #000 calc(33.33% + 8px), transparent calc(33.33% + 8px),
-  transparent calc(66.66% - 8px), #000 calc(66.66% - 8px), #24242c 66.66%, #000 calc(66.66% + 8px), transparent calc(66.66% + 8px)); }
-#desktop.env-4 .wall-deco::after { top: 62%; background: repeating-linear-gradient(90deg, rgba(120,90,255,.18) 0 1px, transparent 1px 64px), repeating-linear-gradient(0deg, rgba(120,90,255,.16) 0 1px, transparent 1px 28px);
-  -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); }
-#desktop.theme-tile.env-4 .taskbar { background: rgba(14,15,24,.9); color: #e8e8f2; border-top-color: rgba(255,255,255,.06); }
-#desktop.theme-tile.env-4 .tray, #desktop.theme-tile.env-4 .tray select { color: #e8e8f2; }
-#desktop.theme-tile.env-4 .tray .mp { color: #6ff0c0; }
-#desktop.theme-tile.env-4 .task.on, #desktop.theme-tile.env-4 .task:hover, #desktop.theme-tile.env-4 .start:hover { background: rgba(255,255,255,.1); }
-#desktop.theme-dock.env-4 .taskbar { background: rgba(18,18,30,.55); border-color: rgba(255,255,255,.14); box-shadow: 0 0 30px rgba(255,40,170,.3), 0 10px 30px rgba(0,0,0,.4); }
-#desktop.theme-dock.env-4 .menubar { background: rgba(18,18,30,.55); color: #ececf4; }
-#desktop.theme-dock.env-4 .tray, #desktop.theme-dock.env-4 .tray select { color: #ececf4; }
-#desktop.theme-dock.env-4 .tray .mp { color: #6ff0c0; }
-#desktop.env-4 .win { border-color: #2c2e3a; }
-#desktop.env-4 .win.active { box-shadow: 0 0 0 1px rgba(255,60,180,.35), 0 0 36px rgba(0,200,255,.25), 0 20px 56px rgba(0,0,0,.6); }
-#desktop.theme-tile.env-4 .win .win-title, #desktop.theme-dock.env-4 .win .win-title { background: #1d1f29; color: #e6e6ee; border-bottom-color: #2c2e3a; }
-#desktop.theme-tile.env-4 .win:not(.active) .win-title, #desktop.theme-dock.env-4 .win:not(.active) .win-title { background: #272935; color: #8a8c99; }
-#desktop.theme-tile.env-4 .win .win-btns button { color: #e6e6ee; }
-#desktop.env-4 .desk-env { background: rgba(16,16,28,.6); border-color: rgba(255,60,180,.5); box-shadow: 0 0 22px rgba(255,60,180,.3); }
-
-/* env-5 바닷가 워케이션: 노을 · 해 · 바다 물결 · 모래, 산호색 줄 */
-#desktop.env-5 .wallpaper { filter: none; background-color: #ff8f6b; background-image:
-  radial-gradient(circle at 70% 47%, #fff6cf 0 46px, rgba(255,226,150,.65) 48px, rgba(255,190,120,0) 150px),
-  linear-gradient(180deg, #5e5bd0 0%, #c165b8 22%, #ff7b8a 38%, #ffb46b 51%, #ffd38a 55%, #2fa3b8 55.4%, #1b6f97 76%, #3e98a8 84%, #f1d9a6 85%, #e6c48b 100%); }
-#desktop.env-5 .wall-deco::before { top: 55.5%; bottom: 15%; background: repeating-linear-gradient(180deg, rgba(255,255,255,.22) 0 2px, transparent 2px 13px), linear-gradient(90deg, transparent 58%, rgba(255,236,170,.35) 64%, transparent 76%); }
-#desktop.env-5 .wall-deco::after { top: auto; height: 15%; background: radial-gradient(ellipse 30% 60% at 12% 100%, rgba(170,120,60,.35), transparent 70%), repeating-linear-gradient(160deg, rgba(255,255,255,.08) 0 3px, transparent 3px 9px); }
-#desktop.theme-tile.env-5 .taskbar { background: rgba(255,247,236,.82); }
-#desktop.theme-dock.env-5 .taskbar { background: rgba(255,236,220,.36); box-shadow: 0 10px 30px rgba(120,40,40,.25); }
-#desktop.env-5 .taskbar::before { background: linear-gradient(90deg, #ff7a59, #ffc56f, #2fa3b8); animation: none; }
-#desktop.env-5 .win.active .win-title { box-shadow: inset 0 3px 0 #ff7a59; }
-#desktop.env-5 .desk-env { background: rgba(255,245,230,.3); border-color: rgba(255,214,170,.7); }
-
-/* env-6 사옥 꼭대기 층: 밤 도시 · 불 켜진 빌딩(가운데 가장 높은 것이 우리) · 금색 테두리 */
-#desktop.env-6 .wallpaper { filter: none; background-color: #0b1030; background-image:
-  radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,.9), transparent 2px), radial-gradient(1px 1px at 90px 70px, rgba(255,255,255,.7), transparent 2px), radial-gradient(1.5px 1.5px at 130px 20px, rgba(255,240,200,.9), transparent 2px),
-  linear-gradient(180deg, #070b26 0%, #161c55 42%, #3e2c6b 68%, #b3605a 100%);
-  background-size: 160px 110px, 160px 110px, 160px 110px, auto; background-repeat: repeat, repeat, repeat, no-repeat; }
-#desktop.env-6 .wall-deco::before { top: auto; height: 46%; background:
-  repeating-linear-gradient(0deg, #0a0d24 0 7px, #6b5826 7px 9px) 3% 100% / 7% 48% no-repeat,
-  repeating-linear-gradient(0deg, #0b0e26 0 6px, #4f4530 6px 8px) 12% 100% / 6% 70% no-repeat,
-  repeating-linear-gradient(0deg, #090c22 0 8px, #5c5030 8px 10px) 22% 100% / 9% 58% no-repeat,
-  repeating-linear-gradient(0deg, #0a0d25 0 7px, #4a4232 7px 9px) 33% 100% / 6% 82% no-repeat,
-  repeating-linear-gradient(0deg, #0b0e27 0 6px, #ffd36b 6px 8px) 50% 100% / 9% 100% no-repeat,
-  repeating-linear-gradient(0deg, #090c22 0 8px, #534a33 8px 10px) 61% 100% / 7% 64% no-repeat,
-  repeating-linear-gradient(0deg, #0a0d24 0 7px, #5d5133 7px 9px) 70% 100% / 8% 76% no-repeat,
-  repeating-linear-gradient(0deg, #0b0e26 0 6px, #4b4331 6px 8px) 80% 100% / 6% 52% no-repeat,
-  repeating-linear-gradient(0deg, #090c22 0 8px, #5a4f35 8px 10px) 92% 100% / 9% 68% no-repeat,
-  linear-gradient(#080a1d, #080a1d) 0 100% / 100% 12% no-repeat; }
-#desktop.env-6 .wall-deco::after { top: auto; inset: auto; bottom: 46%; left: calc(50% - 2px); width: 4px; height: 7%; background: linear-gradient(rgba(255,211,107,0), #ffd36b); box-shadow: 0 0 14px #ffd36b; }
-#desktop.theme-tile.env-6 .taskbar { background: rgba(10,12,30,.9); color: #f3e9cf; border-top: 1px solid #c9a24a; }
-#desktop.theme-tile.env-6 .tray, #desktop.theme-tile.env-6 .tray select { color: #f3e9cf; }
-#desktop.theme-tile.env-6 .tray .mp { color: #ffd36b; }
-#desktop.theme-tile.env-6 .task.on, #desktop.theme-tile.env-6 .task:hover, #desktop.theme-tile.env-6 .start:hover { background: rgba(255,211,107,.14); }
-#desktop.theme-tile.env-6 .task.on::after { background: #ffd36b; }
-#desktop.theme-dock.env-6 .taskbar { background: rgba(12,14,34,.6); border: 1px solid rgba(201,162,74,.75); box-shadow: 0 0 24px rgba(255,211,107,.25), 0 10px 30px rgba(0,0,0,.45); }
-#desktop.theme-dock.env-6 .menubar { background: rgba(12,14,34,.6); color: #f3e9cf; border-bottom: 1px solid rgba(201,162,74,.6); }
-#desktop.theme-dock.env-6 .tray, #desktop.theme-dock.env-6 .tray select { color: #f3e9cf; }
-#desktop.theme-dock.env-6 .tray .mp { color: #ffd36b; }
-#desktop.theme-dock.env-6 .task.open::after { background: #ffd36b; }
-#desktop.env-6 .win { border-color: #3a3550; }
-#desktop.env-6 .win.active { box-shadow: 0 0 0 1px rgba(201,162,74,.6), 0 20px 56px rgba(0,0,0,.55); }
-#desktop.theme-tile.env-6 .win .win-title, #desktop.theme-dock.env-6 .win .win-title { background: linear-gradient(#1a1d3d, #131632); color: #f3e9cf; border-bottom: 1px solid #c9a24a; }
-#desktop.theme-tile.env-6 .win:not(.active) .win-title, #desktop.theme-dock.env-6 .win:not(.active) .win-title { background: #1d2040; color: #9a94a8; border-bottom-color: #4a4560; }
-#desktop.theme-tile.env-6 .win .win-btns button { color: #f3e9cf; }
-#desktop.env-6 .desk-env { background: rgba(12,14,34,.62); border-color: #c9a24a; box-shadow: 0 0 20px rgba(255,211,107,.2); }
-#desktop.env-6 .de-g { background: linear-gradient(#fff3cf, #e8c76a); }
-@media (prefers-reduced-motion: reduce) { .de-g, #desktop .taskbar::before { animation: none; } }
+#desktop.theme-tile.env-5 .taskbar, #desktop.theme-tile.env-6 .taskbar { box-shadow: 0 -4px 22px rgba(90,140,255,.28); }
+#desktop.theme-dock.env-5 .taskbar, #desktop.theme-dock.env-6 .taskbar { box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 0 26px rgba(110,150,255,.5), 0 10px 30px rgba(0,0,0,.25); }
+#desktop.env-5 .win.active { box-shadow: 0 0 0 1px rgba(90,140,255,.45), 0 18px 50px rgba(50,90,220,.4); }
+#desktop.env-6 .win.active { box-shadow: 0 0 0 1px rgba(255,90,200,.4), 0 0 38px rgba(80,200,255,.32), 0 20px 56px rgba(0,0,0,.5); }
+#desktop.env-5 .desk-env { border-color: rgba(140,180,255,.6); box-shadow: 0 0 18px rgba(90,140,255,.35); }
+#desktop.env-6 .wall-deco::before { background: radial-gradient(ellipse 42% 32% at 10% 88%, rgba(255,60,170,.3), transparent 70%), radial-gradient(ellipse 42% 32% at 92% 10%, rgba(60,220,255,.3), transparent 70%); }
+#desktop.env-6 .wall-deco::after { background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.08) 50%, transparent 60%); background-size: 300% 100%; animation: specSweep 9s ease-in-out infinite; }
+@keyframes specSweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+#desktop.env-6 .desk-env { border-color: rgba(255,120,220,.55); box-shadow: 0 0 22px rgba(255,90,200,.3), 0 0 40px rgba(80,200,255,.18); }
+@media (prefers-reduced-motion: reduce) { .de-g, #desktop .taskbar::before, .crt::before, .crt::after, #desktop .wall-deco::after { animation: none !important; } }
