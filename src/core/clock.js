@@ -21,6 +21,12 @@ G.Clock = G.Clock || {};
   C.fanPauseUntil = 0;
   C.mono = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());   // 단조 시계(벽시계가 튀어도 안전)
   C.fanBattleHook = null;   // (bt, events) — 조각마다 그 전투에서 생긴 사건(피해 숫자 · 궁극기 연출용)
+  // 자동 관리 한 번(10분이 지났을 때만). 한 일이 있으면 fanAuto 사건(기록 묶음)
+  C.fanAuto = (w, now, mods, events) => {
+    if (!w.fan || !G.FanAuto) return;
+    const r = G.FanAuto.tick(w.fan, C.fanNow(w, now), mods || C.fanMods(w, now));
+    if (r && r.length) events.push({ type: 'fanAuto', entries: r });
+  };
   C.step = (w, realMs, nowMs) => {
     const events = [];
     // 따라잡기(실시간 1초 넘게 밀린 조각)에서는 화면 멈춤을 무시한다 → 판타지 시간을 잃지 않는다
@@ -47,6 +53,8 @@ G.Clock = G.Clock || {};
         for (const e of G.Fan.tick(w.fan, sec * fanMul * gm, mods, C.fanNow(w, now))) events.push(e);
         const bt = b0 || G.Fan.battle(w.fan);
         if (bt && C.fanBattleHook && bt.ev.length) C.fanBattleHook(bt, bt.ev);
+        // 자동 관리: 판타지 게임 시각 10분마다(열린 항목이 없으면 아무것도 안 한다)
+        if (G.FanAuto) C.fanAuto(w, now, mods, events);
       }
       if (G.MP && w.mp2) for (const e of G.MP.tick(w, sec, now, fanRunNow)) events.push(e);
       // now는 벽시계 — 배속(TIME_MUL)으로 부풀린 조각이어도 실제 시각만큼만 전진 (튕김 haltUntil이 배속에 안 늘어난다)
@@ -70,6 +78,7 @@ G.Clock = G.Clock || {};
     const rest = gap - C.MAX_CATCHUP_MS;
     const off = G.Offline ? G.Offline.apply(w, rest) : null;
     const dev = w.dev && G.Dev && G.Dev.offline ? G.Dev.offline(w, rest) : null;
+    C.fanAuto(w, now, null, ev);   // 판타지 자동 관리도 정산 때 한 번(창이 닫혀 있어도)
     if (off || dev) ev.push({ type: 'resumeOffline', off, dev });
     return ev;
   };

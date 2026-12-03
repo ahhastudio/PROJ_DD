@@ -36,6 +36,7 @@
   const away = world.savedAt ? Date.now() - world.savedAt : 0;
   const off = G.Offline.apply(world, away);
   const devOff = world.dev && G.Dev && G.Dev.offline ? G.Dev.offline(world, away) : null;   // 개발 도구 돈 · 개발(밤샘 인턴 뒤, 실제 시각, 상한 있음)
+  G.Clock.fanAuto(world, Date.now(), null, []);   // 판타지 자동 관리: 불러올 때(오프라인 정산) 한 번 — 기록은 「자동 관리」 화면에
   G.Desktop.mount(document.getElementById('desktop'), world, save);
   if (G.DevInst && world.dev) G.DevInst.sync(world);   // 칸이 있는데 한 번도 안 연 작은 창이 있으면 연다
   // 수선 · 풍령야영을 숨긴 출시판에서는 그쪽 알림(해금 · 병목 · 발각 · 업적)을 띄우지 않는다(?legacy=1이면 그대로)

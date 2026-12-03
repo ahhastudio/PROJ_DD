@@ -146,3 +146,21 @@ test('automgr_save_sanitize', () => {
   const again = G.Save.deserialize(G.Save.serialize(back));   // 그대로 왕복
   assert.strictEqual(JSON.stringify(again.fan.autoMgr), JSON.stringify(m));
 });
+
+test('automgr_clock_runs_every_10min', () => {
+  const { G, w, fan, A } = world();
+  w.wm = { wins: { fantasy: { open: false } } };
+  A.mark(fan, 'mail');
+  const pend = G.Fan.mailPending(fan);
+  G.Clock.step(w, 11 * MIN, T0);
+  assert.strictEqual(G.Fan.mailPending(fan), pend);    // 창이 닫혀 있으면 안 돈다
+  w.wm.wins.fantasy.open = true;
+  G.Clock.step(w, 11 * MIN, T0);
+  assert.strictEqual(G.Fan.mailPending(fan), 0);
+  assert.ok(A.st(fan).log.length >= 1);
+  // 오프라인 정산(깨어남): 따라잡기 상한을 넘는 틈에도 한 번 돈다
+  unclaimMail(fan);
+  w.wm.wins.fantasy.open = false;
+  G.Clock.advance(w, T0 + 60 * MIN, T0 + 300 * MIN);
+  assert.strictEqual(G.Fan.mailPending(fan), 0);
+});

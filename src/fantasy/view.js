@@ -238,6 +238,12 @@ G.FanView = G.FanView || {};
 
   V.render = w => {
     if (!V.root) return;
+    // 자동 관리: 창이 (다시) 보이는 순간 한 번 돈다(10분 시계와 따로)
+    const shownNow = V.shown();
+    if (shownNow && !V.wasShown && G.FanAuto && G.FanAuto.anySeen(w.fan)) {
+      if (G.FanAuto.run(w.fan, V.gnow(), { mods: G.Clock.fanMods(w, Date.now()) }).length) { V.sig = {}; if (G.FanAdv.forget) G.FanAdv.forget(); }
+    }
+    V.wasShown = shownNow;
     renderTop(w);
     // 출석: 현지 날짜마다 창을 처음 볼 때 한 번(받을 게 있을 때만)
     const dk = G.Fan.dayKey(V.gnow());
