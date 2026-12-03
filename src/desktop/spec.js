@@ -5,6 +5,7 @@
 //   보이는 것에만 쓴다(그림 프레임 · 멈칫 · CSS 애니메이션 · 창 연출). 클릭 · 입력은 즉시, 게임 계산은 이 파일을 모른다.
 //   Spec.look(stage, off)        단계의 효과 묶음(off = 설정 「화면 효과 끄기」: CRT · 끊김 · 축소 끔)
 //   Spec.frame(stage, vw, vh, off) 바탕화면이 그려질 자리 { x, y, w, h, full } — 넓은 화면(1200×640 이상)에서만 줄인다
+//   Spec.chip(stage, off)        개발 도구 KPI 줄 「내 PC」 칩 글 { stageKey, fps, cls }
 //   Spec.drawOk(last, now, fps)  프레임 건너뛰기(0 = 제한 없음)
 //   Spec.nextFreeze(now, look, r) 다음 멈칫 { at, until } (r = 0~1 난수) · Spec.frozen(plan, now)
 // 그림은 desktop.js(틀 · CRT) · lag.js(프레임 · 멈칫) · css/desktop.css.
@@ -59,6 +60,13 @@ G.Spec = G.Spec || {};
     else if (l.screen === 'lcd') { h = Math.round(vh * 0.9); w = Math.min(Math.round(h * 4 / 3), Math.round(vw * 0.9)); }
     else { w = Math.round(vw * 0.92); h = Math.round(vh * 0.92); }
     return { x: Math.round((vw - w) / 2), y: Math.round((vh - h) / 2), w, h, full: false };
+  };
+
+  // 개발 도구 「내 PC」 칩(2026-12-03 설계서): 단계 이름 글 키 · 가짜 FPS(0 = 숨김) · 색 등급(lo · mid · hi)
+  S.fpsCls = fps => (fps < 30 ? 'lo' : fps < 100 ? 'mid' : 'hi');
+  S.chip = (stage, off) => {
+    const st = clampStage(stage), l = S.look(st, off);
+    return { stage: st, stageKey: 'dev.env.' + ((G.Dev && G.Dev.ENV_STAGES) || [])[st], fps: l.label, cls: S.fpsCls(l.label) };
   };
 
   S.drawOk = (last, now, fps) => !(fps > 0) || typeof last !== 'number' || now - last >= 1000 / fps - 0.5;

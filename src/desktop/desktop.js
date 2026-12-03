@@ -104,19 +104,24 @@ G.Desktop = G.Desktop || {};
     clearTimeout(DK.specTm); DK.specWant = null;
     DK.applySpec(stage, true);
   };
-  // 내 PC 패널: 보이는 단계 이름 + 가짜 FPS + 모은 주변기기
+  // 내 PC 패널: 보이는 단계 이름 + 가짜 FPS + 모은 주변기기. 같은 조각을 개발 도구 「내 PC」 칩(펼침)도 쓴다(DK.shelfNodes)
   DK.renderShelf = () => {
     const v = DK.envNow();
     DK.el.env.hidden = !v;
     if (!v) return;
-    const st = DK.specShown == null ? v.stage : DK.specShown, lk = G.Spec.look(st, DK.fxOff());
-    const fps = lk.label ? h('span.de-fps.' + (lk.label < 30 ? 'lo' : lk.label < 100 ? 'mid' : 'hi'), { text: lk.label + ' FPS' }) : null;
+    DK.el.env.replaceChildren(...DK.shelfNodes(v));
+  };
+  // 지금 보이는 단계(업그레이드 연출 전엔 옛 단계)
+  DK.shownStage = v => (DK.specShown == null ? (v ? v.stage : 0) : DK.specShown);
+  DK.shelfNodes = v => {
+    const st = DK.shownStage(v), lk = G.Spec.look(st, DK.fxOff());
+    const fps = lk.label ? h('span.de-fps.' + G.Spec.fpsCls(lk.label), { text: lk.label + ' FPS' }) : null;
     const head = h('div.de-h', null, h('small', { text: G.t('dev.env.title') }), h('b', { text: G.t('dev.env.' + G.Dev.ENV_STAGES[st]) }), fps);
     // 부품 표: 이번 단계에 바뀐 칸이 빛난다
     const P = G.Spec.PARTS[st], P0 = st > 0 ? G.Spec.PARTS[st - 1] : P;
     const val = k => (k === 'gpu' || k === 'cpu' ? G.t('dev.spec.' + k + '.' + P[k]) : P[k]);
     const parts = h('div.de-parts', null, ...G.Spec.PART_KEYS.map(k => h('span.de-p' + (P[k] !== P0[k] ? '.new' : ''), null, h('small', { text: G.t('dev.spec.' + k) }), h('b', { text: val(k) }))));
-    DK.el.env.replaceChildren(head, parts, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : []));
+    return [head, parts, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : [])];
   };
   // 단계 적용: 클래스 · 끊김 · 화면 틀(넓은 화면만 작게) · 창 다시 맞추기. anim = 업그레이드 순간(CRT 꺼짐 → 화면 커짐)
   DK.specScreen = null;
