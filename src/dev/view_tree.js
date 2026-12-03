@@ -1,30 +1,34 @@
 'use strict';
 // 개발 도구 — 노드 맵(도구 트리). 위쪽은 DOM 없는 배치 도우미(시험 대상: 격자 → 좌표 · 선 길 찾기),
-// 아래쪽은 SVG 그리기. 규칙은 G.Dev.nodeView만 읽는다. 맵은 고정 한 화면(끌기 · 줌 없음): 기본 viewBox 1250×700,
-// 그리는 칸이 세로로 넉넉하면 줄 간격(ROW)만 52 → 80까지 늘리고, 가로는 노드가 있는 폭으로 자른다(크게 보이게).
+// 아래쪽은 SVG 그리기. 규칙은 G.Dev.nodeView만 읽는다. 맵(끌기 · 줌 없음)은 격자 크기를 데이터에서 잰다: 그리는 칸이
+// 세로로 넉넉하면 줄 간격(ROW)만 56 → 80까지 늘리고, 보이는 노드(안개)만 담게 자른다. 넘치면 스크롤.
 G.DevMap = G.DevMap || {};
 (() => {
   const M = G.DevMap;
   M.CX = 58; M.ROW0 = 56; M.W = 1250; M.H = 700; M.ROW = M.ROW0;   // 칸 간격: 이름표가 노드 아래에 들어가고 이웃과 겹치지 않게
   M.px = gx => 25 + gx * M.CX;
   M.py = gy => 4 + gy * M.ROW;
-  // 줄 간격: 칸 너비 · 높이(px)에 맞춰 46~76 (지금 값을 바꾸고 viewBox를 돌려준다)
+  // 격자 크기: 데이터의 가장 큰 x · y(노드가 늘면 격자도 넓어진다). 맨 아래 줄 = 가장 큰 y
+  M.gx = () => Math.max(24, ...G.Dev.NODES.map(n => n.x));
+  M.gy = () => Math.max(14, ...G.Dev.NODES.map(n => n.y));
+  // 줄 간격: 칸 너비 · 높이(px)에 맞춰 ROW0~80 (지금 값을 바꾸고 viewBox를 돌려준다)
   M.fit = (pw, ph) => {
-    const xs = G.Dev.NODES.map(n => n.x), x0 = M.px(Math.min(...xs)) - 80, x1 = M.px(Math.max(...xs)) + 90, vw = x1 - x0;
+    const xs = G.Dev.NODES.map(n => n.x), x0 = M.px(Math.min(...xs)) - 80, x1 = M.px(Math.max(...xs)) + 90, vw = x1 - x0, gy = M.gy();
     let row = M.ROW0;
-    if (pw > 0 && ph > 0) row = Math.max(M.ROW0, Math.min(80, Math.floor(((vw * ph / pw) - 66) / 14)));
+    if (pw > 0 && ph > 0) row = Math.max(M.ROW0, Math.min(80, Math.floor(((vw * ph / pw) - 66) / gy)));
     M.ROW = row;
-    M.H = M.py(14) + 62;
+    M.H = M.py(gy) + 62;
     return { x: x0, y: 0, w: vw, h: M.H };
   };
   M.BR = ['S', 'A', 'Q', 'P', 'U'];
 
   // ── 선 길 찾기 ── 반 칸 격자(0.5) 위에서 노드 칸을 피해 가는 꺾은선. 꺾일 때마다 벌점 → 곧고 적게 꺾인다.
   //   긴 가지 넘김 선(pt.repairfirst → ana.queue 같은)도 빈 골목(반 칸 줄)을 따라 돌아가며 노드를 뚫지 않는다.
-  const STEP = 0.5, X0 = -0.5, X1 = 24.5, Y0 = 0, Y1 = 15;
-  const NX = Math.round((X1 - X0) / STEP) + 1, NY = Math.round((Y1 - Y0) / STEP) + 1;
+  const STEP = 0.5, X0 = -0.5, Y0 = 0;
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   M.route = (a, b, nodes) => {
+    const X1 = M.gx() + 0.5, Y1 = M.gy() + 1;   // 격자 둘레 반 칸 · 한 칸까지 돌아갈 수 있다
+    const NX = Math.round((X1 - X0) / STEP) + 1, NY = Math.round((Y1 - Y0) / STEP) + 1;
     const block = new Set(), near = new Set();
     for (const n of nodes) {
       if ((n.x === a.x && n.y === a.y) || (n.x === b.x && n.y === b.y)) continue;
@@ -166,17 +170,21 @@ G.DevMap = G.DevMap || {};
 
   // ── 안개 ── views(id → nodeView) → { id: 'full' | 'fog' } (없는 id = 그리지 않는다)
   //   full = 산 노드 · 지금 살 수 있거나 돈만 모자란 노드(닿는 노드) · 선행 노드를 다 갖추고 조건만 남은 「다음」 노드
-  //   fog  = 그 밖에서 부모 하나가 닿는 노드인 것(한 걸음 너머) — 흐린 「?」. 더 먼 노드는 숨긴다.
+  //   fog  = 그 밖에서 부모 하나가 닿는 노드인 것(한 걸음 너머), 또는 부모 하나가 그 한 걸음 「?」인 것(두 걸음 너머) — 흐린 「?」.
+  //          더 먼 노드는 숨긴다. 조건만 남은 「다음」 노드(닿지 않는 full)의 자식은 걸음을 세지 않는다(첫 튕김 · 첫 패치 전엔 숨김)
   const parentsOf = n => (n.pre || []).map(r => (typeof r === 'string' ? r : r.id)).filter(id => id && G.Dev.NODE[id]);
   M.fog = views => {
-    const out = {}, reach = id => { const v = views[id]; return !!v && (v.lv > 0 || v.state === 'buyable' || v.state === 'poor'); };
+    const out = {}, one = {}, reach = id => { const v = views[id]; return !!v && (v.lv > 0 || v.state === 'buyable' || v.state === 'poor'); };
+    const rest = [];
     for (const n of G.Dev.NODES) {
       const v = views[n.id];
       if (!v) continue;
       const ps = parentsOf(n);
       if (reach(n.id) || ps.every(p => views[p] && views[p].lv > 0)) out[n.id] = 'full';
-      else if (ps.some(reach)) out[n.id] = 'fog';
+      else if (ps.some(reach)) { out[n.id] = 'fog'; one[n.id] = 1; }
+      else rest.push([n, ps]);
     }
+    for (const [n, ps] of rest) if (ps.some(p => one[p])) out[n.id] = 'fog';   // 두 걸음 너머
     return out;
   };
   // 휴대폰 목록: 가지별 묶음 [{br, ids(또렷한 노드, 살 수 있는 것 먼저), fog(「?」 개수)}]. hl이면 그 가지만
@@ -239,7 +247,7 @@ G.DevTree = G.DevTree || {};
   M.MAX = 1.15;
 
   // views: { id: nodeView } · ui: { sel, hl } · hint: 첫 노드 안내(없으면 null) · size: 그릴 칸(px)
-  //   안개(M.fog): 또렷한 노드만 이름표 · 꼬리표, 한 걸음 너머는 작은 「?」, 더 먼 노드 · 그 선은 그리지 않는다
+  //   안개(M.fog): 또렷한 노드만 이름표 · 꼬리표, 두 걸음 너머까지는 작은 「?」, 더 먼 노드 · 그 선은 그리지 않는다
   T.render = (views, ui, hint, onPick, size) => {
     const all = M.fit(size && size.w, size && size.h);
     const nodes = G.Dev.NODES, edges = M.edges(), labels = M.labels(M.shortName), fog = M.fog(views);
@@ -278,7 +286,7 @@ G.DevTree = G.DevTree || {};
       if (!v || !k) continue;
       const x = M.px(n.x), y = M.py(n.y), { w, h } = M.box(n);
       const dim = ui.hl && n.br !== ui.hl && n.br !== 'C';
-      if (k === 'fog') {   // 한 걸음 너머: 이름 없는 작은 「?」(누를 수 없다)
+      if (k === 'fog') {   // 두 걸음 너머까지: 이름 없는 작은 「?」(누를 수 없다)
         gN.append(s('g', { class: 'dvm-fog br-' + n.br + (dim ? ' dim' : ''), transform: `translate(${x},${y})`, 'aria-hidden': 'true' },
           s('rect', { x: -13, y: -12, width: 26, height: 24, rx: 6 }), s('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, '?')));
         continue;

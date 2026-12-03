@@ -30,20 +30,20 @@ test('quality_tune_absent_same', () => {
 });
 
 test('quality_trycatch_slows_gauge', () => {
-  const w = world({ 'qa.trycatch': 3 });
+  const w = world({ 'qa.trycatch': 3, 'qa.fan': 3 });   // 큰 노드 + 작은 노드 = 옛 큰 노드 전체
   own(w, 'godMode'); arm(w, 'godMode');
   const n = secsToCrash(w);
   assert.ok(n >= 476 && n <= 478, 'crash at ' + n);
 });
 
 test('quality_restart_halt', () => {
-  const w = world({ 'qa.trycatch': 1, 'qa.restart': 2 });
+  const w = world({ 'qa.trycatch': 1, 'qa.restart': 2, 'qa.timer': 4 });
   own(w, 'godMode'); arm(w, 'godMode'); w.mp2.gauge = 99.9;
   const ev = MP.tick(w, 1, NOW, true);
   assert.ok(ev.some(e => e.type === 'mpCrash'));
   assert.strictEqual(w.mp2.haltUntil, NOW + 20000);
   const w1 = world({ 'qa.restart': 1 });
-  assert.strictEqual(MP.cfgOf(w1).haltMs, 40000);
+  assert.strictEqual(MP.cfgOf(w1).haltMs, 48000);
 });
 
 test('quality_throttle_cycle', () => {
@@ -79,7 +79,7 @@ test('quality_throttle_player_toggle_clears', () => {
 test('quality_testbot_rating', () => {
   const a = world(); a.mp2.crashes = 1; Dev.tick(a, 0, NOW, false);
   assert.ok(Math.abs(a.dev.rating - 3.85) < 1e-9, 'rating ' + a.dev.rating);
-  const b = world({ 'qa.testbot': 3 }); b.mp2.crashes = 1; Dev.tick(b, 0, NOW, false);
+  const b = world({ 'qa.testbot': 3, 'qa.phones': 3, 'qa.pro': 3 }); b.mp2.crashes = 1; Dev.tick(b, 0, NOW, false);
   assert.ok(Math.abs(b.dev.rating - 3.94) < 1e-9, 'rating ' + b.dev.rating);
 });
 
@@ -99,11 +99,11 @@ test('quality_beta_and_feature', () => {
 });
 
 test('quality_lump_and_spd_risk', () => {
-  const w = world({ 'qa.buffer': 2 });
+  const w = world({ 'qa.buffer': 2, 'qa.cord': 3, 'qa.breaker': 3 });
   own(w, 'godMode'); w.mp2.on.master = true;
   MP.toggle(w.mp2, 'godMode', NOW, w);
   assert.ok(Math.abs(w.mp2.gauge - 0.3 * 30 * 0.5) < 1e-9, 'lump halved ' + w.mp2.gauge);
-  const s = world({ 'spd.clock': 7, 'spd.smooth': 3 });
+  const s = world({ 'spd.clock': 7, 'spd.smooth': 3, 'spd.cable': 3, 'spd.paste': 3 });
   own(s, 'gameSpeed'); for (let i = 0; i < 6; i++) MP.raise(s.mp2, 'gameSpeed', 'dev');
   MP.setValue(s.mp2, 'gameSpeed', 8); arm(s, 'gameSpeed');
   const base = MP.rate(s.mp2);

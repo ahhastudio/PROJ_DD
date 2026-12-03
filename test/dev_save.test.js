@@ -52,6 +52,23 @@ test('save_dev_cleans_unknown', () => {
   assert.strictEqual(back.dev.prog['gold:1'], 5);
 });
 
+test('save_dev_old_levels_survive_more_nodes', () => {
+  // 작은 노드를 붙이기 전 저장: 옛 노드 53개를 그때 max까지 산 채로 → 레벨이 그대로 살아남고, 새 노드는 0
+  const OLD = { 'spd.clock': 7, 'spd.smooth': 3, 'spd.stable': 3, 'ana.postit': 5, 'ana.logbuf': 5, 'ana.stuck': 3, 'ana.focus': 3, 'ana.night': 3,
+    'qa.trycatch': 3, 'qa.restart': 2, 'qa.buffer': 2, 'qa.replies': 2, 'pt.hotfix': 2, 'pt.skipupdate': 2, 'pt.autofix': 3,
+    'us.button': 3, 'us.ramen': 5, 'us.vault': 5, 'us.lang1': 2, 'us.proplus': 2, 'us.lang2': 2, 'us.lifetime': 3, 'ana.multi': 3, 'ana.intern': 1 };
+  const w = G.Save.newWorld(3, NOW);
+  const o = raw(w);
+  Object.assign(o.dev.nodes, OLD);
+  const back = load(o);
+  for (const id in OLD) assert.strictEqual(back.dev.nodes[id], OLD[id], id);
+  const minors = G.Dev.NODES.filter(n => !(n.id in OLD) && n.id !== 'core.laptop').map(n => n.id);
+  for (const id of minors) assert.ok(!back.dev.nodes[id], 'new node starts empty: ' + id);
+  assert.ok(G.Dev.fam(back.dev, 'dev.speed') > 1 && G.Dev.fam(back.dev, 'price') > 1);
+  assert.ok(G.Dev.NODE['ana.postit'].max > 5, 'deep level: old max-out is not the new max');
+  assert.notStrictEqual(G.Dev.nodeView(back, 'ana.postit').state, 'max');
+});
+
 test('save_dev_roundtrip', () => {
   const w = G.Save.newWorld(3, NOW);
   Object.assign(w.dev, { money: 321.5, users: 40, rating: 4.2, stage: 1 });

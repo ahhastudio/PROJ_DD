@@ -148,7 +148,7 @@ test('story_view_helpers', () => {
   const w = world(), F = G.DevView.fmt;
   const chips = F.evEffs('stream', 'a', w.dev);
   assert.deepStrictEqual(P(chips.map(c => c.cls)), ['up', 'warn']);
-  w.dev.nodes['qa.changelog'] = 1; w.dev.nodes['qa.replies'] = 2;
+  w.dev.nodes['qa.changelog'] = 1; w.dev.nodes['qa.replies'] = 2; w.dev.nodes['qa.emoji'] = 3; w.dev.nodes['qa.calm'] = 3;   // event.hit 0.5
   const b = F.evEffs('bomb', 'b', w.dev);
   assert.ok(/0\.2/.test(b[0].text), b[0].text);
   assert.strictEqual(F.evEffs('ending', 'a', w.dev)[0].cls, 'end');

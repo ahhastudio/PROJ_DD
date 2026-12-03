@@ -62,7 +62,7 @@ G.Dev = G.Dev || {};
     const lv = lvOf(dev, id), C = CFG();
     let base = C.nodeCost[tierAt(n, lv)];
     if (!(base > 0) && lv > 0) base = C.nodeCost[1];   // T0는 첫 레벨만 공짜, 그 뒤는 T1 값부터
-    return base * Math.pow(C.nodeCostMul, lv) * Dev.knowhowMul(dev);
+    return base * Math.pow(n.costGrow > 1 ? n.costGrow : C.nodeCostMul, lv) * Dev.knowhowMul(dev);   // costGrow: 깊은 레벨 노드는 값이 천천히 오른다
   };
 
   // ── 조건 ──
