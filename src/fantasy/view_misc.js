@@ -30,7 +30,7 @@ G.FanMisc = G.FanMisc || {};
       rateEl.textContent = G.t('fan.ui.rate', { gold: V.fmt(rate.gold * 3600), xp: V.fmt(rate.xp * 3600) });
     };
     const rateEl = h('div.fan-sub');
-    const claim = h('button.fan-btn.g.wide', { onclick: () => {
+    const claim = h('button.fan-btn.g.wide.claim', { onclick: () => {
       const p = G.Fan.claimSupply(fan, G.FanView.gnow(), G.Clock.fanMods(V.world, Date.now()));
       G.FanView.autoMark('supply');
       G.Sfx && G.Sfx.play('coin');

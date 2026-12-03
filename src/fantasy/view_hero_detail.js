@@ -55,7 +55,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
           h('button.fan-btn.g', { disabled: true, title: G.t('fan.ui.bondWarn') }, G.t('fan.ui.levelUp'))) : null,
         !bd && hs.lv < cap ? h('div.fan-row', null,
           h('div.fan-costs', null, V.cost(fan, 'gold', cost.gold), V.cost(fan, 'xp', cost.xp), cost.dust ? V.cost(fan, 'dust', cost.dust) : null),
-          h('button.fan-btn.g', { disabled: !G.Fan.canLevel(fan, id), onclick: () => lvUp(1) }, G.t('fan.ui.levelUp')),
+          h('button.fan-btn.g.lvup', { disabled: !G.Fan.canLevel(fan, id), onclick: () => lvUp(1) }, G.t('fan.ui.levelUp')),
           h('button.fan-btn.b.sm', { disabled: !G.Fan.canLevel(fan, id), onclick: () => lvUp(10) }, '+10')) : null),
       awakenCard(V, fan, id),
       // 스킬

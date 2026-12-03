@@ -25,7 +25,7 @@ G.FanHeroView = G.FanHeroView || {};
   // 목록 · 진형 고르기 + (열렸으면) 유대 화면 버튼
   const modeBar = (V, fan) => h('div.fan-hvbar', null,
     h('div.fan-seg', null, ...['list', 'formation'].map(m =>
-      h('button' + (HV.st.mode === m ? '.on' : ''), { onclick: () => { HV.st.mode = m; HV.st.slot = null; V.dirty(); } }, G.t('fan.ui.hv.' + m)))),
+      h('button' + (HV.st.mode === m ? '.on' : ''), { 'data-m': m, onclick: () => { HV.st.mode = m; HV.st.slot = null; V.dirty(); } }, G.t('fan.ui.hv.' + m)))),
     fan.unlocked.bond ? h('button.fan-btn.b.sm.fan-bdbtn' + (G.FanAdv.dots(fan).bond ? '.dot' : ''), { onclick: () => G.FanAdv.open(V, 'bond', null, 'heroes') }, V.icon('bond'), G.t('fan.adv.bond')) : null);
 
   const sorted = fan => {
@@ -45,7 +45,7 @@ G.FanHeroView = G.FanHeroView || {};
     const up = G.Fan.canLevel(fan, id) || G.Fan.canAwaken(fan, id);
     const slot = fan.team.indexOf(id);
     const bd = G.Fan.isBonded(fan, id);   // 유대 칸: 공유 레벨을 보여 주고 표시
-    return h('button.fan-hcard.r-' + d.rarity + (opts.on ? '.on' : '') + (opts.dim ? '.dim' : ''), { style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[d.rarity] }, onclick: opts.onclick },
+    return h('button.fan-hcard.r-' + d.rarity + (opts.on ? '.on' : '') + (opts.dim ? '.dim' : ''), { 'data-id': id, style: { '--fc': FD.FACTION_META[d.faction].color, '--rc': V.RAR_COLOR[d.rarity] }, onclick: opts.onclick },
       V.portrait(id, 62),
       h('span.rar', null, G.t('fan.rar.' + d.rarity)),
       h('span.lv' + (bd ? '.bd' : ''), bd ? { title: G.t('fan.ui.bonded') } : null, (bd ? '∞ ' : '') + 'Lv' + G.Fan.levelOf(fan, id)),
@@ -137,7 +137,7 @@ G.FanHeroView = G.FanHeroView || {};
         teamFx(V, fan),
         famChip(V, fan),
         h('div.fan-sub', null, G.t(HV.st.slot != null ? 'fan.ui.formHintSel' : 'fan.ui.formHint')),
-        h('div.fan-btns', null, h('button.fan-btn.y', { onclick: () => { const t0 = fan.team.join(); setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); if (fan.team.join() !== t0) G.FanView.autoMark('team'); } }, G.t('fan.ui.strongest')))),
+        h('div.fan-btns', null, h('button.fan-btn.y.strongest', { onclick: () => { const t0 = fan.team.join(); setTeam(V, fan, G.Fan.bestTeam(fan)); V.toast(G.t('fan.ui.autoFormed')); if (fan.team.join() !== t0) G.FanView.autoMark('team'); } }, G.t('fan.ui.strongest')))),
       h('div.fan-hgrid', null, ...ids.map(id => HV.card(V, fan, id, { up: false, onclick: () => place(V, fan, id), on: fan.team.includes(id) }))));
   };
 })();

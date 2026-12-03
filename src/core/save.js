@@ -9,12 +9,12 @@ G.Save = G.Save || {};
   // now: 판타지 보급함이 이 시각부터 쌓인다(시험은 넘겨 준다)
   S.newWorld = (seed, now = Date.now()) => {
     if (seed == null) seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings(), mp2: G.MP ? G.MP.newState() : undefined, dev: G.Dev ? G.Dev.newState() : undefined };
+    return { v: S.V, xiu: G.Xiu.newState(seed), tr: G.TR.newState(), fan: G.Fan.newGame(seed, now), wm: {}, lang: G.lang || 'ko', ach: {}, seen: {}, tut: 0, settings: S.defaultSettings(), mp2: G.MP ? G.MP.newState() : undefined, dev: G.Dev ? G.Dev.newState() : undefined, fanTut: G.FanTut ? G.FanTut.newState() : undefined };
   };
 
   S.THEMES = ['tile', 'dock'];   // 바탕화면 테마: 타일(윈도우풍) · 도크(맥풍)
   S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true, theme: 'tile' });
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev });
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev, fanTut: w.fanTut });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -430,6 +430,8 @@ G.Save = G.Save || {};
       help: isObj(o.help) ? o.help : {}, achSeen: Number.isInteger(o.achSeen) ? o.achSeen : 0,
       savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
+    // 판타지 튜토리얼: 칸이 없는 옛 저장은 「끝남」(G.FanTut.clean) — 이미 하던 사람에게 다시 안 뜬다
+    if (G.FanTut) w.fanTut = G.FanTut.clean(o.fanTut);
     w.mp2 = loadMP(o.mp2, now, w.fan);
     if (w.mp2 === undefined) delete w.mp2;
     w.dev = loadDev(o.dev, now, w);

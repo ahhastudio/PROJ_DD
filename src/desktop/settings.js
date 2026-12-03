@@ -23,6 +23,7 @@ G.SettingsView = G.SettingsView || {};
         h('button', { onclick: () => { io.value = btoa(unescape(encodeURIComponent(G.Save.serialize(w)))); io.select(); } }, G.t('set.export')),
         h('button', { onclick: () => { try { const str = decodeURIComponent(escape(atob(io.value.trim()))); if (!G.Save.deserialize(str)) throw 0; G.Save.suspended = true; localStorage.setItem(G.Save.KEY, str); location.reload(); } catch (e) { G.Desktop.toast(G.t('set.bad'), 'bad'); } } }, G.t('set.import')),
         h('button', { onclick: () => { w.tut = 0; G.GuideView.render(w); G.Desktop.save(); G.Desktop.toast(G.t('set.guideOn')); } }, G.t('set.guide')),
+        w.fanTut && G.FanTut ? h('button', { onclick: () => { G.FanTut.replay(w.fanTut); G.Desktop.save(); G.Desktop.toast(G.t('set.fanTutOn')); } }, G.t('set.fanTut')) : null,
         h('button.danger', { onclick: () => { if (confirm(G.t('set.resetQ'))) { G.Save.suspended = true; localStorage.removeItem(G.Save.KEY); location.replace(location.pathname); } } }, G.t('set.reset'))),
       io,
       h('p.set-ver', { text: 'v0.1 · ' + G.t('app.xiuxian') }));
