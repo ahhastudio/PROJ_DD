@@ -8,7 +8,7 @@ G.DevView = G.DevView || {};
   const V = G.DevView, h = (...a) => G.h(...a);
   const Dev = () => G.Dev;
   const BR = ['S', 'A', 'Q', 'P', 'U'];
-  const GRPS = ['spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3'];
+  const GRPS = ['spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3', 'auto'];
 
   // ── DOM 없는 글 도우미(시험 대상) ──
   const F = V.fmt = {};
@@ -168,6 +168,7 @@ G.DevView = G.DevView || {};
     if (u.focus != null && !Dev().PROJ[u.focus]) u.focus = null;
     u.stats = !!u.stats;
     u.endOpen = !!u.endOpen;
+    u.tapHint = !!u.tapHint;
     if (u.letterOk != null && typeof u.letterOk !== 'string') u.letterOk = null;
     return u;
   };
@@ -315,6 +316,72 @@ G.DevView = G.DevView || {};
   };
   V.showOffline = r => { V.offline = r; V.sig = null; };
 
+  // ── 두드려 개발 가속(2026-12-03 설계서) ── 창 안 누르기(pointerdown 한 번 = 한 번, 단추 클릭도 같은 누름) · 창이 맨 앞일 때 키 치기
+  //   규칙은 Dev.tap(3초 동안 개발 ×2, 겹치지 않음). 파편(코드 글자 · +)은 「화면 효과 끄기」 · 움직임 줄이기면 없다(배지만)
+  const GLYPHS = ['{', '}', ';', '+', '+', '</>', '=>', '()', '01', '+1', '#', '[]'];
+  const calm = () => (G.Desktop && G.Desktop.fxOff && G.Desktop.fxOff()) || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  V.tapAt = (x, y) => {
+    const w = V.world;
+    if (!w || !w.dev || !Dev().tap) return;
+    Dev().tap(w, Date.now());
+    V.tapFx(x, y);
+  };
+  V.tapFx = (x, y) => {
+    const E = V.el;
+    if (!E || !E.fx || calm() || typeof document === 'undefined') return;
+    const r = E.root.getBoundingClientRect();
+    if (x == null) {   // 키보드: 개발 중인 칸 막대(없으면 코드 칸) 위 아무 데나
+      const tg = E.side.querySelector('.dvs-slot:not(.empty) .dv-prog') || E.code || E.root, b = tg.getBoundingClientRect();
+      x = b.left + Math.random() * b.width; y = b.top + b.height / 2;
+    }
+    const n = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < n; i++) {
+      const g = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+      const el = h('span.dv-tapp' + (g[0] === '+' ? '.plus' : ''), { text: g });
+      el.style.left = (x - r.left) + 'px'; el.style.top = (y - r.top) + 'px';
+      el.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
+      el.style.setProperty('--dy', -Math.round(40 + Math.random() * 70) + 'px');
+      el.style.setProperty('--rot', Math.round(Math.random() * 60 - 30) + 'deg');
+      E.fx.append(el);
+      setTimeout(() => el.remove(), 800);
+    }
+    while (E.fx.childElementCount > 40) E.fx.firstChild.remove();
+  };
+  V.installTapKeys = () => {
+    if (V.tapKeys || typeof document === 'undefined') return;
+    V.tapKeys = true;
+    document.addEventListener('keydown', e => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;   // 꾹 누르기 · 단축키는 두드림이 아니다
+      const w = V.world, ws = w && w.wm && w.wm.wins && w.wm.wins.devtools;
+      if (!ws || !ws.open || ws.min || G.WM.top(w.wm) !== 'devtools') return;
+      V.tapAt(null, null);
+    });
+  };
+  // ── 「내 PC」 칩: KPI 줄 끝. 누르면 부품표(바탕화면 내 PC 패널과 같은 조각)가 펼쳐지고 다시 누르면 접힌다(실행 상태) ──
+  V.pcOpen = false;
+  V.pcToggle = () => { V.pcOpen = !V.pcOpen; if (V.el && V.el.chip) V.el.chip.dataset.key = ''; G.Sfx && G.Sfx.play('click'); if (V.world) V.render(V.world); };
+  const pcFrame = w => {
+    const E = V.el, DK = G.Desktop, v = DK && DK.envNow ? DK.envNow() : null;
+    E.chip.hidden = !v;
+    if (!v) { E.pc.hidden = true; return; }
+    const st = DK.shownStage(v), c = G.Spec.chip(st, DK.fxOff()), key = [G.lang, st, c.fps, w.dev.env, V.pcOpen].join(':');
+    if (E.chip.dataset.key === key) return;
+    E.chip.dataset.key = key;
+    E.chip.replaceChildren(ico('pc', 'pc'), h('b', { text: G.t('dev.chip.pc') }), h('small', { text: G.t(c.stageKey) }),
+      c.fps ? h('span.de-fps.' + c.cls, { text: c.fps + ' FPS' }) : null, h('i.dvk-pc-car', { text: V.pcOpen ? '▴' : '▾' }));
+    E.chip.setAttribute('aria-expanded', V.pcOpen ? 'true' : 'false');
+    E.chip.title = G.t('dev.chip.open'); E.chip.setAttribute('aria-label', G.t('dev.chip.open'));
+    E.chip.classList.toggle('open', V.pcOpen);
+    E.pc.hidden = !V.pcOpen;
+    if (V.pcOpen) E.pc.replaceChildren(...DK.shelfNodes(v));
+    // 업그레이드 순간: 칩이 잠깐 빛난다(새 칸 강조는 패널과 같다)
+    if (V.pcSt != null && st > V.pcSt) {
+      E.chip.classList.remove('dv-new'); void E.chip.getBoundingClientRect(); E.chip.classList.add('dv-new');
+      clearTimeout(V.pcGlow); V.pcGlow = setTimeout(() => E.chip.classList.remove('dv-new'), 2400);
+    }
+    V.pcSt = st;
+  };
+
   // ── 아이콘(그림 SVG 글자) ──
   const ICON = {
     board: '<svg viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>',
@@ -326,6 +393,7 @@ G.DevView = G.DevView || {};
   ICON.mail = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg>';
   ICON.bolt = '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
   ICON.flag = '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
+  ICON.pc = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg>';
   ICON.moon = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
   const ico = (k, cls) => { const s = h('span.dv-ico' + (cls ? '.' + cls : '')); s.innerHTML = ICON[k]; return s; };
 
@@ -349,12 +417,17 @@ G.DevView = G.DevView || {};
     E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.code, E.note, E.pane, E.term);
     // 판매 대시보드(KPI): 돈 · 수익/초 · 사용자(+N/분) · 별점 — 창 맨 위, 늘 보인다
     const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'), k === 'users' ? h('i.dvk-bar', null, h('i')) : null);
-    E.kpi = h('div.dv-kpi', null, kpi('money', 'big'), kpi('income'), kpi('users'), kpi('rating'));
+    E.chip = h('button.dvk-pc', { type: 'button', title: G.t('dev.chip.open'), 'aria-label': G.t('dev.chip.open'), 'aria-expanded': 'false', onclick: () => V.pcToggle() });
+    E.pc = h('div.dv-pc', { hidden: true });
+    E.kpi = h('div.dv-kpi', null, kpi('money', 'big'), kpi('income'), kpi('users'), kpi('rating'), E.chip, E.pc);
+    E.fx = h('div.dv-fx', { 'aria-hidden': 'true' });
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
     E.end = h('div.dv-endwrap');
-    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end);
+    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end, E.fx);
     body.append(E.root);
+    E.root.addEventListener('pointerdown', e => V.tapAt(e.clientX, e.clientY));
+    V.installTapKeys();
     // 맵 칸 크기가 바뀌면(좁은 · 넓은 배치 전환) 다시 맞춘다
     V.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
       if (V.el && V.el.pane.isConnected && V.el.pane.clientWidth > 0 && V.world && uiOf(V.world.dev).tab === 'tree') V.render(V.world);
@@ -372,7 +445,7 @@ G.DevView = G.DevView || {};
       const win = i > 0 && G.DevInst ? h('button.dvs-win', { title: G.t('dev.inst.open'), 'aria-label': G.t('dev.inst.open'), onclick: () => G.DevInst.show(i) }, '▣') : null;
       if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('span.dvs-sp'), win), h('p.dvs-empty', { text: G.t(i > 0 ? 'dev.slot.emptyMini' : 'dev.slot.empty') }));
       return h('div.dvs-slot' + (gate ? '.stall' : '') + (i > 0 ? '.mini' : '') + (i === 0 && Dev().fam(dev, 'dev.focus') > 1 ? '.focus' : ''), { 'data-slot': i },
-        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
+        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-turbo', { text: G.t('dev.tap.badge') }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
           win, h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
         h('div.dv-prog', null, h('i', { 'data-k': 'fill' })),
         h('div.dvs-nums', null, h('span', { 'data-k': 'pts' }), h('span', { 'data-k': 'rate' })),
@@ -676,7 +749,14 @@ G.DevView = G.DevView || {};
       E.end.replaceChildren(...(dev.ended && u.endOpen ? [endView(w)] : []));
     }
     // ── 프레임마다 ──
-    const runMul = Dev().runMul(w, run);
+    const tapMul = Dev().tapMul ? Dev().tapMul(w, Date.now()) : 1, runMul = Dev().runMul(w, run) * tapMul;
+    E.root.classList.toggle('turbo', tapMul > 1 && runMul > 0);
+    // 처음 한 번: 칸에서 개발이 돌기 시작하면 「두드리면 빨라져요」
+    if (!u.tapHint && runMul > 0 && dev.slots.some(s => s && s.p) && (dev.nodes || {})['spd.clock'] > 0 && E.root.offsetParent !== null) {
+      u.tapHint = true; save();
+      toast(G.t('dev.tap.hint'), 'unlock');
+    }
+    pcFrame(w);
     dev.slots.forEach((s, i) => {
       const el = E.side.querySelector(`[data-slot="${i}"]`), id = s && s.p, nx = id && Dev().next(w, id);
       if (!el || !nx) return;

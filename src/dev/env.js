@@ -15,14 +15,15 @@ G.Dev = G.Dev || {};
   Dev.ENV_STAGES = ['old', 'lcd', 'ram', 'cpu', 'gpu', 'wide', 'ssd', 'ram2', 'top'];
   const S = (id, at, glyph) => ({ id, at, glyph, big: true });
   const T = (id, at, glyph) => ({ id, at, glyph });
+  // 2026-12-03 자동 관리 4장 추가 뒤 봇 공백 맞춤: keycaps 139k → 131k · mechkbd 2.35M → 2.56M · standdesk 2.66M → 2.74M · goldmouse 3.2M → 3.12M · rack 3.28M → 3.21M
   Dev.ENV = [
     S('lcd', 40, '▭'), S('ram', 500, '▥'), T('ballmouse', 3840, '◔'), T('mousepad', 4770, '▭'), S('cpu', 15000, '◇'), T('headset', 87000, '♪'), T('webcam', 106000, '◉'), T('hub', 121000, '⚟'),
-    T('keycaps', 139000, '⌨'), T('riser', 157000, '▤'), T('optical', 235000, '➹'), S('gpu', 250000, '▣'), T('speakers', 295000, '♫'), T('tablet', 334000, '✎'),
+    T('keycaps', 131000, '⌨'), T('riser', 157000, '▤'), T('optical', 235000, '➹'), S('gpu', 250000, '▣'), T('speakers', 295000, '♫'), T('tablet', 334000, '✎'),
     T('mic', 362000, '◎'), T('lightbar', 545000, '☼'), S('wide', 603000, '⇔'), T('casefan', 637000, '✇'), T('rgbstrip', 676000, '❖'), T('psu', 770000, '⚡'),
     T('dock', 1050000, '⊞'), T('deskmat', 1090000, '▬'), T('arm', 1120000, '⌐'), T('gamepad', 1160000, '✚'), S('ssd', 1200000, '»'), T('portrait', 1260000, '▯'),
     T('wheel', 1330000, '◍'), T('qi', 1370000, '◐'), T('vmouse', 1560000, '◖'), T('capture', 1630000, '◙'), T('glasscase', 1680000, '◫'), T('heatsink', 1720000, '≡'),
-    T('vr', 1820000, '◑'), T('calib', 1860000, '◈'), T('router', 1910000, '⚑'), S('ram2', 2040000, '▥'), T('mechkbd', 2350000, '⌨'), T('standdesk', 2660000, '⇕'),
-    S('top', 2910000, '★'), T('goldmouse', 3200000, '♛'), T('rack', 3280000, '⚙'),
+    T('vr', 1820000, '◑'), T('calib', 1860000, '◈'), T('router', 1910000, '⚑'), S('ram2', 2040000, '▥'), T('mechkbd', 2560000, '⌨'), T('standdesk', 2740000, '⇕'),
+    S('top', 2910000, '★'), T('goldmouse', 3120000, '♛'), T('rack', 3210000, '⚙'),
   ];
   Dev.ENV_BY = {};
   for (const e of Dev.ENV) Dev.ENV_BY[e.id] = e;

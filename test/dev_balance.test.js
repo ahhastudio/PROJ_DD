@@ -32,4 +32,12 @@ test('dev_balance_pacing', () => {
   assert.ok(tp.novel.max <= 6, '새로운 것 최대 공백 ≤ 6분: ' + tp.novel.max + ' @' + tp.novel.at);
   assert.ok(tp.big.max <= 35, '큰 순간 최대 공백 ≤ 35분: ' + tp.big.max + ' @' + tp.big.at);
   assert.ok(r.nov.filter(x => x.kind === 'env' && x.big).length === G_ENV_BIGS, '작업 환경 업그레이드가 모두 엔딩 전에');
+  // 자동 관리 = 트레이너 기능 4개(2026-12-03 설계서): 봇이 개발 · 배포하고 켠다 — 받기 → 운영 → 성장 → 곁 콘텐츠 순, 엔딩 전에
+  const AUTO = ['autoClaim', 'autoOps', 'autoGrow', 'autoSide'];
+  for (const id of AUTO) {
+    assert.ok(r.nov.some(x => x.k === 'feat:' + id), '배포 ' + id);
+    assert.ok(r.autoOn[id] != null && r.autoOn[id] <= r.endMin, '켬 ' + id + ' ' + r.autoOn[id]);
+  }
+  const shipAt = id => r.nov.find(x => x.k === 'feat:' + id).min;
+  for (let i = 1; i < AUTO.length; i++) assert.ok(shipAt(AUTO[i]) > shipAt(AUTO[i - 1]), '순서 ' + AUTO.map(shipAt));
 });

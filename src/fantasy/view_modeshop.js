@@ -45,7 +45,6 @@ G.FanModeShopView = G.FanModeShopView || {};
     if ((fan.cur[it.cur] || 0) < it.price) { V.toast(G.t('fan.ms.short', { cur: G.t('fan.cur.' + it.cur) })); return; }
     const owned = Object.keys((fan.familiar && fan.familiar.own) || {}), inv = fan.charms ? fan.charms.inv.length : 0;
     if (!Fan.modeShopBuy(fan, S.tab, it.id, G.FanView.gnow())) { V.toast(G.t('fan.ms.locked')); return; }
-    G.FanView.autoMark('modeShop');
     G.Sfx && G.Sfx.play('coin');
     // 무엇이 나왔는지 알려 준다(알 · 부적은 굴림)
     if (it.give.egg) {

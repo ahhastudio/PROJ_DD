@@ -89,7 +89,7 @@ G.FanBondView = G.FanBondView || {};
       h('div.fan-mh', null, V.icon('bond', 'big'), h('div', null, h('b', null, G.t('fan.bd.pick')), h('div.fan-sub', null, G.t('fan.bd.pickD', { lv: G.Fan.bondLevel(fan) })))),
       ids.length ? h('div.fan-hgrid.sm', null, ...ids.map(id => G.FanHeroView.card(V, fan, id, { up: false, team: false, onclick: () => {
         if (!G.Fan.bondPut(fan, i, id, G.FanView.gnow())) { V.toast(G.t('fan.bd.cant')); return; }
-        close(); V.toast(G.t('fan.bd.done', { name: V.shortName(id), lv: G.Fan.levelOf(fan, id) })); A.forget(); V.dirty(); G.FanView.autoMark('bond');
+        close(); V.toast(G.t('fan.bd.done', { name: V.shortName(id), lv: G.Fan.levelOf(fan, id) })); A.forget(); V.dirty();
       } }))) : h('div.fan-empty', null, G.t('fan.bd.none'))));
   };
 

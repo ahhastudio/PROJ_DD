@@ -19,7 +19,6 @@ G.FanRecruitView = G.FanRecruitView || {};
     const r = G.Fan.recruit(fan, n, rng, G.Clock.fanMods(V.world, Date.now()));
     if (!r.ok) { V.toast(G.t('fan.ui.noDia')); return; }
     fan.rs = rng.state();
-    G.FanView.autoMark('recruit');
     V.dirty();
     reveal(V, r.got);
   };
@@ -70,7 +69,7 @@ G.FanRecruitView = G.FanRecruitView || {};
     const list = FD.HEROES.filter(x => x.rarity === 'ssr' && FD.BASE_FACTIONS.includes(x.faction));
     const close = V.modal(h('div.fan-picker', null, h('div.fan-mh', null, V.icon('badge', 'big'), h('b', null, G.t('fan.ui.pickHero'))),
       h('div.fan-hgrid.sm', null, ...list.map(x => h('button.fan-hcard', { style: { '--fc': FD.FACTION_META[x.faction].color, '--rc': V.RAR_COLOR.ssr }, onclick: () => {
-        if (G.Fan.badgePick(fan, x.id)) { close(); V.dirty(); reveal(V, [{ id: x.id, rarity: x.rarity, isNew: false }]); G.FanView.autoMark('recruit'); }
+        if (G.Fan.badgePick(fan, x.id)) { close(); V.dirty(); reveal(V, [{ id: x.id, rarity: x.rarity, isNew: false }]); }
       } }, V.portrait(x.id, 54), h('span.nm', null, V.shortName(x.id)), fan.heroes[x.id] ? h('span.lv', null, '✓') : null)))));
   };
 

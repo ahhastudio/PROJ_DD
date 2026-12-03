@@ -164,6 +164,19 @@ G.Dev = G.Dev || {};
   };
   // 지금 개발이 도는 비율: 게임 창이 돌면 1, 아니면 메모리 로거가 있어야 1(없으면 0). 오프라인은 Dev.offline
   Dev.runMul = (w, running) => (running || fam(w && w.dev, 'logger') ? 1 : 0);
+  // 두드려 개발 가속(2026-12-03 설계서): 개발 도구 창을 누르거나 치면 TAP_MS 동안 개발 진행 × TAP_MUL. 연타해도 시간만 다시 시작(겹치지 않는다).
+  //   개발 진행에만 곱한다(수입 · 사용자 · 시계는 그대로) · 오프라인 개발엔 없다 · 저장하지 않는다(실행 상태, dev 객체에 묶인 WeakMap). 봇은 두드리지 않는다
+  Dev.TAP_MS = 3000; Dev.TAP_MUL = 2;
+  const TAP = new WeakMap();
+  Dev.tap = (w, now) => {
+    const dev = w && w.dev;
+    if (!dev || typeof dev !== 'object' || !(typeof now === 'number' && isFinite(now))) return false;
+    TAP.set(dev, now + Dev.TAP_MS);
+    return true;
+  };
+  // 남은 초(0 = 안 두드림). 벽시계가 뒤로 튀어도 TAP_MS를 넘지 않는다
+  Dev.tapLeft = (w, now) => { const u = w && w.dev ? TAP.get(w.dev) : null; return u && now < u ? Math.min(Dev.TAP_MS, u - now) / 1000 : 0; };
+  Dev.tapMul = (w, now) => (Dev.tapLeft(w, now) > 0 ? Dev.TAP_MUL : 1);
   // 그 기능이 다 될 때까지 남은 초(돌고 있을 때). 칸에 있으면 그 칸, 없으면 빈 칸(없으면 칸 2 — 집중 모드 없이)
   Dev.etaOf = (w, id) => {
     const dev = w && w.dev, nx = Dev.next(w, id);
@@ -287,7 +300,7 @@ G.Dev = G.Dev || {};
     dev.stats = dev.stats || { earned: 0, dev: 0, done: 0 };
     if (!Array.isArray(dev.ready)) dev.ready = [];
     spdAuto(w, running, now, ev);
-    advance(w, sec, Dev.runMul(w, running), now, ev);
+    advance(w, sec, Dev.runMul(w, running) * Dev.tapMul(w, now), now, ev);
     if (Dev.patchTick) ev.push(...Dev.patchTick(w, sec));
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
     if (Dev.storyTick) ev.push(...Dev.storyTick(w, sec));

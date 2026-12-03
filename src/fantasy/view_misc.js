@@ -32,7 +32,6 @@ G.FanMisc = G.FanMisc || {};
     const rateEl = h('div.fan-sub');
     const claim = h('button.fan-btn.g.wide.claim', { onclick: () => {
       const p = G.Fan.claimSupply(fan, G.FanView.gnow(), G.Clock.fanMods(V.world, Date.now()));
-      G.FanView.autoMark('supply');
       G.Sfx && G.Sfx.play('coin');
       showGain(V, p, G.t('fan.ui.claimed'));
       close(); V.dirty();
@@ -58,7 +57,7 @@ G.FanMisc = G.FanMisc || {};
       cost == null ? h('button.fan-btn.b', { disabled: true }, G.t('fan.ui.rushDone')) : h('button.fan-btn.b', { disabled: fan.cur.dia < cost, onclick: () => {
         const r = G.Fan.rush(fan, G.FanView.gnow(), G.Clock.fanMods(V.world, Date.now()));
         if (!r.ok) { V.toast(G.t('fan.ui.noDia')); return; }
-        G.FanView.autoMark('supply'); G.Sfx && G.Sfx.play('coin');
+        G.Sfx && G.Sfx.play('coin');
         showGain(V, r.gain, G.t('fan.ui.rushed'));
         close(); V.dirty();
       } }, cost ? V.cost(fan, 'dia', cost) : G.t('fan.ui.free')));
@@ -109,7 +108,7 @@ G.FanMisc = G.FanMisc || {};
     const go = {
       formation: () => { G.FanHeroView.open(V, 'formation'); },
       awaken: () => { G.FanHeroView.open(V, 'list'); },
-      gear: () => { const g0 = JSON.stringify(fan.team.map(id => id && fan.heroes[id].gear)); for (const id of fan.team) if (id) G.Fan.autoEquip(fan, id); G.Fan.restart(fan); if (JSON.stringify(fan.team.map(id => id && fan.heroes[id].gear)) !== g0) G.FanView.autoMark('gear'); V.toast(G.t('fan.ui.autoEquipped')); V.dirty(); },
+      gear: () => { for (const id of fan.team) if (id) G.Fan.autoEquip(fan, id); G.Fan.restart(fan); V.toast(G.t('fan.ui.autoEquipped')); V.dirty(); },
       level: () => { G.FanHeroView.open(V, 'list'); },
       supply: () => M.supply(V),
       recruit: () => V.goto('recruit'),
@@ -163,7 +162,6 @@ G.FanMisc = G.FanMisc || {};
       h('div.fan-btns', null,
         !max ? h('button.fan-btn.b', { disabled: fan.cur.gold < cost.gold || (fan.cur.coin || 0) < cost.coin, onclick: () => {
           if (!G.Fan.charmUp(fan, uid)) { V.toast(G.t('fan.cm.short')); return; }
-          G.FanView.autoMark('kit');
           G.Sfx && G.Sfx.play('minor'); close(); V.dirty(); M.charmInfo(V, uid);
         } }, G.t('fan.cm.up'), ...M.charmCost(V, fan, c.lv)) : null,
         h('button.fan-btn.y', { onclick: () => close() }, G.t('fan.ui.ok')))));
@@ -181,7 +179,7 @@ G.FanMisc = G.FanMisc || {};
           h('div.t', null, h('b', null, G.t('fan.cm.' + c.id), ' ', scopeTag(d)), h('div.fan-sub', null, V.effText(M.charmEff(c))),
             worn[c.uid] && worn[c.uid] !== heroId ? h('div.fan-sub', null, G.t('fan.ui.wornBy', { name: V.heroName(worn[c.uid]) })) : null),
           mine ? h('button.fan-btn.r.sm', { onclick: () => { G.Fan.charmUnequip(fan, heroId); close(); V.dirty(); } }, G.t('fan.ui.unequip'))
-            : h('button.fan-btn.g.sm', { onclick: () => { const ok = G.Fan.charmEquip(fan, heroId, c.uid); close(); V.dirty(); if (ok) G.FanView.autoMark('kit'); } }, G.t('fan.ui.equip')));
+            : h('button.fan-btn.g.sm', { onclick: () => { G.Fan.charmEquip(fan, heroId, c.uid); close(); V.dirty(); } }, G.t('fan.ui.equip')));
       })) : h('div.fan-empty', null, G.t('fan.cm.none'))));
   };
   // 가방 속 부적 목록
