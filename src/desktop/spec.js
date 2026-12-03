@@ -1,7 +1,7 @@
 'use strict';
 // 사양 업그레이드(2026-12-03 템포 설계서 「작업 환경 → 사양 업그레이드로 변경」) — 단계 → 화면 효과. DOM 없음(시험 대상).
-//   단계 0~6 = Dev.ENV_STAGES: 낡은 PC + 브라운관 → 메모리 → LCD 모니터 → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 최고 사양.
-//   모니터(2 · 4 · 6)는 화면 크기 · CRT를, 사양(1 · 3 · 5)은 끊김을 줄인다.
+//   단계 0~6 = Dev.ENV_STAGES: 낡은 PC + 브라운관 → LCD 모니터 → 메모리 → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 최고 사양.
+//   모니터(1 · 4 · 6)는 화면 크기 · CRT를, 사양(2 · 3 · 5)은 끊김을 줄인다.
 //   보이는 것에만 쓴다(그림 프레임 · 멈칫 · CSS 애니메이션 · 창 연출). 클릭 · 입력은 즉시, 게임 계산은 이 파일을 모른다.
 //   Spec.look(stage, off)        단계의 효과 묶음(off = 설정 「화면 효과 끄기」: CRT · 끊김 · 축소 끔)
 //   Spec.frame(stage, vw, vh, off) 바탕화면이 그려질 자리 { x, y, w, h, full } — 넓은 화면(1200×640 이상)에서만 줄인다
@@ -15,7 +15,7 @@ G.Spec = G.Spec || {};
   // freeze: { min, max, ms } 멈칫 간격(ms) · 길이 · label: 가짜 FPS 표시 · fx: 창 연출(0 수수 · 1 그림자 · 2 조명 띠 · 3 최상)
   S.LOOKS = [
     { crt: true, screen: 'crt', fps: 8, drag: 8, steps: 3, freeze: { min: 8000, max: 16000, ms: 300 }, label: 9, fx: 0 },
-    { crt: true, screen: 'crt', fps: 12, drag: 12, steps: 4, freeze: { min: 16000, max: 32000, ms: 150 }, label: 15, fx: 0 },
+    { crt: false, screen: 'lcd', fps: 8, drag: 8, steps: 3, freeze: { min: 8000, max: 16000, ms: 300 }, label: 9, fx: 0 },
     { crt: false, screen: 'lcd', fps: 12, drag: 12, steps: 4, freeze: { min: 16000, max: 32000, ms: 150 }, label: 15, fx: 0 },
     { crt: false, screen: 'lcd', fps: 0, drag: 30, steps: 0, freeze: null, label: 60, fx: 1 },
     { crt: false, screen: 'wide', fps: 0, drag: 30, steps: 0, freeze: null, label: 60, fx: 1 },
@@ -25,7 +25,7 @@ G.Spec = G.Spec || {};
   // 내 PC 패널의 부품 표(단계마다 바뀐 칸이 빛난다). gpu 값은 글 키 dev.spec.gpu.<값>
   S.PARTS = [
     { mon: '15″ CRT', ram: '4GB', gpu: 'on', disk: 'HDD' },
-    { mon: '15″ CRT', ram: '8GB', gpu: 'on', disk: 'HDD' },
+    { mon: '19″ LCD', ram: '4GB', gpu: 'on', disk: 'HDD' },
     { mon: '19″ LCD', ram: '8GB', gpu: 'on', disk: 'HDD' },
     { mon: '19″ LCD', ram: '8GB', gpu: 'card', disk: 'HDD' },
     { mon: '27″ 16:9', ram: '8GB', gpu: 'card', disk: 'HDD' },

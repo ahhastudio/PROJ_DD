@@ -2366,6 +2366,8 @@
     "dev.env.ssd.h": "창이 바로 떠요. 연출도 화려해졌어요.",
     "dev.env.top": "최고 사양 PC",
     "dev.env.top.h": "전체 화면이에요. 효과도 최상.",
+    "dev.env.wristrest": "손목 받침대",
+    "dev.env.wristrest.h": "타자 칠 때 손목이 덜 아프다. 젤이 말랑하다.",
     "dev.env.ballmouse": "볼 마우스",
     "dev.env.ballmouse.h": "가끔 공을 꺼내 닦아야 움직인다.",
     "dev.env.mousepad": "마우스 패드",

@@ -9,12 +9,12 @@ const Spec = G.Spec, Dev = G.Dev;
 const N = 7, WIDE = [1280, 800], NARROW = [390, 844];
 
 test('spec_stages_are_hardware_alternating_monitor_and_parts', () => {
-  assert.deepStrictEqual([...Dev.ENV_STAGES], ['old', 'ram', 'lcd', 'gpu', 'wide', 'ssd', 'top']);
+  assert.deepStrictEqual([...Dev.ENV_STAGES], ['old', 'lcd', 'ram', 'gpu', 'wide', 'ssd', 'top']);
   assert.strictEqual(Spec.LOOKS.length, N);
-  // 모니터 단계(2 · 4 · 6)는 화면이 바뀌고, 사양 단계(1 · 3 · 5)는 화면 그대로
-  assert.deepStrictEqual([...Spec.LOOKS.map(l => l.screen)], ['crt', 'crt', 'lcd', 'lcd', 'wide', 'wide', 'full']);
-  assert.deepStrictEqual([...Spec.LOOKS.map(l => !!l.crt)], [true, true, false, false, false, false, false]);
-  assert.deepStrictEqual([...Spec.MONITOR], [false, false, true, false, true, false, true]);
+  // 모니터 단계(1 · 4 · 6)는 화면이 바뀌고, 사양 단계(2 · 3 · 5)는 화면 그대로 — 첫 업그레이드 = LCD(약 10분에 CRT와 작별)
+  assert.deepStrictEqual([...Spec.LOOKS.map(l => l.screen)], ['crt', 'lcd', 'lcd', 'lcd', 'wide', 'wide', 'full']);
+  assert.deepStrictEqual([...Spec.LOOKS.map(l => !!l.crt)], [true, false, false, false, false, false, false]);
+  assert.deepStrictEqual([...Spec.MONITOR], [false, true, false, false, true, false, true]);
 });
 
 test('spec_parts_table_changes_the_upgraded_part', () => {
@@ -70,13 +70,14 @@ test('spec_lag_drops_each_parts_step', () => {
     assert.ok(L[s].label >= L[s - 1].label, 'fps label ' + s);
   }
   assert.ok(L[0].fps > 0 && L[0].fps <= 12, 'start draws at a low frame rate');
-  assert.ok(L[1].fps > L[0].fps, 'RAM helps');
+  assert.ok(L[2].fps > L[1].fps, 'RAM helps');
   assert.strictEqual(L[3].fps, 0, 'graphics card: no frame cap');
   assert.strictEqual(L[3].steps, 0, 'graphics card: smooth css animations');
   assert.ok(L[3].drag > 0 && L[5].drag === 0, 'windows snap at SSD');
-  // 멈칫: 시작이 가장 잦고 길다 → 램이 절반 → 그래픽카드부터 없음
-  assert.ok(L[0].freeze && L[1].freeze);
-  assert.ok(L[1].freeze.min >= L[0].freeze.min * 2 && L[1].freeze.ms <= L[0].freeze.ms / 2 + 1, 'RAM halves freezes');
+  // 멈칫: 시작(과 LCD만 바꾼 단계)이 가장 잦고 길다 → 램이 절반 → 그래픽카드부터 없음
+  assert.ok(L[1].freeze && L[2].freeze);
+  assert.deepStrictEqual(L[1].freeze, L[0].freeze, 'LCD alone does not fix lag');
+  assert.ok(L[2].freeze.min >= L[1].freeze.min * 2 && L[2].freeze.ms <= L[1].freeze.ms / 2 + 1, 'RAM halves freezes');
   assert.ok(L[0].freeze.ms <= 400, 'freezes stay short');
   for (let s = 3; s < N; s++) assert.strictEqual(L[s].freeze, null, 'no freezes from stage ' + s);
   // 창 연출: 끝 두 단계가 화려하다

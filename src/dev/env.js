@@ -2,7 +2,7 @@
 // 사양 업그레이드(2026-12-03 템포 설계서 2차 → 「작업 환경 → 사양 업그레이드로 변경」) — 번 돈으로 가짜 PC 사양이 오른다. DOM 없음.
 //   단계 → 화면 효과(CRT · 화면 크기 · 끊김)는 src/desktop/spec.js, 그림은 desktop.js · lag.js · css/desktop.css.
 //   Dev.ENV           걸음 목록(누적 매출 at 순서). big = 사양 업그레이드(큰 순간), 나머지 = 주변기기 · 부품(새로운 것)
-//   Dev.ENV_STAGES    단계 이름 0~6: 낡은 PC + 브라운관 → 메모리 → LCD 모니터 → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 최고 사양
+//   Dev.ENV_STAGES    단계 이름 0~6: 낡은 PC + 브라운관 → LCD 모니터 → 메모리 → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 최고 사양
 //                     (모니터 · 사양을 번갈아. 시각은 2차 작업 환경 문턱 그대로 — 템포 · 엔딩 불변)
 //   dev.env           닿은 걸음 수(저장). 옛 저장 · 깨진 값은 누적 매출(stats.earned)로 다시 정한다(카드는 다시 안 뜬다)
 //   Dev.envTick(w)    누적 매출이 다음 걸음을 넘으면 { type: 'devEnv', id, i, big, stage } — Dev.tick · Dev.offline이 부른다
@@ -12,12 +12,12 @@
 G.Dev = G.Dev || {};
 (() => {
   const Dev = G.Dev;
-  Dev.ENV_STAGES = ['old', 'ram', 'lcd', 'gpu', 'wide', 'ssd', 'top'];
+  Dev.ENV_STAGES = ['old', 'lcd', 'ram', 'gpu', 'wide', 'ssd', 'top'];
   const S = (id, at, glyph) => ({ id, at, glyph, big: true });
   const T = (id, at, glyph) => ({ id, at, glyph });
   Dev.ENV = [
-    S('ram', 500, '▥'), T('ballmouse', 3840, '◔'), T('mousepad', 4770, '▭'), T('headset', 87000, '♪'), T('webcam', 106000, '◉'), T('hub', 121000, '⚟'),
-    T('keycaps', 139000, '⌨'), T('riser', 157000, '▤'), T('optical', 235000, '➹'), S('lcd', 250000, '▭'), T('speakers', 295000, '♫'), T('tablet', 334000, '✎'),
+    S('lcd', 40, '▭'), T('wristrest', 500, '◡'), T('ballmouse', 3840, '◔'), T('mousepad', 4770, '▭'), T('headset', 87000, '♪'), T('webcam', 106000, '◉'), T('hub', 121000, '⚟'),
+    T('keycaps', 139000, '⌨'), T('riser', 157000, '▤'), T('optical', 235000, '➹'), S('ram', 250000, '▥'), T('speakers', 295000, '♫'), T('tablet', 334000, '✎'),
     T('mic', 362000, '◎'), T('lightbar', 545000, '☼'), S('gpu', 603000, '▣'), T('casefan', 637000, '✇'), T('rgbstrip', 676000, '❖'), T('psu', 770000, '⚡'),
     T('dock', 1050000, '⊞'), T('deskmat', 1090000, '▬'), T('arm', 1120000, '⌐'), T('gamepad', 1160000, '✚'), S('wide', 1200000, '⇔'), T('portrait', 1260000, '▯'),
     T('wheel', 1330000, '◍'), T('qi', 1370000, '◐'), T('vmouse', 1560000, '◖'), T('capture', 1630000, '◙'), T('glasscase', 1680000, '◫'), T('heatsink', 1720000, '≡'),

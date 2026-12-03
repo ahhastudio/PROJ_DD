@@ -2367,6 +2367,8 @@
     "dev.env.ssd.h": "Windows open instantly. Flashier effects.",
     "dev.env.top": "Top-spec PC",
     "dev.env.top.h": "Full screen. Effects maxed out.",
+    "dev.env.wristrest": "Wrist rest",
+    "dev.env.wristrest.h": "Typing hurts a little less. Squishy gel.",
     "dev.env.ballmouse": "Ball mouse",
     "dev.env.ballmouse.h": "Pop the ball out and clean it now and then.",
     "dev.env.mousepad": "Mouse pad",
