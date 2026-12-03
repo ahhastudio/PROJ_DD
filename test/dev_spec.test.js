@@ -6,28 +6,28 @@ const fs = require('fs'), path = require('path');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const Spec = G.Spec, Dev = G.Dev;
-const N = 7, WIDE = [1280, 800], NARROW = [390, 844];
+const N = 9, WIDE = [1280, 800], NARROW = [390, 844];
 
 test('spec_stages_are_hardware_alternating_monitor_and_parts', () => {
-  assert.deepStrictEqual([...Dev.ENV_STAGES], ['old', 'lcd', 'ram', 'gpu', 'wide', 'ssd', 'top']);
+  assert.deepStrictEqual([...Dev.ENV_STAGES], ['old', 'lcd', 'ram', 'cpu', 'gpu', 'wide', 'ssd', 'ram2', 'top']);
   assert.strictEqual(Spec.LOOKS.length, N);
-  // 모니터 단계(1 · 4 · 6)는 화면이 바뀌고, 사양 단계(2 · 3 · 5)는 화면 그대로 — 첫 업그레이드 = LCD(약 10분에 CRT와 작별)
-  assert.deepStrictEqual([...Spec.LOOKS.map(l => l.screen)], ['crt', 'lcd', 'lcd', 'lcd', 'wide', 'wide', 'full']);
-  assert.deepStrictEqual([...Spec.LOOKS.map(l => !!l.crt)], [true, false, false, false, false, false, false]);
-  assert.deepStrictEqual([...Spec.MONITOR], [false, true, false, false, true, false, true]);
+  // 모니터 단계(1 · 5 · 8)는 화면이 바뀌고, 사양 단계는 화면 그대로 — 첫 업그레이드 = LCD(약 10분에 CRT와 작별)
+  assert.deepStrictEqual([...Spec.LOOKS.map(l => l.screen)], ['crt', 'lcd', 'lcd', 'lcd', 'lcd', 'wide', 'wide', 'wide', 'full']);
+  assert.deepStrictEqual([...Spec.LOOKS.map(l => !!l.crt)], [true, false, false, false, false, false, false, false, false]);
+  assert.deepStrictEqual([...Spec.MONITOR], [false, true, false, false, false, true, false, false, true]);
 });
 
 test('spec_parts_table_changes_the_upgraded_part', () => {
   // 내 PC 패널: 단계마다 바뀐 부품이 있다 — 모니터 단계는 모니터, 메모리는 램, 그래픽카드는 그래픽, 저장 장치는 저장
   assert.strictEqual(Spec.PARTS.length, N);
-  const want = { ram: 'ram', lcd: 'mon', gpu: 'gpu', wide: 'mon', ssd: 'disk', top: 'mon' };
+  const want = { lcd: 'mon', ram: 'ram', cpu: 'cpu', gpu: 'gpu', wide: 'mon', ssd: 'disk', ram2: 'ram', top: 'mon' };
   for (let s = 1; s < N; s++) {
     const k = want[Dev.ENV_STAGES[s]];
     assert.notStrictEqual(Spec.PARTS[s][k], Spec.PARTS[s - 1][k], Dev.ENV_STAGES[s] + ' changes ' + k);
   }
   for (const lang of ['ko', 'en', 'zh']) {
     for (const k of Spec.PART_KEYS) assert.ok(G.LANG[lang]['dev.spec.' + k], lang + ' part ' + k);
-    for (const p of Spec.PARTS) assert.ok(G.LANG[lang]['dev.spec.gpu.' + p.gpu], lang + ' gpu ' + p.gpu);
+    for (const p of Spec.PARTS) for (const k of ['gpu', 'cpu']) assert.ok(G.LANG[lang]['dev.spec.' + k + '.' + p[k]], lang + ' ' + k + ' ' + p[k]);
   }
 });
 
@@ -43,7 +43,7 @@ test('spec_frame_grows_at_monitor_upgrades_on_wide_screens', () => {
   assert.ok(Math.abs(f0.w / f0.h - 4 / 3) < 0.02, 'CRT is 4:3');
   assert.strictEqual(f0.x, Math.round((WIDE[0] - f0.w) / 2), 'centred');
   assert.strictEqual(f0.y, Math.round((WIDE[1] - f0.h) / 2));
-  assert.deepStrictEqual(P(Spec.frame(6, ...WIDE, false)), { x: 0, y: 0, w: WIDE[0], h: WIDE[1], full: true });
+  assert.deepStrictEqual(P(Spec.frame(8, ...WIDE, false)), { x: 0, y: 0, w: WIDE[0], h: WIDE[1], full: true });
   // 더 큰 화면도 같은 비율
   const big = Spec.frame(0, 1920, 1080, false);
   assert.ok(big.w > f0.w && big.w + big.x * 2 === 1920);
@@ -61,7 +61,7 @@ test('spec_narrow_or_off_keeps_full_size', () => {
 
 test('spec_lag_drops_each_parts_step', () => {
   const L = Spec.LOOKS;
-  // 프레임 제한(fps, 0 = 제한 없음): 오를 뿐 내려가지 않는다. 그래픽카드(3)부터 제한 없음
+  // 프레임 제한(fps, 0 = 제한 없음): 오를 뿐 내려가지 않는다. CPU(3)에서 30, 그래픽카드(4)부터 제한 없음
   const eff = f => (f === 0 ? Infinity : f);
   for (let s = 1; s < N; s++) {
     assert.ok(eff(L[s].fps) >= eff(L[s - 1].fps), 'fps ' + s);
@@ -71,17 +71,17 @@ test('spec_lag_drops_each_parts_step', () => {
   }
   assert.ok(L[0].fps > 0 && L[0].fps <= 12, 'start draws at a low frame rate');
   assert.ok(L[2].fps > L[1].fps, 'RAM helps');
-  assert.strictEqual(L[3].fps, 0, 'graphics card: no frame cap');
-  assert.strictEqual(L[3].steps, 0, 'graphics card: smooth css animations');
-  assert.ok(L[3].drag > 0 && L[5].drag === 0, 'windows snap at SSD');
+  assert.ok(L[3].fps >= 30 && L[3].steps === 0, 'CPU: lag mostly gone');
+  assert.strictEqual(L[4].fps, 0, 'graphics card: no frame cap');
+  assert.ok(L[4].drag > 0 && L[6].drag === 0, 'windows snap at SSD');
   // 멈칫: 시작(과 LCD만 바꾼 단계)이 가장 잦고 길다 → 램이 절반 → 그래픽카드부터 없음
   assert.ok(L[1].freeze && L[2].freeze);
   assert.deepStrictEqual(L[1].freeze, L[0].freeze, 'LCD alone does not fix lag');
   assert.ok(L[2].freeze.min >= L[1].freeze.min * 2 && L[2].freeze.ms <= L[1].freeze.ms / 2 + 1, 'RAM halves freezes');
   assert.ok(L[0].freeze.ms <= 400, 'freezes stay short');
   for (let s = 3; s < N; s++) assert.strictEqual(L[s].freeze, null, 'no freezes from stage ' + s);
-  // 창 연출: 끝 두 단계가 화려하다
-  assert.deepStrictEqual([...L.map(l => l.fx)], [0, 0, 0, 1, 1, 2, 3]);
+  // 창 연출: 끝 세 단계가 화려하다
+  assert.deepStrictEqual([...L.map(l => l.fx)], [0, 0, 0, 0, 1, 1, 2, 2, 3]);
 });
 
 test('spec_off_turns_every_effect_off', () => {
@@ -92,7 +92,7 @@ test('spec_off_turns_every_effect_off', () => {
     assert.strictEqual(l.freeze, null); assert.strictEqual(l.label, 0, 'no fake fps meter');
     assert.strictEqual(l.fx, Spec.LOOKS[s].fx, 'the nice parts stay');
   }
-  // 깨진 단계는 0 ~ 6 안으로
+  // 깨진 단계는 0 ~ 8 안으로
   assert.strictEqual(Spec.look(-3, false).screen, 'crt');
   assert.strictEqual(Spec.look(99, false).screen, 'full');
   assert.strictEqual(Spec.look(NaN, false).screen, 'crt');

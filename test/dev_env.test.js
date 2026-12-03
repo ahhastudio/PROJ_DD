@@ -18,7 +18,7 @@ test('env_table_shape', () => {
   }
   // 큰 단계 = 작업 환경 업그레이드(설계서 4~5번 → 6번: 봇 큰 순간 공백 때문) — 단계 이름은 ENV_STAGES 순서 그대로
   const bigs = Dev.ENV.filter(e => e.big);
-  assert.ok(bigs.length >= 4 && bigs.length <= 6, 'bigs ' + bigs.length);
+  assert.ok(bigs.length >= 4 && bigs.length <= 8, 'bigs ' + bigs.length);
   assert.deepStrictEqual([...bigs.map(e => e.id)], [...Dev.ENV_STAGES.slice(1)]);
   assert.strictEqual(Dev.ENV_STAGES.length, bigs.length + 1);
 });

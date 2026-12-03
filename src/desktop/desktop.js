@@ -114,7 +114,7 @@ G.Desktop = G.Desktop || {};
     const head = h('div.de-h', null, h('small', { text: G.t('dev.env.title') }), h('b', { text: G.t('dev.env.' + G.Dev.ENV_STAGES[st]) }), fps);
     // 부품 표: 이번 단계에 바뀐 칸이 빛난다
     const P = G.Spec.PARTS[st], P0 = st > 0 ? G.Spec.PARTS[st - 1] : P;
-    const val = k => (k === 'gpu' ? G.t('dev.spec.gpu.' + P.gpu) : P[k]);
+    const val = k => (k === 'gpu' || k === 'cpu' ? G.t('dev.spec.' + k + '.' + P[k]) : P[k]);
     const parts = h('div.de-parts', null, ...G.Spec.PART_KEYS.map(k => h('span.de-p' + (P[k] !== P0[k] ? '.new' : ''), null, h('small', { text: G.t('dev.spec.' + k) }), h('b', { text: val(k) }))));
     DK.el.env.replaceChildren(head, parts, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : []));
   };
