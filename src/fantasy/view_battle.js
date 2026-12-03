@@ -367,13 +367,13 @@ G.FanBattleView = G.FanBattleView || {};
       h('div.sp' + (tp >= rp ? '.ok' : '.low'), null, '⚡' + V.fmt(tp) + ' / ' + V.fmt(rp)),
       farming ? h('div.farm', null, G.t('fan.ui.farming'), retryLeft != null ? ' · ' + G.t('fan.ui.retryIn', { n: retryLeft }) : null) : null,
     ]);
-    const tog = (on, label, fn, locked, title) => h('button.fan-tog' + (on ? '.on' : '') + (locked ? '.locked' : ''), { onclick: fn, title }, locked ? V.icon('lock') : null, label);
+    const tog = (on, label, fn, locked, title, cls) => h('button.fan-tog' + (on ? '.on' : '') + (locked ? '.locked' : '') + (cls ? '.' + cls : ''), { onclick: fn, title }, locked ? V.icon('lock') : null, label);
     V.rebuild(S.ctrl, JSON.stringify([G.lang, G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now())), a.ult, a.retryEvery, U.autoUlt]), () => [
       tog(G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now())) >= 2, '×' + G.Fan.speedMul(fan, G.Clock.fanMods(V.world, Date.now())), () => { a.speed = G.Fan.nextSpeed(fan, G.Clock.fanMods(V.world, Date.now())); V.dirty(); }, false, G.t('fan.ui.speed')),
       tog(a.ult && U.autoUlt, G.t('fan.ui.autoUlt'), () => {
         if (!U.autoUlt) { V.toast(V.lockMsg('autoUlt')); return; }
         a.ult = !a.ult; const b = G.Fan.battle(fan); if (b) b.opts.autoUlt = a.ult; V.dirty();
-      }, !U.autoUlt, G.t('fan.ui.autoUltT')),
+      }, !U.autoUlt, G.t('fan.ui.autoUltT'), 'ult'),
       tog(a.retryEvery, G.t('fan.ui.retryEvery'), () => { a.retryEvery = !a.retryEvery; V.dirty(); }, false, G.t('fan.ui.retryEveryT', { n: G.Fan.FARM.retryEvery })),
     ]);
     // 행동 줄: 스테이지 선택 · 자동 진행 스위치 · (자동 진행이 꺼져 있고 앞이 남았으면) 보스 도전

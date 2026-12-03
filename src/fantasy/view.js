@@ -162,7 +162,8 @@ G.FanView = G.FanView || {};
     let tries = 0;
     const show = () => {
       if (!G.FanAutoView || !V.root) return;
-      if (V.root.querySelector('.fan-ov') && ++tries < 120) { setTimeout(show, 500); return; }
+      // 튜토리얼이 도는 동안은 끝날 때까지 기다린다(튜토리얼이 그 첫 사용으로 데려간 다음 팝업)
+      if ((G.FanTutView && G.FanTutView.busy()) || (V.root.querySelector('.fan-ov') && ++tries < 120)) { setTimeout(show, 500); return; }
       G.FanAutoView.unlockPop(V, item);
     };
     setTimeout(show, 350);
@@ -265,7 +266,7 @@ G.FanView = G.FanView || {};
     renderTop(w);
     // 출석: 현지 날짜마다 창을 처음 볼 때 한 번(받을 게 있을 때만)
     const dk = G.Fan.dayKey(V.gnow());
-    if (V.ciDay !== dk && V.shown()) {
+    if (V.ciDay !== dk && V.shown() && !(G.FanTutView && G.FanTutView.busy())) {   // 튜토리얼 중엔 끝난 뒤에
       V.ciDay = dk;
       if (G.Fan.checkinState(w.fan, V.gnow()).can && G.FanCheckinView) setTimeout(() => G.FanCheckinView.popup(V), 500);
     }
@@ -273,11 +274,12 @@ G.FanView = G.FanView || {};
     const navSig = G.lang + V.tab + JSON.stringify(d) + !!w.fan.unlocked.recruit;
     if (V.sig.nav !== navSig) {
       V.sig.nav = navSig;
-      V.nav.replaceChildren(...TABS.map(t => h('button.fan-tab' + (t.id === V.tab ? '.on' : '') + (d[t.id] && t.id !== V.tab ? '.dot' : ''), { onclick: () => V.navTo(t) },
+      V.nav.replaceChildren(...TABS.map(t => h('button.fan-tab' + (t.id === V.tab ? '.on' : '') + (d[t.id] && t.id !== V.tab ? '.dot' : ''), { 'data-tab': t.id, onclick: () => V.navTo(t) },
         V.icon(t.icon), h('span', null, G.t('fan.ui.tab.' + t.id)))));
     }
     for (const t of TABS) V.panes[t.id].hidden = t.id !== V.tab;
     TABS.find(t => t.id === V.tab).mod().render(V, w);
+    if (G.FanTutView) G.FanTutView.render(V, w);   // 튜토리얼 덮개(구멍 · 손가락 · 말풍선)
   };
 
   V.refresh = () => { V.sig = {}; V.dirty(); };
@@ -290,7 +292,9 @@ G.FanView = G.FanView || {};
   // 동료 합류 팝업(처음 몇 스테이지). 창이 안 보이면 바탕화면 알림만
   //   여럿이 잇달아 합류하면(빠른 진행 · 오프라인 따라잡기) 팝업을 쌓지 않고 한 장에 모은다
   V.joinQ = [];
-  V.joinPop = id => {
+  // force: 튜토리얼 합류 단계가 직접 띄울 때(첫 실행 튜토리얼 중엔 그 단계까지 미룬다)
+  V.joinPop = (id, force) => {
+    if (!force && G.FanTutView && G.FanTutView.deferJoin(id)) return;
     G.Sfx && G.Sfx.play('unlock');
     if (!V.shown()) { G.Desktop.toast('✦ ' + G.t('fan.ui.join') + ' ' + V.heroName(id), 'unlock'); return; }
     if (!V.joinQ.includes(id)) V.joinQ.push(id);
@@ -307,6 +311,7 @@ G.FanView = G.FanView || {};
 
   // 시계 사건: 해금 알림 · 클리어 보상 · 패배
   V.onEvents = (events, w) => {
+    if (G.FanTutView) G.FanTutView.onEvents(events, w);   // 승리 · 해금 → 튜토리얼 단계
     for (const e of events) {
       if (e.type === 'fanUnlock') {
         // 창이 보일 때만 창 안, 닫힘 · 최소화 · (폰에서) 뒤로 가려졌으면 바탕화면 알림

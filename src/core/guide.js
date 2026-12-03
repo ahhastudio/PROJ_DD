@@ -27,4 +27,6 @@ G.Guide = G.Guide || {};
   U.step = w => U.STEPS[w.tut || 0] || null;
   U.update = w => { w.tut = w.tut || 0; while (U.step(w) && (U.hiddenApp(U.step(w).app) || U.step(w).done(w))) w.tut++; return U.step(w); };
   U.skip = w => { w.tut = U.STEPS.length; };
+  // 판타지 첫 실행 튜토리얼이 판타지 창에서 도는 동안은 바탕화면 안내를 숨긴다(끝나면 이어서). 창을 닫으면 다시 보인다
+  U.paused = w => !!(G.FanTut && G.FanTut.blocksGuide(w.fanTut) && open(w, 'fantasy'));
 })();

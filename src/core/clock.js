@@ -19,6 +19,7 @@ G.Clock = G.Clock || {};
   C.gameMul = (w, now) => { const v = C.fanMods(w, now).mul('gameSpeed'); return v > 1 ? v : 1; };
   // 화면용: 승리 · 패배 창을 잠깐 보여 주는 동안 판타지 전투를 멈춘다(C.mono 기준) · 전투 사건 훅
   C.fanPauseUntil = 0;
+  C.fanHold = null;          // () → true면 판타지 전투를 붙잡는다(튜토리얼 말풍선 단계). 따라잡기에서도 — 튜토리얼이 밀려 지나가지 않게
   C.mono = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());   // 단조 시계(벽시계가 튀어도 안전)
   C.fanBattleHook = null;   // (bt, events) — 조각마다 그 전투에서 생긴 사건(피해 숫자 · 궁극기 연출용)
   // 자동 관리 한 번 — 게임 자동의 유일한 입구(시계 조각 · 깨어남 정산 · 불러오기 · 창 열기).
@@ -43,7 +44,7 @@ G.Clock = G.Clock || {};
   C.step = (w, realMs, nowMs) => {
     const events = [];
     // 따라잡기(실시간 1초 넘게 밀린 조각)에서는 화면 멈춤을 무시한다 → 판타지 시간을 잃지 않는다
-    const paused = () => !C.catchingUp && C.fanPauseUntil > C.mono();
+    const paused = () => !!(C.fanHold && C.fanHold()) || (!C.catchingUp && C.fanPauseUntil > C.mono());
     const run = C.running(w), fanRun = !!w.fan && C.fanRunning(w) && !paused();
     let left = Math.min(Math.max(0, realMs || 0), C.MAX_CATCHUP_MS), now = nowMs;
     while (left > 1e-9) {
