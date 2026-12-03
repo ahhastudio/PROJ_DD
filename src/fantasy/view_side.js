@@ -57,7 +57,7 @@ G.FanSide = G.FanSide || {};
           ctl.ended = true;
           if (ctl.opts && ctl.opts.onEnd) ctl.opts.onEnd(ctl.bt);
         }
-        if (ctl.bt) {
+        if (ctl.bt && (!G.Lag || G.Lag.frame('side', now))) {   // 그림만 사양 따라 건너뜀(위 step 계산은 매 프레임)
           G.FanBattleView.paint(ctl.scene, ctl.cv, ctl.bt, cfg.sky || 1, now);
           G.FanBattleView.ptFrame(V, ctl.scene, ctl.pt, ctl.bt, () => (ctl.bt && !ctl.bt.result ? ctl.bt : null));
           if (cfg.onFrame) cfg.onFrame(ctl, now);

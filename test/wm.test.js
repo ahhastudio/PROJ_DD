@@ -80,3 +80,40 @@ test('guide skips legacy xiuxian/trainer steps when those apps are hidden', () =
   GD.Guide.update(w);
   assert.equal(GD.Guide.step(w), null);
 });
+
+// 사양 업그레이드(2026-12-03): 처음엔 바탕화면이 작은 브라운관 안 — 창 배치 · 크기가 바뀔 때 다시 맞추기
+const inView = (r, vw, vh) => r.x >= 0 && r.y >= 0 && r.x + r.w <= vw && r.y + r.h <= vh;
+const rectOf = w => ({ x: w.x, y: w.y, w: w.w, h: w.h });
+test('small CRT screen: default layout still fits, dev tools overlaps the game instead of shrinking', () => {
+  for (const [vw, vh] of [[853, 596], [960, 676], [1152, 820]]) {
+    const L = G.WM.layout(vw, vh);
+    for (const k of ['fantasy', 'devtools', 'modpal']) assert.ok(inView(L[k], vw, vh), vw + ' ' + k + ' ' + JSON.stringify(L[k]));
+    assert.ok(L.devtools.w >= 480, vw + ' dev tools stays usable: ' + L.devtools.w);
+    assert.ok(L.fantasy.x >= 100 && L.fantasy.h > L.fantasy.w, vw + ' game portrait, clear of icons');
+  }
+  // 넓은 화면은 그대로(나란히)
+  const big = G.WM.layout(1280, 676);
+  assert.ok(big.devtools.x >= big.fantasy.x + big.fantasy.w);
+});
+test('fitRect keeps a window inside the view without moving windows that already fit', () => {
+  assert.deepEqual(rectOf(G.WM.fitRect({ x: 10, y: 10, w: 200, h: 100 }, 800, 600)), { x: 10, y: 10, w: 200, h: 100 });
+  assert.deepEqual(rectOf(G.WM.fitRect({ x: 700, y: 550, w: 300, h: 900 }, 800, 600)), { x: 500, y: 0, w: 300, h: 600 });
+  assert.deepEqual(rectOf(G.WM.fitRect({ x: 0, y: 0, w: 2000, h: 100 }, 800, 600)), { x: 0, y: 0, w: 800, h: 100 });
+});
+test('rescale: untouched default windows take the new default, moved ones scale; round trip is stable', () => {
+  const from = { w: 853, h: 596 }, to = { w: 1280, h: 756 };
+  const s = G.WM.newState();
+  const dOld = { a: { x: 104, y: 8, w: 340, h: 580 } }, dNew = { a: { x: 104, y: 8, w: 420, h: 720 } };
+  G.WM.open(s, 'a', dOld.a); G.WM.open(s, 'b', { x: 400, y: 100, w: 300, h: 200 });
+  G.WM.rescale(s, from, to, dOld, dNew);
+  assert.deepEqual(rectOf(s.wins.a), dNew.a, 'default window → new default');
+  assert.ok(Math.abs(s.wins.b.x - 600) <= 1 && Math.abs(s.wins.b.w - 450) <= 1, 'moved window scales with the screen ' + JSON.stringify(s.wins.b));
+  assert.ok(inView(s.wins.b, to.w, to.h));
+  G.WM.rescale(s, to, from, dNew, dOld);
+  assert.deepEqual(rectOf(s.wins.a), dOld.a, 'back again');
+  assert.ok(Math.abs(s.wins.b.x - 400) <= 2 && Math.abs(s.wins.b.w - 300) <= 2, 'round trip ' + JSON.stringify(s.wins.b));
+  // 크기가 같으면 아무것도 안 한다 · 깨진 크기도 무시
+  const before = JSON.stringify(s);
+  G.WM.rescale(s, from, from); G.WM.rescale(s, null, to); G.WM.rescale(s, { w: 0, h: 0 }, to);
+  assert.equal(JSON.stringify(s), before);
+});

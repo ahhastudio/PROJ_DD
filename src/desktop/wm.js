@@ -26,9 +26,17 @@ G.WM = G.WM || {};
   //   넓으면(오른쪽 영역 ≥ 1360) 둘을 나란히. 좁으면 계단식: ModPal은 오른쪽 위, 개발 도구는 한 줄(38px) 아래 왼쪽에 —
   //   어느 창이 앞에 와도 두 제목줄과 몸통 일부가 보인다(ModPal 제목줄은 개발 도구 위, 개발 도구 제목줄 왼쪽은 ModPal 왼쪽).
   W.LEFT = 104; W.GAP = 8; W.TITLE = 30;
+  //   작은 화면(가로 1100 아래 — 사양 업그레이드 첫 단계의 브라운관 안): 개발 도구를 줄이지 않고 게임 창 오른쪽 일부를 덮는다(눌러서 앞으로).
   W.layout = (vw, vh) => {
-    vw = Math.max(900, vw || 1280); vh = Math.max(500, vh || 676);
+    vw = Math.max(640, vw || 1280); vh = Math.max(500, vh || 676);
     const g = W.GAP, H = vh - g * 2;
+    if (vw < 1100) {
+      const fh = Math.min(720, H), fw = G.clamp(Math.round(fh * 0.6), 320, 380);
+      const dx = W.LEFT + 150, mw = Math.min(520, vw - W.LEFT - g * 2 - 120);
+      return { fantasy: { x: W.LEFT, y: g, w: fw, h: fh },
+        devtools: { x: dx, y: g + W.TITLE + 8, w: vw - dx - g, h: H - W.TITLE - 8 },
+        modpal: { x: vw - g - mw, y: g, w: mw, h: Math.min(Math.round(H * 0.64), 480) } };
+    }
     const fh = Math.min(720, H), fw = G.clamp(Math.min(Math.round(fh * 0.6), Math.round((vw - W.LEFT) * 0.34)), 360, 420);
     const fantasy = { x: W.LEFT, y: g, w: fw, h: fh };
     const dx = fantasy.x + fw + g, avail = vw - dx - g;
@@ -58,6 +66,28 @@ G.WM = G.WM || {};
     return { x: x0 + (i - 1) * step, y: vh - g - ih - (i - 1) * rise, w: iw, h: ih };
   };
   W.rectOf = (app, vw, vh) => (typeof app.rect === 'function' ? app.rect(vw, vh) : app.rect);
+  // 창 하나를 보기 안으로(이미 들어가면 그대로) — 새 객체
+  W.fitRect = (r, vw, vh) => {
+    const w = Math.min(r.w, vw), h = Math.min(r.h, vh);
+    let x = r.x, y = r.y;
+    if (x + w > vw) x = Math.max(0, vw - w);
+    if (y + h > vh) y = Math.max(0, vh - h);
+    return { x, y: Math.max(0, y), w, h };
+  };
+  // 바탕화면 크기가 바뀔 때(사양 업그레이드로 화면이 커짐 · 화면 효과 끄기): 처음 자리 그대로인 창은 새 크기의 처음 자리로,
+  //   옮긴 창은 비율대로 늘리고 줄인다(되돌려도 거의 제자리). defOld · defNew = { id: 처음 자리 }(맞춘 값)
+  const okSize = v => v && v.w > 0 && v.h > 0;
+  const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  W.rescale = (s, from, to, defOld, defNew) => {
+    if (!s || !s.wins || !okSize(from) || !okSize(to) || (from.w === to.w && from.h === to.h)) return;
+    const rx = to.w / from.w, ry = to.h / from.h;
+    for (const id in s.wins) {
+      const w = s.wins[id], d0 = defOld && defOld[id], d1 = defNew && defNew[id];
+      const r = d0 && d1 && same(w, d0) ? d1
+        : W.fitRect({ x: Math.round(w.x * rx), y: Math.round(w.y * ry), w: Math.round(w.w * rx), h: Math.round(w.h * ry) }, to.w, to.h);
+      Object.assign(w, { x: r.x, y: r.y, w: r.w, h: r.h });
+    }
+  };
 
   W.top = s => {
     let best = null, z = -1;
@@ -100,8 +130,9 @@ G.WM = G.WM || {};
       if (e.target.closest('button') || W.isMobile()) return;
       const w = st.wins[id], sx = e.clientX - w.x, sy = e.clientY - w.y;
       head.setPointerCapture(e.pointerId);
-      const mv = ev => { W.move(st, id, ev.clientX - sx, ev.clientY - sy, W.root.clientWidth, W.root.clientHeight); W.place(id); };
-      const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); W.onChange(); };
+      // 자리(상태)는 바로 바뀌고, 그림만 사양 따라 끊긴다(G.Lag.drag — 낡은 PC는 초당 몇 번만 다시 그림). 놓으면 제자리
+      const mv = ev => { W.move(st, id, ev.clientX - sx, ev.clientY - sy, W.root.clientWidth, W.root.clientHeight); if (!G.Lag || G.Lag.drag(ev.timeStamp)) W.place(id); };
+      const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); W.place(id); W.onChange(); };
       head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
     app.mount(el.querySelector('.win-body'), W.world);
@@ -120,8 +151,17 @@ G.WM = G.WM || {};
     const app = W.apps[id]; if (!app) return;
     // 첫 실행 안내 토스트는 창이 열리면 치운다(출석 팝업을 가리지 않게)
     document.querySelectorAll('.toast[data-key^="app.hint"]').forEach(t => t.remove());
-    W.open(W.world.wm, id, W.rectOf(app, W.root.clientWidth, W.root.clientHeight));
+    const vw = W.root.clientWidth, vh = W.root.clientHeight, r = W.rectOf(app, vw, vh);
+    W.open(W.world.wm, id, r && vw > 0 && vh > 0 ? W.fitRect(r, vw, vh) : r);
     W.ensureEl(id); W.sync(); W.onChange();
+    W.popIn(W.els[id]);
+  };
+  // 창 열림 연출(.win-in, css/desktop.css): 사양이 낮으면 계단식으로 끊기고(lag-steps), 높으면 빠르고 화려하다(fx-2 · fx-3)
+  W.popIn = el => {
+    if (!el || el.hidden) return;
+    el.classList.remove('win-in'); void el.offsetWidth; el.classList.add('win-in');
+    const off = e => { if (e && e.target !== el) return; el.classList.remove('win-in'); el.removeEventListener('animationend', off); };
+    el.addEventListener('animationend', off); setTimeout(off, 900);
   };
 
   W.sync = () => {
