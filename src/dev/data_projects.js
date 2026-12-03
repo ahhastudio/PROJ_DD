@@ -31,7 +31,9 @@ G.Dev.CFG = {
   // 묶음 단계 = ModPal 기능표의 tier(시험이 같음을 확인). ModPal 없이 로드돼도 깨지지 않게 여기 적어 둔다
   const TIER = { gameSpeed: 0, gold: 1, xp: 1, idle: 1, idleUncap: 2, battleSpeed: 1, questRush: 1, enemyHp: 2, godMode: 4, ultInstant: 3, stageSkip: 4,
     huntDmg: 3, ssr100: 3, shards: 2, modeCoin: 2, ksCost: 3, feedCost: 3, journalPremium: 3, vipEdit: 2, duelWin: 4, duelTop: 2, whale: 2 };
+  // 요청(ask): 최고 사용자 수가 이만큼 모여야 첫 개발 요청이 온다 — 템포 설계서 「배치」(새로운 것이 한꺼번에 몰리지 않게 펼친다)
+  const ASK = {};
   const P = {};
-  for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS[t] }; }
+  for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS[t], ask: ASK[id] || 0 }; }
   G.Dev.PROJ = P;
 }

@@ -47,6 +47,9 @@
   const devShown = devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1);
   if (devShown) G.DevView.showOffline(devOff);
   if (off || devShown) G.OfflineView.show(document.getElementById('desktop'), off, devShown ? devOff : null);
+  // 템포: 자리를 비운 동안 배포된 「새로운 것」도 카드로(정산 창 뒤에)
+  const novOff = d => { if (d && d.ev && G.DevNov && G.Dev.novelties) G.DevNov.push(G.Dev.novelties(world, d.ev), world); };
+  setTimeout(() => novOff(devOff), 1200);
   // 첫 실행 안내: 띄우는 순간의 언어로 쓰고(G.t를 그때 부른다), 떠 있는 동안 언어를 바꾸면 따라 바뀐다
   if (first) setTimeout(() => { const k = G.WM.isMobile() ? 'app.hintTap' : 'app.hint'; G.Desktop.toast(G.t(k), null, k); }, 600);
 
@@ -60,6 +63,7 @@
         const d = e.dev && G.DevView && (e.dev.money >= 0.01 || e.dev.pts >= 1) ? e.dev : null;
         if (d) G.DevView.showOffline(d);
         if (e.off || d) G.OfflineView.show(document.getElementById('desktop'), e.off, d);
+        novOff(e.dev);
       }
     }
     G.XiuView.onEvents(events, world);
