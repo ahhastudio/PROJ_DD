@@ -142,6 +142,7 @@ const fs = require('fs'), path = require('path');
 const NOW_OK = [
   /G\.Clock\.fanMods\([^()]*,\s*Date\.now\(\)\)/g,        // ModPal mods는 실제 시각
   /G\.Clock\.fanNow\([^()]*,\s*Date\.now\(\)\)/g,          // 게임 시각 = 실제 + clockOff
+  /G\.Clock\.fanAuto\([^()]*,\s*Date\.now\(\)/g,           // 자동 관리 입구: 실제 시각을 받아 안에서 게임 시각으로(튕김 멈춤 · mods는 실제 시각)
 ];
 const NOW_LINE_OK = ['G.MP.halted(V.world.mp2, wall)'];   // view_side: 튕김 멈춤은 실제 시각
 test('fan_views_use_game_now', () => {

@@ -21,11 +21,24 @@ G.Clock = G.Clock || {};
   C.fanPauseUntil = 0;
   C.mono = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());   // 단조 시계(벽시계가 튀어도 안전)
   C.fanBattleHook = null;   // (bt, events) — 조각마다 그 전투에서 생긴 사건(피해 숫자 · 궁극기 연출용)
-  // 자동 관리 한 번(10분이 지났을 때만). 한 일이 있으면 fanAuto 사건(기록 묶음)
-  C.fanAuto = (w, now, mods, events) => {
-    if (!w.fan || !G.FanAuto) return;
-    const r = G.FanAuto.tick(w.fan, C.fanNow(w, now), mods || C.fanMods(w, now));
-    if (r && r.length) events.push({ type: 'fanAuto', entries: r });
+  // 자동 관리 한 번 — 게임 자동의 유일한 입구(시계 조각 · 깨어남 정산 · 불러오기 · 창 열기).
+  //   판타지가 돌지 않으면(창 닫힘 · ModPal 튕김 멈춤) 안 돈다 · 저장 시험 운전(C.noAuto) 중에도 안 돈다.
+  //   force: 10분을 기다리지 않는다(창을 열 때). 터져도 밖으로 내보내지 않는다 — 그 차례만 건너뛰고(last = 지금) 시계는 계속
+  C.noAuto = false;
+  C.fanAuto = (w, now, mods, events, force) => {
+    if (C.noAuto || !w || !w.fan || !G.FanAuto || !C.fanRunning(w)) return null;
+    if (G.MP && w.mp2 && G.MP.halted(w.mp2, now)) return null;
+    const gnow = C.fanNow(w, now);
+    try {
+      const m = mods || C.fanMods(w, now);
+      const r = force ? (G.FanAuto.anySeen(w.fan) ? G.FanAuto.run(w.fan, gnow, { mods: m }) : null) : G.FanAuto.tick(w.fan, gnow, m);
+      if (r && r.length && events) events.push({ type: 'fanAuto', entries: r });
+      return r;
+    } catch (e) {
+      if (typeof console !== 'undefined') console.error('[fanAuto] skipped', e);
+      try { if (w.fan.autoMgr) w.fan.autoMgr.last = gnow; } catch (e2) { /* 무시 */ }
+      return null;
+    }
   };
   C.step = (w, realMs, nowMs) => {
     const events = [];
@@ -78,7 +91,7 @@ G.Clock = G.Clock || {};
     const rest = gap - C.MAX_CATCHUP_MS;
     const off = G.Offline ? G.Offline.apply(w, rest) : null;
     const dev = w.dev && G.Dev && G.Dev.offline ? G.Dev.offline(w, rest) : null;
-    C.fanAuto(w, now, null, ev);   // 판타지 자동 관리도 정산 때 한 번(창이 닫혀 있어도)
+    C.fanAuto(w, now, null, ev);   // 판타지 자동 관리도 정산 때 한 번(판타지 창이 열려 있을 때 — C.fanAuto가 거른다)
     if (off || dev) ev.push({ type: 'resumeOffline', off, dev });
     return ev;
   };

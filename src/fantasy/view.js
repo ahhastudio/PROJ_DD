@@ -256,7 +256,8 @@ G.FanView = G.FanView || {};
     // 자동 관리: 창이 (다시) 보이는 순간 한 번 돈다(10분 시계와 따로)
     const shownNow = V.shown();
     if (shownNow && !V.wasShown && G.FanAuto && G.FanAuto.anySeen(w.fan)) {
-      if (G.FanAuto.run(w.fan, V.gnow(), { mods: G.Clock.fanMods(w, Date.now()) }).length) { V.sig = {}; if (G.FanAdv.forget) G.FanAdv.forget(); }
+      const r = G.Clock.fanAuto(w, Date.now(), null, null, true);   // 입구 하나(터져도 잡는다 · 판타지가 멈췄으면 안 돈다)
+      if (r && r.length) { V.sig = {}; if (G.FanAdv.forget) G.FanAdv.forget(); }
     }
     V.wasShown = shownNow;
     renderTop(w);

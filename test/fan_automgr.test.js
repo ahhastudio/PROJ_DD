@@ -169,9 +169,132 @@ test('automgr_clock_runs_every_10min', () => {
   G.Clock.step(w, 11 * MIN, T0);
   assert.strictEqual(G.Fan.mailPending(fan), 0);
   assert.ok(A.st(fan).log.length >= 1);
-  // 오프라인 정산(깨어남): 따라잡기 상한을 넘는 틈에도 한 번 돈다
+  // 오프라인 정산(깨어남): 판타지 창이 닫혀 있으면 돌지 않는다(판타지가 안 도는 동안은 자동도 없다)
   unclaimMail(fan);
+  const p2 = G.Fan.mailPending(fan);
   w.wm.wins.fantasy.open = false;
   G.Clock.advance(w, T0 + 60 * MIN, T0 + 300 * MIN);
+  assert.strictEqual(G.Fan.mailPending(fan), p2);
+  // 창이 열려 있으면 정산 때 돈다
+  w.wm.wins.fantasy.open = true;
+  G.Clock.advance(w, T0 + 300 * MIN, T0 + 600 * MIN);
   assert.strictEqual(G.Fan.mailPending(fan), 0);
+});
+
+// ── 리뷰 고침 ──
+const quiet = (G, fn) => { const e = console.error; console.error = () => {}; try { return fn(); } finally { console.error = e; } };
+
+test('automgr_throw_never_escapes_or_wipes_save', () => {
+  const { G, w, fan, A } = world();
+  w.wm = { wins: { fantasy: { open: true } } };
+  A.mark(fan, 'mail');
+  A.STEPS.mail = () => { throw new Error('boom'); };
+  quiet(G, () => {
+    const t0 = G.Fan.battle(fan) ? G.Fan.battle(fan).tick : -1;
+    assert.doesNotThrow(() => G.Clock.step(w, 11 * MIN, T0));             // 시계는 계속 돈다
+    assert.ok(G.Fan.battle(fan) && G.Fan.battle(fan).tick !== t0);
+    assert.strictEqual(A.st(fan).last > 0, true);                          // 실패한 차례도 건너뛴 것으로(매 조각 되풀이 안 함)
+    let ev;
+    assert.doesNotThrow(() => { ev = G.Clock.advance(w, T0 + 20 * MIN, T0 + 200 * MIN); });
+    assert.ok(Array.isArray(ev));
+    const back = G.Save.deserialize(G.Save.serialize(w));                 // 저장이 버려지지 않는다
+    assert.ok(back && back.fan && back.fan.autoMgr.seen.mail === true);
+  });
+});
+
+test('automgr_not_in_save_probe', () => {
+  const { G, w, fan, A } = world();
+  w.wm = { wins: { fantasy: { open: true } } };
+  A.mark(fan, 'mail');
+  let calls = 0;
+  A.STEPS.mail = () => { calls++; };
+  const back = G.Save.deserialize(G.Save.serialize(w));
+  assert.ok(back);
+  assert.strictEqual(calls, 0);
+});
+
+test('automgr_badge_all_apex_no_throw', () => {
+  const { G, fan, A } = world();
+  fan.unlocked.recruit = true;
+  for (const h of G.FD.HEROES.filter(x => x.rarity === 'ssr')) { G.Fan.addCopy(fan, h.id, 1); fan.heroes[h.id].tier = 8; }
+  fan.cur.badge = 500;
+  A.mark(fan, 'recruit');
+  assert.doesNotThrow(() => A.run(fan, T0));
+  assert.strictEqual(fan.cur.badge, 500);
+});
+
+test('automgr_gear_only_equips_team', () => {
+  const { G, fan, A } = world();
+  for (let hh = 0; hh < 24; hh++) G.Fan.tick(fan, 3600, G.Fan.NO_MODS, T0 + hh * 3600e3);
+  const rr = G.rng(9);
+  for (let i = 0; i < 30; i++) fan.gearInv.push(G.Fan.makeGear(fan, '1-5', rr));
+  // 진형 밖 영웅이 낀 장비
+  const bench = Object.keys(fan.heroes).find(id => !fan.team.includes(id)) || (() => { G.Fan.addCopy(fan, 'mimi', 1); return 'mimi'; })();
+  const bu = fan.gearInv[0].uid, slot = fan.gearInv[0].slot;
+  fan.heroes[bench].gear[slot] = bu;
+  const n0 = fan.gearInv.length;
+  A.mark(fan, 'gear');
+  A.run(fan, T0 + 24 * 3600e3);
+  assert.strictEqual(fan.gearInv.length, n0);                 // 분해 없음
+  assert.strictEqual(fan.heroes[bench].gear[slot], bu);       // 진형 밖 장비 그대로
+  assert.ok(fan.team.filter(Boolean).some(id => Object.values(fan.heroes[id].gear).some(u => u != null)));
+});
+
+test('automgr_no_familiar_pick', () => {
+  const { fan, A } = world();
+  fan.unlocked.familiar = true;
+  A.mark(fan, 'kit');
+  A.run(fan, T0);
+  assert.ok(!fan.familiar.picked);
+});
+
+test('automgr_team_bestTeam_no_restart', () => {
+  const { G, fan, A } = world();
+  G.Fan.addCopy(fan, 'mimi', 1);
+  G.Fan.tick(fan, 1, G.Fan.NO_MODS, T0);
+  const bt = G.Fan.battle(fan);
+  assert.ok(bt);
+  A.mark(fan, 'team');
+  A.run(fan, T0);
+  assert.strictEqual(fan.team.join(), G.Fan.bestTeam(fan).join());
+  assert.strictEqual(G.Fan.battle(fan), bt);                  // 지금 전투는 그대로(다음 전투부터 새 진형)
+});
+
+test('automgr_charm_keeps_bench', () => {
+  const { G, fan, A } = world();
+  fan.unlocked.charm = true;
+  const rr = G.rng(3);
+  for (let i = 0; i < 6; i++) G.Fan.charmGain(fan, undefined, () => rr.next());
+  G.Fan.addCopy(fan, 'mimi', 1);
+  const bench = Object.keys(fan.heroes).find(id => !fan.team.includes(id));
+  const uid = fan.charms.inv[0].uid;
+  G.Fan.charmEquip(fan, bench, uid);
+  A.mark(fan, 'kit');
+  A.run(fan, T0);
+  assert.strictEqual(fan.charms.worn[bench], uid);
+});
+
+test('automgr_delve_leaves_manual_run', () => {
+  const { G, fan, A } = world();
+  fan.unlocked.delve = true;
+  const run = G.Fan.delveStart(fan, T0);
+  assert.ok(run);
+  const before = JSON.stringify(fan.delve);
+  A.mark(fan, 'delve');
+  A.run(fan, T0);
+  assert.strictEqual(JSON.stringify(fan.delve), before);     // 플레이어가 시작한 판은 건드리지 않는다
+  // 새 판(다음 주기)은 자동이 시작하고 자기 것으로 표시
+  const later = T0 + 8 * 24 * 3600e3;
+  A.run(fan, later);
+  assert.ok(fan.delve.run && A.st(fan).delveRun === fan.delve.run.key);
+});
+
+test('automgr_skip_during_modpal_halt', () => {
+  const { G, w, fan, A } = world();
+  w.wm = { wins: { fantasy: { open: true } } };
+  A.mark(fan, 'mail');
+  const pend = G.Fan.mailPending(fan);
+  w.mp2.haltUntil = T0 + 1e9;
+  G.Clock.advance(w, T0, T0 + 300 * MIN);
+  assert.strictEqual(G.Fan.mailPending(fan), pend);
 });

@@ -18,6 +18,8 @@ G.FanAuto = G.FanAuto || {};
   // 빠진 훅은 무해한 기본값
   const C = ctx => ({
     rng: ctx.rng, mods: ctx.mods, bot: !!ctx.bot, spendDia: ctx.spendDia !== false, focus: ctx.focus !== false,
+    game: !!ctx.game,   // 게임 자동: 플레이어 몫의 선택 · 되돌릴 수 없는 일은 하지 않는다(분해 · 진형 밖 벗기기 · 동반수 고르기 · 남이 시작한 탐사)
+    delveMine: ctx.delveMine || null,
     dia: ctx.dia || runFn, gain: ctx.gain || noop, pulls: ctx.pulls || noop, note: ctx.note || noop,
     spireSeed: ctx.spireSeed || (() => 17), beforeDuel: ctx.beforeDuel || null,
   });
@@ -133,14 +135,16 @@ G.FanAuto = G.FanAuto || {};
       const cands = Object.keys(fan.heroes).filter(id => FD.HERO[id].rarity === 'ssr' && reachTier(fan, id) < APEX);
       const score = id => reachTier(fan, id) * 10 + fan.heroes[id].copies + (fan.team.includes(id) ? 5 : 0);
       cands.sort((a, b) => score(b) - score(a) || (a < b ? -1 : 1));
-      const id = cands[0] || FD.HEROES.find(h => h.rarity === 'ssr' && !fan.heroes[h.id]).id;
-      if (!Fan.badgePick(fan, id)) break;
+      const spare = FD.HEROES.find(h => h.rarity === 'ssr' && !fan.heroes[h.id]);
+      const id = cands[0] || (spare && spare.id);
+      if (!id || !Fan.badgePick(fan, id)) break;   // 모든 ssr이 정점이면 증표를 남긴다
     }
   };
 
   // ── 성장 ──
   S.awaken = fan => { for (const id in fan.heroes) while (Fan.canAwaken(fan, id)) Fan.awaken(fan, id); };
-  S.team = fan => { fan.team = pickTeam(fan); };
+  // 게임 자동은 「최강 편성」 단추와 같은 규칙(bestTeam) — 플레이어가 자동으로 맡긴 그 편성
+  S.team = (fan, now, c) => { fan.team = c.game ? Fan.bestTeam(fan) : pickTeam(fan); };
   // 진형 안에서 전투력이 가장 낮은 영웅부터 한 레벨씩
   S.level = (fan, now, c) => {
     for (let guard = 0; guard < 100000; guard++) {
@@ -150,8 +154,10 @@ G.FanAuto = G.FanAuto || {};
       Fan.levelUp(fan, can[0], c.mods);
     }
   };
-  S.gear = fan => {
+  // 게임 자동: 진형 영웅 자동 장착만(진형 밖 벗기기 · 별 강화 · 분해 없음)
+  S.gear = (fan, now, c) => {
     const GR = FD.GEAR, team = fan.team.filter(Boolean);
+    if (c.game) { for (const id of team) Fan.autoEquip(fan, id); return; }
     for (const id in fan.heroes) if (!team.includes(id)) for (const s of GR.SLOTS) Fan.unequip(fan, id, s);
     for (const id of team) Fan.autoEquip(fan, id);
     const worn = [];
@@ -194,11 +200,15 @@ G.FanAuto = G.FanAuto || {};
   // 부적: 진형 영웅마다 가장 좋은 것(팀 부적은 ×5 · 같은 id 하나만)
   const CW = { atk: 1, hp: 0.6, def: 0.5, spd: 1, crit: 0.8, energy: 0.0006, shield: 0.7, steal: 0.8, healIn: 0.3 };
   const charmScore = cm => { const d = FD.CHARM[cm.id], e = Fan.charmEffAt(cm.id, cm.lv); let s = 0; for (const k in e) s += (CW[k] || 0) * e[k]; return d.scope === 'team' ? s * 5 : s; };
-  S.charm = fan => {
+  // 게임 자동: 진형 밖 영웅이 낀 부적은 그대로 두고, 남는 부적으로 진형만 다시 끼운다
+  S.charm = (fan, now, c) => {
     if (!fan.unlocked.charm) return;
     const team = fan.team.filter(Boolean).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a));
-    for (const id in fan.charms.worn) Fan.charmUnequip(fan, id);
-    const inv = fan.charms.inv.slice().sort((a, b) => charmScore(b) - charmScore(a) || a.uid - b.uid), used = new Set();
+    let benchUids = new Set();
+    if (c.game) { for (const id in fan.charms.worn) if (team.includes(id)) Fan.charmUnequip(fan, id); benchUids = new Set(Object.values(fan.charms.worn)); }
+    else for (const id in fan.charms.worn) Fan.charmUnequip(fan, id);
+    const inv = fan.charms.inv.filter(cm => !benchUids.has(cm.uid)).sort((a, b) => charmScore(b) - charmScore(a) || a.uid - b.uid);
+    const used = new Set(fan.charms.inv.filter(cm => benchUids.has(cm.uid) && FD.CHARM[cm.id].scope === 'team').map(cm => cm.id));   // 팀 부적은 같은 id 하나만(진형 밖 것 포함)
     let i = 0;
     for (const cm of inv) {
       if (i >= team.length) break;
@@ -219,7 +229,7 @@ G.FanAuto = G.FanAuto || {};
   // 동반수: 해금 때 ember_kit, 먹이는 전부 활동 중인 동반수에
   S.familiar = (fan, now, c) => {
     if (!fan.unlocked.familiar) return;
-    if (!fan.familiar.picked) Fan.familiarPick(fan, 'ember_kit');
+    if (!fan.familiar.picked) { if (c.game) return; Fan.familiarPick(fan, 'ember_kit'); }   // 고르기는 플레이어 몫
     while (Fan.familiarFeed(fan, c.mods || Fan.NO_MODS));
   };
   // 애장 무기: 진형의 saga 이상 영웅 중 가장 센 1명부터
@@ -276,7 +286,8 @@ G.FanAuto = G.FanAuto || {};
   S.delve = (fan, now, c) => {
     if (!fan.unlocked.delve) return;
     const NO = c.mods || Fan.NO_MODS;
-    const k0 = fan.delve && fan.delve.key;
+    const k0 = fan.delve && fan.delve.key, R0 = fan.delve && fan.delve.run;
+    if (c.delveMine && R0 && !R0.done && R0.key >= Fan.delveKey(now) && !c.delveMine(R0)) return;   // 플레이어가 시작한 판은 끝날 때까지 그 사람 것
     Fan.delveStart(fan, now);
     if (fan.delve && fan.delve.key !== k0) c.note('delveStart');
     const hpOf = (R, id) => (typeof R.hp[id] === 'number' ? R.hp[id] : 1);
@@ -402,7 +413,7 @@ G.FanAuto = G.FanAuto || {};
   };
   A.LOG_MAX = 30;
   A.EVERY_MS = 10 * 60 * 1000;   // 판타지 게임 시각 10분마다
-  A.newState = () => ({ seen: {}, on: {}, grp: {}, log: [], unread: 0, last: 0, n: 0, today: { d: '', n: {} } });
+  A.newState = () => ({ seen: {}, on: {}, grp: {}, log: [], unread: 0, last: 0, n: 0, today: { d: '', n: {} }, delveRun: '' });
   const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const cleanEntry = e => {
@@ -423,6 +434,7 @@ G.FanAuto = G.FanAuto || {};
     if (Number.isInteger(x.unread) && x.unread > 0) m.unread = Math.min(x.unread, m.log.length);
     if (fin(x.last) && x.last >= 0) m.last = x.last;
     if (Number.isInteger(x.n) && x.n >= 0) m.n = x.n;
+    if (typeof x.delveRun === 'string') m.delveRun = x.delveRun;
     if (isObj(x.today) && typeof x.today.d === 'string' && isObj(x.today.n)) {
       m.today.d = x.today.d;
       for (const it of A.ITEMS) if (fin(x.today.n[it]) && x.today.n[it] > 0) m.today.n[it] = x.today.n[it];
@@ -475,11 +487,12 @@ G.FanAuto = G.FanAuto || {};
     const rng = G.rng(fan.rs);
     let pulled = false;
     const ctx = {
-      rng, mods: opts.mods, spendDia: false, focus: false,
+      rng, mods: opts.mods, spendDia: false, focus: false, game: true,
+      delveMine: R => R.key === m.delveRun,
+      note: key => { if (key === 'delveStart' && fan.delve && fan.delve.run) m.delveRun = fan.delve.run.key; },
       spireSeed: () => { m.n = (m.n + 1) >>> 0; return (m.n * 2654435761 + 17) >>> 0; },
       pulls: (n, r) => { pulled = true; for (const x of (r && r.got) || []) if (x.isNew || x.rarity === 'ssr' || x.rarity === 'wanderer') hit('recruit').h.push(x.id); },
     };
-    const team0 = fan.team.join();
     A.manage(fan, now, ctx, gate, (st, fn) => {
       const it = itemOf(st), b = measure(fan);
       fn();
@@ -492,7 +505,6 @@ G.FanAuto = G.FanAuto || {};
       else if (TOTAL_KEY[it]) e.n += (a.total[TOTAL_KEY[it]] || 0) - (b.total[TOTAL_KEY[it]] || 0);
     });
     if (pulled) fan.rs = rng.state();
-    if (fan.team.join() !== team0) Fan.restart(fan);   // 진형이 바뀌었으면 캠페인 전투를 새로
     const out = [], td = today(m, now);
     for (const it of A.ITEMS) {
       const e = acc[it];
