@@ -7,12 +7,13 @@ G.Dev.CFG = {
   price0: 0.0008, usersPerFeat: 400, usersEase: 120, usersCap: 20000,
   rating0: 4.0, ratingAim: 4.5, crashHit: 0.15, brokenHitMin: 0.01, recoverMin: 0.02,
   offlineH: 1, queueMax: 3,
-  need: [270, 450, 1350, 3600, 9000], needStep: 1.8, fixMul: 0.4,
-  nodeCost: [0, 150, 2000, 9000, 50000, 75000, 110000, 900000], nodeCostMul: 1.15,
+  need: [270, 450, 945, 2520, 6300], needStep: 1.8, fixMul: 0.4,
+  nodeCost: [0, 150, 2000, 6300, 35000, 52500, 77000, 560000], nodeCostMul: 1.15,
   // 본편(방치 용사단) 플레이어 수 — 트레이너 사용자는 이 수를 넘지 못한다. 사용률 = users / basePlayers, ≥ usageDone이면 100%(엔딩)
   basePlayers: 60000, usageDone: 0.995,
   stageUsers: [0, 3000, 15000, 30000, 45000, 60000],   // = 사용률 0 · 5 · 25 · 50 · 75 · 100%
-  patchMin: [0, 45, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],
+  patchMin: [0, 35, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],
+  // 2026-12-03 엔딩 시간 확정: 봇 엔딩 7:43 → 5:27(사람 ≈ 봇 × 1.3~1.5 = 6~8시간). need[2~4] · nodeCost[3~7] ×0.7(T7 ×0.62), 첫 패치 45 → 35분
   highTier: 3,   // 막힘 감지기(dev.high)가 빨라지게 하는 「높은 단계」 기능 = 묶음 단계(tier) 이상
 };
 // G.Dev.PROJ[featureId] = { grp, gate: null | fan.unlocked 키, need: 묶음 단계(0~4 = ModPal tier), users: 가중 }
