@@ -1769,7 +1769,7 @@
     "dev.n.ana.logger": "24시간 서버 임대",
     "dev.n.ana.logger.d": "월세는 내가 자는 동안에도 나간다. 첫 자동화",
     "dev.n.ana.logbuf": "램 증설",
-    "dev.n.ana.logbuf.d": "크롬 탭을 백 개 열어도 아직 괜찮다",
+    "dev.n.ana.logbuf.d": "브라우저 탭을 백 개 열어도 아직 괜찮다",
     "dev.n.ana.stuck": "고수 멘토 과외",
     "dev.n.ana.stuck.d": "막히면 물어볼 사람이 있다는 것",
     "dev.n.ana.queue": "일정 관리 앱 구독",
