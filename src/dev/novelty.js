@@ -6,10 +6,11 @@
 //          node  새 동작을 여는 노드(flag 효과) 첫 레벨 · 작업 대기열 첫 칸 · 다중 실행기 레벨마다(새 칸 = 옛 「아하」)
 //          ev    사건 처음 뜸(엔딩 사건은 엔딩 화면이 따로)
 //          stage 사용률 단계 1~4(5 · 25 · 50 · 75%) — 모두 큰 순간. 단계 5(100%)는 엔딩 화면
+//          env   작업 환경 걸음(2차, env.js): 업그레이드는 큰 순간, 책상 소품은 작은 것
 //   Dev.novText(w, it)   → { title, hint } 「무엇이 · 뭘 하면 되는지」 한 줄씩
 //   Dev.novQueue/novPush/novNext  화면 줄: 큰 순간 먼저 하나씩, 작은 것은 카드 하나에 NOV_PER개까지 묶는다
 //   Dev.novGaps(times, from, to)  시각 목록의 공백(봇 · 시험용)
-// 2차(작업 환경 업그레이드)는 kind 'env' 큰 순간으로 같은 줄 · 같은 연출(G.DevBig)을 쓴다.
+// 2차(작업 환경 업그레이드)는 kind 'env'로 같은 줄 · 같은 연출(G.DevBig)을 쓴다.
 G.Dev = G.Dev || {};
 (() => {
   const Dev = G.Dev;
@@ -46,6 +47,9 @@ G.Dev = G.Dev || {};
       it = { k: 'ev:' + e.id, kind: 'ev', id: e.id, big: false };
     } else if (e.type === 'devStage' && e.stage >= 1 && e.stage <= 4) {
       it = { k: 'stage:' + e.stage, kind: 'stage', stage: e.stage, pct: STAGE_PCT[e.stage], big: true };
+    } else if (e.type === 'devEnv' && Dev.ENV_BY && Dev.ENV_BY[e.id]) {
+      const x = Dev.ENV_BY[e.id];
+      it = { k: 'env:' + e.id, kind: 'env', id: e.id, big: !!x.big, stage: e.stage | 0, glyph: x.glyph };
     }
     return it && first(dev, it.k) ? it : null;
   };
@@ -64,6 +68,7 @@ G.Dev = G.Dev || {};
     if (it.kind === 'node') return { title: G.t('dev.nov.node', { name: G.t('dev.n.' + it.id) }), hint: nodeHint(w, it.id, it.lv) };
     if (it.kind === 'ev') return { title: G.t('dev.nov.ev', { name: G.t('dev.ev.' + it.id) }), hint: G.t('dev.nov.ev.h') };
     if (it.kind === 'stage') return { title: G.t('dev.nov.stage', { p: it.pct }), hint: G.t('dev.nov.stage' + it.stage + '.h') };
+    if (it.kind === 'env') return { title: G.t(it.big ? 'dev.nov.env' : 'dev.nov.gear', { name: G.t('dev.env.' + it.id) }), hint: G.t('dev.env.' + it.id + '.h') };
     return { title: it.title || '', hint: it.hint || '' };   // 2차(작업 환경) 등: 글을 들고 온다
   };
 

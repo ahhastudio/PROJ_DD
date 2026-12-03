@@ -146,13 +146,15 @@ test('tempo_request_gate_by_peak_users', () => {
 
 test('tempo_story_prefers_unseen_events', () => {
   const w = world();
-  w.dev.seed = 5; w.dev.stats.done = 1; w.dev.stage = 3; w.dev.users = 1000;
+  // 단계 4(사건 stageNudge가 더 올리지 못하는 끝)에서 나올 수 있는 사건이 모두 한 번씩 뜬 뒤에야 되풀이 — 2차에서 사건이 19개로 늘었다
+  w.dev.seed = 5; w.dev.stats.done = 1; w.dev.stage = 4; w.dev.users = 1000;
+  const n = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= 4).length;
   const seen = [];
-  for (let i = 0; i < 400 && seen.length < 8; i++) {
+  for (let i = 0; i < 2000 && seen.length < n; i++) {
     const ev = Dev.tick(w, 60, NOW, true);
     const e = ev.find(x => x.type === 'devEv');
     if (e) { seen.push(e.id); Dev.choose(w, 'a'); }
   }
-  const pool = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= 3).map(e => e.id);
+  const pool = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= 4).map(e => e.id);
   assert.deepStrictEqual(P([...new Set(seen.slice(0, pool.length))].sort()), P(pool.slice().sort()), 'every event shows once before any repeats: ' + seen.join(','));
 });

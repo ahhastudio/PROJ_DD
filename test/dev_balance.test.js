@@ -5,6 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const path = require('path');
 const { runDevBot, gapsOf, median } = require(path.join(__dirname, '..', 'tools', 'devbot.js'));
+const G_ENV_BIGS = require('./helpers').loadAll().Dev.ENV.filter(e => e.big).length;
 
 test('dev_balance_pacing', () => {
   const r = runDevBot({ seed: 1, hours: 12, sliceMs: 2000 });
@@ -23,12 +24,12 @@ test('dev_balance_pacing', () => {
   assert.ok(at('ship') <= at('logger') && at('logger') < at('queue'), 'ship <= logger < queue');
   assert.ok(at('logger') < at('deploy') && at('deploy') < at('intern'), 'logger < deploy < intern');
   assert.ok(r.offDevH > 0, '인턴 뒤 오프라인 개발이 실제로 돈다: ' + r.offDevH);
-  // 템포 1차(설계서 2026-12-03-dev-tempo-design.md): 첫 배포 → 엔딩 사이 「새로운 것」 · 「큰 순간」 최대 공백(봇 분)
-  //   목표는 6분 · 35분이지만 새 기능 없이는 닿지 못한다(1차 결과: 31 → 24분, 80 → 67분).
-  //   남은 큰 공백: 4:06 무적 → 4:30 배속 ×8(24분) — 사용자가 상한(6만)에 닿은 뒤라 요청(ask)으로 펼칠 수 없고, 막바지 구매는 접속 시작(40분마다 오프라인 수입)에 몰린다.
-  //   큰 순간은 1차 정의(사용률 4 · 배속 3 = 7개)로는 323분을 고르게 나눠도 40분이 바닥 — 2차 작업 환경 업그레이드(4~5개)가 35분 아래로 내린다.
+  // 템포(설계서 2026-12-03-dev-tempo-design.md): 첫 배포 → 엔딩 사이 「새로운 것」 · 「큰 순간」 최대 공백(봇 분). 목표 6분 · 35분.
+  //   1차(배치)로 31 → 24분 · 80 → 67분, 2차(새 사건 11개 · 작업 환경 업그레이드 6번 · 책상 소품 33개)로 6분 · 31분.
+  //   작업 환경 걸음(env.js)은 누적 매출 문턱이라 효과가 없다 — 공백이 다시 벌어지면 그 문턱을 옮긴다(봇 --tempo로 자리를 본다)
   const tp = r.tempo;
-  assert.ok(tp.n >= 55, '새로운 것 개수: ' + tp.n);
-  assert.ok(tp.novel.max <= 25, '새로운 것 최대 공백 ≤ 25분(목표 6): ' + tp.novel.max + ' @' + tp.novel.at);
-  assert.ok(tp.big.max <= 70, '큰 순간 최대 공백 ≤ 70분(목표 35, 2차에서): ' + tp.big.max + ' @' + tp.big.at);
+  assert.ok(tp.n >= 100, '새로운 것 개수: ' + tp.n);
+  assert.ok(tp.novel.max <= 6, '새로운 것 최대 공백 ≤ 6분: ' + tp.novel.max + ' @' + tp.novel.at);
+  assert.ok(tp.big.max <= 35, '큰 순간 최대 공백 ≤ 35분: ' + tp.big.max + ' @' + tp.big.at);
+  assert.ok(r.nov.filter(x => x.kind === 'env' && x.big).length === G_ENV_BIGS, '작업 환경 업그레이드가 모두 엔딩 전에');
 });
