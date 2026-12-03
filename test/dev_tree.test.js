@@ -221,7 +221,8 @@ test('tree_cost_levels', () => {
   // lvPre가 있는 레벨은 그 선행 노드의 단계 값
   d.nodes['spd.clock'] = 4;   // Lv5 → pt.diff (T2)
   assert.ok(Math.abs(Dev.cost(d, 'spd.clock') - C[2] * Math.pow(1.15, 4)) < 1e-6);
-  assert.strictEqual(Dev.cost(d, 'ana.logger'), C[1]);
+  assert.strictEqual(Dev.cost(d, 'ana.logger'), Dev.NODE['ana.logger'].cost0, 'cost0: first level overrides the tier price');
+  assert.ok(Dev.NODE['ana.logger'].cost0 < C[1], 'logger is cheaper than T1 (first automation ~0:07)');
 });
 
 test('tree_preview_now_after', () => {
