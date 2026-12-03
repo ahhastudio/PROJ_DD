@@ -219,7 +219,7 @@ G.DevTree = G.DevTree || {};
     for (const c of kids.flat()) if (c != null) el.append(c.nodeType ? c : document.createTextNode(String(c)));
     return el;
   };
-  const GLYPH = { C: '▣', S: '»', A: '{ }', Q: '✓', P: 'Δ', U: '$' };
+  const GLYPH = { C: '▣', S: '»', A: '⚙', Q: '✓', P: 'Δ', U: '$' };   // 자동화는 「투자」(장비 · 사람 · 구독)라 코드 괄호 대신 톱니
   const lock = (x, y) => s('g', { class: 'dvm-lock', transform: `translate(${x},${y})` },
     s('rect', { x: -5, y: -1, width: 10, height: 8, rx: 1.5 }), s('path', { d: 'M-3 -1 V-3.5 A3 3 0 0 1 3 -3.5 V-1', fill: 'none' }));
 
