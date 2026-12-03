@@ -11,7 +11,7 @@ G.MPView = G.MPView || {};
   const toast = (text, cls) => G.Desktop.toast(text, cls);
   const whyText = why => G.t(why.key, why.vars);
   const priceText = p => G.t('mp.price', { cur: G.t('mp.' + p.key), n: G.fmt(p.n) });
-  const changed = () => { G.Desktop.save(); V.sig = null; V.render(V.world); };
+  const changed = () => { G.Desktop.save(); V.sig = null; V.busyUntil = 0; V.touching = false; V.render(V.world); };
 
   // ── 조작 ──
   const blocked = () => {
@@ -110,7 +110,7 @@ G.MPView = G.MPView || {};
       switchable ? sw(on, dis || !own || MP.isBroken(mp, f.id), () => V.toggle(f.id), G.t(f.labelKey)) : null);
     const ctl = f.kind === 'value' ? valueCtl(w, f, own, dis) : f.kind === 'edit' ? editCtl(w, f, own, dis) : f.kind === 'action' ? actionCtl(w, f, own, dis) : [];
     // 자동 관리 기능: 펼치면 항목 켜기/끄기 · 최근 기록(view_auto.js)
-    const auto = G.MPAuto && G.MPAuto.grpOf(f.id), redraw = () => { V.sig = null; V.render(V.world); }, autoOpen = !!(auto && G.MPAuto.open[f.id]);
+    const auto = G.MPAuto && G.MPAuto.grpOf(f.id), redraw = () => { V.sig = null; V.busyUntil = 0; V.touching = false; V.render(V.world); }, autoOpen = !!(auto && G.MPAuto.open[f.id]);
     if (auto) ctl.push(G.MPAuto.btn(w, f, redraw));
     const foot = [];
     const bk = own && MP.isBroken(mp, f.id);
@@ -161,6 +161,7 @@ G.MPView = G.MPView || {};
       h('div.mp-ctrl', null, V.el.master, V.el.gauge),
       V.el.tabs, V.el.grid);
     V.el.root = h('div.modpal', null, V.el.side, V.el.main);
+    V.watchScroll(V.el.root);
     body.append(V.el.root);
     V.installKeys();
     V.sig = null;
@@ -170,6 +171,25 @@ G.MPView = G.MPView || {};
   const labels = () => { for (const e of V.el.root.querySelectorAll('[data-k]')) e.textContent = G.t(e.dataset.k); };
   const editing = () => { const a = document.activeElement; return !!(a && V.el.root.contains(a) && (a.tagName === 'SELECT' || (a.tagName === 'INPUT' && a.type === 'text'))); };
 
+  // 스크롤 · 터치 중에는 카드 목록을 갈아 끼우지 않는다(손가락 아래 카드가 바뀌면 휴대폰이 스크롤을 놓쳐 맨 위로 튄다). 멈추고 0.7초 뒤 다시 그림
+  const scrolling = () => performance.now() < (V.busyUntil || 0) || !!V.touching;
+  V.watchScroll = el => {
+    const busy = () => { V.busyUntil = performance.now() + 700; };
+    for (const ev of ['scroll', 'wheel', 'touchmove']) el.addEventListener(ev, busy, { passive: true });
+    el.addEventListener('touchstart', () => { V.touching = true; busy(); }, { passive: true });
+    for (const ev of ['touchend', 'touchcancel']) el.addEventListener(ev, () => { V.touching = false; busy(); }, { passive: true });
+  };
+  // 카드 목록을 갈아 끼우기 전 스크롤 자리(바깥 스크롤 상자들 + 펼친 자동 기록 상자)를 적어 두고, 끼운 뒤 되돌리는 함수를 준다
+  V.keepScroll = () => {
+    const outer = [];
+    for (let e = V.el.grid.parentElement; e; e = e.parentElement) if (e.scrollTop > 0) outer.push([e, e.scrollTop]);
+    const logs = [...V.el.grid.querySelectorAll('.mp-am-log')].map(e => e.scrollTop);
+    return () => {
+      for (const [e, y] of outer) e.scrollTop = y;
+      V.el.grid.querySelectorAll('.mp-am-log').forEach((e, i) => { if (logs[i]) e.scrollTop = logs[i]; });
+    };
+  };
+
   V.render = w => {
     if (!V.el) return;
     const mp = w.mp2;
@@ -178,7 +198,7 @@ G.MPView = G.MPView || {};
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
     const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll, w.dev && w.dev.fresh, G.MPAuto ? G.MPAuto.sig(w) : '']);
-    if (sig !== V.sig && !editing()) {
+    if (sig !== V.sig && !editing() && !scrolling()) {
       V.sig = sig;
       labels();
       V.el.master.replaceChildren(
@@ -186,7 +206,11 @@ G.MPView = G.MPView || {};
         h('div.mp-m-sw', null, sw(!!mp.on.master, !!block, () => V.toggle('master'), G.t('mp.master')), h('kbd.mp-key', { text: MP.feat('master').hotkey })));
       V.el.master.classList.toggle('on', !!mp.on.master);
       V.el.tabs.replaceChildren(...['all', ...MP.CATS].map(c => h('button.mp-tab' + (c === cat ? '.on' : '') + (c === 'auto' && G.MPAuto && G.MPAuto.catDot(w) ? '.dot' : ''), { onclick: () => V.setCat(c) }, G.t('mp.cat.' + c))));
+      // 다시 그려도 스크롤 자리는 그대로(같은 묶음일 때)
+      const keep = cat === V.lastCat ? V.keepScroll() : null;
       V.el.grid.replaceChildren(...MP.inCat(cat).map(f => V.card(w, f, !!block)));
+      if (keep) keep();
+      V.lastCat = cat;
       V.el.root.classList.toggle('blocked', !!block);
     }
     // 프레임마다: 연결 · 잔고 · 게이지
