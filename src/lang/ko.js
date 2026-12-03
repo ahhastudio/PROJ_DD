@@ -1958,6 +1958,8 @@
     "dev.state.poor": "돈 모자람",
     "dev.state.locked": "잠김",
     "dev.state.owned": "보유",
+    "dev.state.fog": "미확인",
+    "dev.tree.fog": "미확인 노드 {n}개 — 앞 노드를 사면 보여요",
     "dev.top.perSec": "/초",
     "dev.top.users": "사용자 {n}",
     "dev.top.ana": "개발 속도 {r}/초",

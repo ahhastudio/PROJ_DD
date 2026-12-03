@@ -74,6 +74,7 @@ G.DevMap = G.DevMap || {};
   //   글자 폭은 근사(한중일 1em, 그 밖 0.56em). 넘치면 말줄임. 결과는 언어별로 캐시.
   M.FS = 24; M.LH = 23;
   M.box = n => (n.cap ? { w: 46, h: 38 } : { w: 40, h: 34 });
+  M.drawBox = n => (n.cap ? { w: 52, h: 43 } : { w: 46, h: 39 });   // 그릴 때만 조금 크게(이름표 자리는 M.box 기준 — 간격 3 안에 들어간다)
   const wid = t => { let n = 0; for (const ch of t) n += ch.charCodeAt(0) > 0x2e80 ? 1 : 0.53; return n; };
   const clip = (t, max) => { if (wid(t) <= max) return t; let out = ''; for (const ch of t) { if (wid(out + ch) > max - 0.7) return out + '…'; out += ch; } return out; };
   // 두 줄 나누기: 낱말(띄어쓰기 · 하이픈) 사이에서 긴 줄이 가장 짧아지는 곳. 그래도 넘치면 말줄임
@@ -171,7 +172,7 @@ G.DevMap = G.DevMap || {};
   const ORD = { buyable: 0, poor: 1, owned: 2, locked: 3, max: 4 };
   M.listGroups = (views, fog, hl) => {
     const out = [];
-    for (const br of ['C'].concat(M.BR)) {
+    for (const br of M.BR.concat('C')) {   // 중심(노트북 · 다음 게임)은 맨 끝
       if (hl && br !== hl) continue;
       const ns = G.Dev.NODES.filter(n => n.br === br && fog[n.id]);
       const ids = ns.filter(n => fog[n.id] === 'full').sort((a, b) => (ORD[views[a.id].state] - ORD[views[b.id].state]) || (a.tier - b.tier) || (a.y - b.y) || (a.x - b.x)).map(n => n.id);
@@ -211,35 +212,66 @@ G.DevTree = G.DevTree || {};
   const lock = (x, y) => s('g', { class: 'dvm-lock', transform: `translate(${x},${y})` },
     s('rect', { x: -5, y: -1, width: 10, height: 8, rx: 1.5 }), s('path', { d: 'M-3 -1 V-3.5 A3 3 0 0 1 3 -3.5 V-1', fill: 'none' }));
 
-  // views: { id: nodeView } · ui: { sel, hl } · hint: 첫 노드 안내 글(없으면 null)
+  T.GLYPH = GLYPH;
+  // 보이는 노드(또렷 + 「?」)만 담는 viewBox — 이름표 자리까지. 너무 작으면 넓힌다(초반 노드 몇 개가 화면을 다 덮지 않게)
+  M.crop = (ids, full) => {
+    const ns = ids.map(id => G.Dev.NODE[id]);
+    if (!ns.length) return full;
+    let x0 = Math.min(...ns.map(n => M.px(n.x))) - 84, x1 = Math.max(...ns.map(n => M.px(n.x))) + 92;
+    let y0 = Math.min(...ns.map(n => M.py(n.y))) - 36, y1 = Math.max(...ns.map(n => M.py(n.y))) + 66;
+    const MW = 620, MH = 360;
+    if (x1 - x0 < MW) { const c = (x0 + x1) / 2; x0 = c - MW / 2; x1 = c + MW / 2; }
+    if (y1 - y0 < MH) { const c = (y0 + y1) / 2; y0 = c - MH / 2; y1 = c + MH / 2; }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  };
+  M.MIN = 0.56;   // 화면 px / viewBox 단위 — 이름표(24) ≈ 13.4px 아래로는 줄이지 않고 스크롤한다
+  M.MAX = 1.15;
+
+  // views: { id: nodeView } · ui: { sel, hl } · hint: 첫 노드 안내(없으면 null) · size: 그릴 칸(px)
+  //   안개(M.fog): 또렷한 노드만 이름표 · 꼬리표, 한 걸음 너머는 작은 「?」, 더 먼 노드 · 그 선은 그리지 않는다
   T.render = (views, ui, hint, onPick, size) => {
-    const vb = M.fit(size && size.w, size && size.h);
-    const nodes = G.Dev.NODES, edges = M.edges(), labels = M.labels(M.shortName);
-    const root = s('svg', { class: 'dvm', viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`, preserveAspectRatio: 'xMidYMid meet', role: 'img' });
+    const all = M.fit(size && size.w, size && size.h);
+    const nodes = G.Dev.NODES, edges = M.edges(), labels = M.labels(M.shortName), fog = M.fog(views);
+    let vb = M.crop(Object.keys(fog), all);
+    const pw = (size && size.w) || 0, ph = (size && size.h) || 0;
+    let wpx = null, hpx = null;
+    if (pw > 0 && ph > 0) {
+      const sc = Math.min(pw / vb.w, ph / vb.h);
+      if (sc > M.MAX) {   // 넓은 칸: 더 키우지 않고 둘레를 넓힌다
+        const w2 = pw / M.MAX, h2 = ph / M.MAX;
+        vb = { x: vb.x - (w2 - vb.w) / 2, y: vb.y - (h2 - vb.h) / 2, w: w2, h: h2 };
+      } else if (sc < M.MIN) { wpx = Math.round(vb.w * M.MIN); hpx = Math.round(vb.h * M.MIN); }
+      else if (vb.w / vb.h < pw / ph) { const w2 = vb.h * pw / ph; vb = { x: vb.x - (w2 - vb.w) / 2, y: vb.y, w: w2, h: vb.h }; }
+      else { const h2 = vb.w * ph / pw; vb = { x: vb.x, y: vb.y - (h2 - vb.h) / 2, w: vb.w, h: h2 }; }
+    }
+    const root = s('svg', { class: 'dvm' + (wpx ? ' big' : ''), viewBox: `${vb.x} ${vb.y} ${vb.w} ${vb.h}`, preserveAspectRatio: 'xMidYMid meet', role: 'img',
+      width: wpx || null, height: hpx || null, style: wpx ? `width:${wpx}px;height:${hpx}px` : null });
     const defs = s('defs', null,
       s('pattern', { id: 'dvm-dots', width: 25, height: 23, patternUnits: 'userSpaceOnUse' }, s('circle', { cx: 1, cy: 1, r: 1, class: 'dvm-dot' })),
       s('filter', { id: 'dvm-glow', x: '-60%', y: '-60%', width: '220%', height: '220%' },
         s('feGaussianBlur', { stdDeviation: 5, result: 'b' }), s('feMerge', null, s('feMergeNode', { in: 'b' }), s('feMergeNode', { in: 'SourceGraphic' }))));
     root.append(defs, s('rect', { class: 'dvm-bg', x: vb.x, y: vb.y, width: vb.w, height: vb.h, fill: 'url(#dvm-dots)' }));
-    // 가지 이름(구석 글)
-    const L0 = vb.x + 6, R0 = vb.x + vb.w - 6, B0 = vb.h - 10;
-    const corner = [['A', L0, 22, 'start'], ['U', R0, 22, 'end'], ['Q', L0, B0, 'start'], ['P', R0, B0, 'end']];
-    for (const [br, x, y, a] of corner) root.append(s('text', { class: 'dvm-region br-' + br + (ui.hl && ui.hl !== br ? ' dim' : ''), x, y, 'text-anchor': a }, G.t('dev.br.' + br).toUpperCase()));
-    // 선: 아래(흐린) → 위(갖춘 것)
+    // 선: 두 끝이 다 보일 때만. 「?」로 가는 선은 흐린 점선
     const gE = s('g', { class: 'dvm-edges' });
     for (const e of edges) {
-      const A = G.Dev.NODE[e.a], B = G.Dev.NODE[e.b], va = views[e.a], vb = views[e.b];
-      const live = va && va.lv > 0, done = vb && vb.lv > 0;
+      if (!fog[e.a] || !fog[e.b]) continue;
+      const A = G.Dev.NODE[e.a], B = G.Dev.NODE[e.b], va = views[e.a], vB = views[e.b];
+      const live = va && va.lv > 0, done = vB && vB.lv > 0, misty = fog[e.a] === 'fog' || fog[e.b] === 'fog';
       const dim = ui.hl && A.br !== ui.hl && B.br !== ui.hl;
-      gE.append(s('path', { d: M.pathD(e.pts), class: 'dvm-edge br-' + B.br + (live ? ' live' : '') + (done ? ' done' : '') + (e.cross ? ' cross' : '') + (dim ? ' dim' : '') }));
+      gE.append(s('path', { d: M.pathD(e.pts), class: 'dvm-edge br-' + B.br + (live ? ' live' : '') + (done ? ' done' : '') + (e.cross ? ' cross' : '') + (misty ? ' fog' : '') + (dim ? ' dim' : '') }));
     }
     root.append(gE);
     const gN = s('g', { class: 'dvm-nodes' });
     for (const n of nodes) {
-      const v = views[n.id];
-      if (!v) continue;
-      const x = M.px(n.x), y = M.py(n.y), { w, h } = M.box(n);
+      const v = views[n.id], k = fog[n.id];
+      if (!v || !k) continue;
+      const x = M.px(n.x), y = M.py(n.y), { w, h } = M.drawBox(n);
       const dim = ui.hl && n.br !== ui.hl && n.br !== 'C';
+      if (k === 'fog') {   // 한 걸음 너머: 이름 없는 작은 「?」(누를 수 없다)
+        gN.append(s('g', { class: 'dvm-fog br-' + n.br + (dim ? ' dim' : ''), transform: `translate(${x},${y})`, 'aria-hidden': 'true' },
+          s('rect', { x: -13, y: -12, width: 26, height: 24, rx: 6 }), s('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, '?')));
+        continue;
+      }
       const cls = 'dvm-node br-' + n.br + ' st-' + v.state + (v.lv > 0 ? ' has' : '') + (ui.sel === n.id ? ' sel' : '') + (dim ? ' dim' : '') + (n.cap ? ' cap' : '');
       const name = G.t('dev.n.' + n.id);
       const g = s('g', { class: cls, transform: `translate(${x},${y})`, 'data-id': n.id, tabindex: 0, role: 'button', 'aria-label': name });
@@ -247,12 +279,12 @@ G.DevTree = G.DevTree || {};
       if (ui.sel === n.id) g.append(s('rect', { class: 'dvm-ring', x: -w / 2 - 6, y: -h / 2 - 6, width: w + 12, height: h + 12, rx: 11 }));
       g.append(s('rect', { class: 'dvm-box', x: -w / 2, y: -h / 2, width: w, height: h, rx: 7, filter: v.state === 'buyable' ? 'url(#dvm-glow)' : null }));
       if (v.lv > 0 && n.max > 1) g.append(s('rect', { class: 'dvm-fill', x: -w / 2 + 4, y: h / 2 - 7, width: (w - 8) * v.lv / n.max, height: 3, rx: 1.5 }));
-      g.append(s('text', { class: 'dvm-glyph', x: 0, y: v.state === 'locked' ? -2 : 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, GLYPH[n.br]));
-      if (v.state === 'locked') g.append(lock(0, 11));
+      g.append(s('text', { class: 'dvm-glyph', x: 0, y: v.state === 'locked' ? -3 : 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, GLYPH[n.br]));
+      if (v.state === 'locked') g.append(lock(0, 10));
       // 레벨 · 값 단계 꼬리표(오른쪽 위)
       const tag = v.state === 'max' ? (n.max > 1 ? n.max + '/' + n.max : '✓') : v.lv > 0 ? v.lv + '/' + n.max : 'T' + (v.tier != null ? v.tier : n.tier);
       g.append(s('g', { class: 'dvm-tag', transform: `translate(${w / 2 - 2},${-h / 2 + 1})` },
-        s('rect', { x: -13, y: -8, width: 26, height: 14, rx: 7 }), s('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, tag)));
+        s('rect', { x: -14, y: -9, width: 28, height: 16, rx: 8 }), s('text', { x: 0, y: 0, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, tag)));
       const L = labels[n.id];
       const lab = s('text', { class: 'dvm-label', x: L.x, y: L.y, 'text-anchor': L.anchor });
       L.lines.forEach((l, i) => lab.append(s('tspan', { x: L.x, dy: i ? M.LH : 0 }, l)));
@@ -263,7 +295,8 @@ G.DevTree = G.DevTree || {};
     }
     root.append(gN);
     // 첫 노드 안내: 그 노드에 맥박 고리(글은 편집기 위 알림 띠)
-    if (hint) gN.querySelector(`[data-id="${hint.id}"]`).prepend(s('rect', { class: 'dvm-pulse', x: -30, y: -27, width: 60, height: 54, rx: 14 }));
+    const hn = hint && gN.querySelector(`[data-id="${hint.id}"]`);
+    if (hn) hn.prepend(s('rect', { class: 'dvm-pulse', x: -30, y: -27, width: 60, height: 54, rx: 14 }));
     return root;
   };
 })();

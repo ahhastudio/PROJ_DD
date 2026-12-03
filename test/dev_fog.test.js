@@ -61,7 +61,7 @@ test('fog_invariants_hold_for_many_states', () => {
 test('fog_list_groups_by_branch_and_filters', () => {
   const w = world(), v = views(w), f = M.fog(v);
   const g = M.listGroups(v, f, null);
-  assert.strictEqual(g.map(x => x.br).join(','), 'C,S,A,Q,P,U');
+  assert.strictEqual(g.map(x => x.br).join(','), 'S,A,Q,P,U,C');
   const S = g.find(x => x.br === 'S');
   assert.strictEqual(S.ids.join(','), 'spd.clock');
   assert.strictEqual(S.fog, 2, 'spd.auto · spd.smooth collapse into a count');

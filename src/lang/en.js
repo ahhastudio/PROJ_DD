@@ -1959,6 +1959,8 @@
     "dev.state.poor": "Need money",
     "dev.state.locked": "Locked",
     "dev.state.owned": "Owned",
+    "dev.state.fog": "Unknown",
+    "dev.tree.fog": "{n} unknown nodes — buy the ones before them to reveal",
     "dev.top.perSec": "/s",
     "dev.top.users": "Users {n}",
     "dev.top.ana": "Dev speed {r}/s",
