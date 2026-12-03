@@ -166,17 +166,21 @@ G.DevMap = G.DevMap || {};
 
   // ── 안개 ── views(id → nodeView) → { id: 'full' | 'fog' } (없는 id = 그리지 않는다)
   //   full = 산 노드 · 지금 살 수 있거나 돈만 모자란 노드(닿는 노드) · 선행 노드를 다 갖추고 조건만 남은 「다음」 노드
-  //   fog  = 그 밖에서 부모 하나가 닿는 노드인 것(한 걸음 너머) — 흐린 「?」. 더 먼 노드는 숨긴다.
+  //   fog  = 그 밖에서 부모 하나가 닿는 노드인 것(한 걸음 너머), 또는 부모 하나가 그 한 걸음 「?」인 것(두 걸음 너머) — 흐린 「?」.
+  //          더 먼 노드는 숨긴다. 조건만 남은 「다음」 노드(닿지 않는 full)의 자식은 걸음을 세지 않는다(첫 튕김 · 첫 패치 전엔 숨김)
   const parentsOf = n => (n.pre || []).map(r => (typeof r === 'string' ? r : r.id)).filter(id => id && G.Dev.NODE[id]);
   M.fog = views => {
-    const out = {}, reach = id => { const v = views[id]; return !!v && (v.lv > 0 || v.state === 'buyable' || v.state === 'poor'); };
+    const out = {}, one = {}, reach = id => { const v = views[id]; return !!v && (v.lv > 0 || v.state === 'buyable' || v.state === 'poor'); };
+    const rest = [];
     for (const n of G.Dev.NODES) {
       const v = views[n.id];
       if (!v) continue;
       const ps = parentsOf(n);
       if (reach(n.id) || ps.every(p => views[p] && views[p].lv > 0)) out[n.id] = 'full';
-      else if (ps.some(reach)) out[n.id] = 'fog';
+      else if (ps.some(reach)) { out[n.id] = 'fog'; one[n.id] = 1; }
+      else rest.push([n, ps]);
     }
+    for (const [n, ps] of rest) if (ps.some(p => one[p])) out[n.id] = 'fog';   // 두 걸음 너머
     return out;
   };
   // 휴대폰 목록: 가지별 묶음 [{br, ids(또렷한 노드, 살 수 있는 것 먼저), fog(「?」 개수)}]. hl이면 그 가지만
@@ -239,7 +243,7 @@ G.DevTree = G.DevTree || {};
   M.MAX = 1.15;
 
   // views: { id: nodeView } · ui: { sel, hl } · hint: 첫 노드 안내(없으면 null) · size: 그릴 칸(px)
-  //   안개(M.fog): 또렷한 노드만 이름표 · 꼬리표, 한 걸음 너머는 작은 「?」, 더 먼 노드 · 그 선은 그리지 않는다
+  //   안개(M.fog): 또렷한 노드만 이름표 · 꼬리표, 두 걸음 너머까지는 작은 「?」, 더 먼 노드 · 그 선은 그리지 않는다
   T.render = (views, ui, hint, onPick, size) => {
     const all = M.fit(size && size.w, size && size.h);
     const nodes = G.Dev.NODES, edges = M.edges(), labels = M.labels(M.shortName), fog = M.fog(views);
@@ -278,7 +282,7 @@ G.DevTree = G.DevTree || {};
       if (!v || !k) continue;
       const x = M.px(n.x), y = M.py(n.y), { w, h } = M.box(n);
       const dim = ui.hl && n.br !== ui.hl && n.br !== 'C';
-      if (k === 'fog') {   // 한 걸음 너머: 이름 없는 작은 「?」(누를 수 없다)
+      if (k === 'fog') {   // 두 걸음 너머까지: 이름 없는 작은 「?」(누를 수 없다)
         gN.append(s('g', { class: 'dvm-fog br-' + n.br + (dim ? ' dim' : ''), transform: `translate(${x},${y})`, 'aria-hidden': 'true' },
           s('rect', { x: -13, y: -12, width: 26, height: 24, rx: 6 }), s('text', { x: 0, y: 1, 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, '?')));
         continue;
