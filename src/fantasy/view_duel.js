@@ -60,7 +60,6 @@ G.FanDuelView = G.FanDuelView || {};
   const onEnd = V => {
     if (!S.bt || S.result) return;
     const res = Fan.duelFinish(fanOf(V), S.bt, G.FanView.gnow(), mods(V));
-    if (res) G.FanView.autoMark('duel');
     S.result = { win: !!(res && res.win), res };
     A.forget();
     G.Sfx && G.Sfx.play(S.result.win ? 'unlock' : 'minor');

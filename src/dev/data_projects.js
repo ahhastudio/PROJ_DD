@@ -25,18 +25,22 @@ G.Dev.CFG = {
     spd: ['gameSpeed'], res: ['gold', 'xp'], idle: ['idle', 'idleUncap'], fight: ['enemyHp', 'godMode', 'ultInstant', 'battleSpeed'],
     luck: ['ssr100', 'shards'], show: ['vipEdit', 'whale'], duel: ['duelWin', 'duelTop'], skip: ['stageSkip'], quest: ['questRush'],
     s3: ['huntDmg', 'modeCoin', 'ksCost', 'feedCost', 'journalPremium'],
+    auto: ['autoClaim', 'autoOps', 'autoGrow', 'autoSide'],   // 자동 관리(2026-12-03 설계서): 받기 → 운영 → 성장 → 곁 콘텐츠
   };
   // 그 기능을 판타지에서 쓸 수 있어야(화면이 열려야) 개발할 수 있다 — 쓸 데 없는 기능을 먼저 만들지 않게
   const GATE = { ssr100: 'recruit', shards: 'recruit', duelWin: 'duel', duelTop: 'duel', questRush: 'quests',
-    huntDmg: 'hunt', modeCoin: 'delve', ksCost: 'keepsake', feedCost: 'familiar', journalPremium: 'journal' };
+    huntDmg: 'hunt', modeCoin: 'delve', ksCost: 'keepsake', feedCost: 'familiar', journalPremium: 'journal', autoOps: 'recruit', autoSide: 'spire' };
   const USERS = [1, 1, 1.5, 2, 3];   // 묶음 단계(tier)별 사용자 가중
   // 묶음 단계 = ModPal 기능표의 tier(시험이 같음을 확인). ModPal 없이 로드돼도 깨지지 않게 여기 적어 둔다
   const TIER = { gameSpeed: 0, gold: 1, xp: 1, idle: 1, idleUncap: 2, battleSpeed: 1, questRush: 1, enemyHp: 2, godMode: 4, ultInstant: 3, stageSkip: 4,
-    huntDmg: 3, ssr100: 3, shards: 2, modeCoin: 2, ksCost: 3, feedCost: 3, journalPremium: 3, vipEdit: 2, duelWin: 4, duelTop: 2, whale: 2 };
+    huntDmg: 3, ssr100: 3, shards: 2, modeCoin: 2, ksCost: 3, feedCost: 3, journalPremium: 3, vipEdit: 2, duelWin: 4, duelTop: 2, whale: 2,
+    autoClaim: 1, autoOps: 2, autoGrow: 2, autoSide: 2 };
   // 요청(ask): 최고 사용자 수가 이만큼 모여야 첫 개발 요청이 온다 — 템포 설계서 「배치」(새로운 것이 한꺼번에 몰리지 않게 펼친다)
   //   2026-12-03 봇으로 맞춘 값: 앞쪽(1:00~2:00)에 몰리던 기능 첫 배포를 2:10~4:10으로 옮긴다
-  const ASK = { huntDmg: 10000, modeCoin: 20000, stageSkip: 21000, duelTop: 27000, duelWin: 33000, feedCost: 41000, enemyHp: 46000, ksCost: 52000, godMode: 59500 };
+  const ASK = { autoClaim: 6000, autoOps: 14000, autoGrow: 24000, autoSide: 36000, huntDmg: 10000, modeCoin: 20000, stageSkip: 21000, duelTop: 27000, duelWin: 33000, feedCost: 41000, enemyHp: 46000, ksCost: 52000, godMode: 59500 };
   const P = {};
-  for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS[t], ask: ASK[id] || 0 }; }
+  // 자동 관리(편의 매크로)는 사용자를 절반만 끈다 — 봇으로 맞춘 값(1이면 배속 단계를 밀어내 엔딩 5:12 · 큰 순간 공백 43분)
+  const USERS_OVR = { autoClaim: 0.5, autoOps: 0.5, autoGrow: 0.5, autoSide: 0.5 };
+  for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS_OVR[id] != null ? USERS_OVR[id] : USERS[t], ask: ASK[id] || 0 }; }
   G.Dev.PROJ = P;
 }

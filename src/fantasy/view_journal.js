@@ -19,7 +19,6 @@ G.FanJournalView = G.FanJournalView || {};
   const claimAll = V => {
     const fan = V.world.fan, r = Fan.journalClaimAll(fan, G.FanView.gnow(), mods(V));
     if (!r.count) return;
-    G.FanView.autoMark('journal');
     G.Sfx && G.Sfx.play('coin');
     G.FanMisc.gain(V, r.rewards, G.t('fan.jn.gotN', { n: r.count }));
     A.forget(); V.dirty();
@@ -50,7 +49,6 @@ G.FanJournalView = G.FanJournalView || {};
         if (!reach) { V.toast(G.t('fan.jn.need', { n: lv })); return; }
         const r = Fan.journalClaim(fan, lv, G.FanView.gnow(), mods(V), track);
         if (!r) return;
-        G.FanView.autoMark('journal');
         G.Sfx && G.Sfx.play('coin');
         G.FanMisc.gain(V, r.rewards, G.t('fan.jn.got', { n: lv }));
         A.forget(); V.dirty();

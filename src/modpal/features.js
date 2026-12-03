@@ -4,7 +4,7 @@
 G.MP = G.MP || {};
 // lumpSec: 기능을 켤 때 그 기능의 위험률 × lumpSec(초)를 게이지에 한 번 얹는다 — 지급 · 뽑기처럼 한 순간에만 읽히는 기능을 켰다 끄는 꼼수 방지
 G.MP.CFG = { decay: 2, haltMs: 60000, warn: 70, lumpSec: 30 };
-G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
+G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show', 'auto'];
 {
   const V = (id, cat, tier, steps, riskAt, hotkey, key) => ({ id, kind: 'value', key: key || id, cat, tier, steps, riskAt, hotkey });
   const T = (id, cat, tier, risk, hotkey, extra) => Object.assign({ id, kind: 'toggle', key: id, cat, tier, risk, hotkey }, extra);
@@ -32,6 +32,11 @@ G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show'];
     T('duelWin', 'show', 4, .1, 'Alt+Shift+D', { pro: true }),
     T('duelTop', 'show', 2, 0, 'Alt+Shift+R', { cosmetic: true }),
     T('whale', 'show', 2, 0, 'Alt+Shift+W', { cosmetic: true }),
+    // 자동 관리(2026-12-03 설계서): 방치 용사단의 반복 행동을 대신 하는 매크로 — 묶음 = G.FanAuto.GROUPS. 값 없는 토글, 단축키 없음
+    T('autoClaim', 'auto', 1, .002, null),
+    T('autoOps', 'auto', 2, .002, null),
+    T('autoGrow', 'auto', 2, .002, null),
+    T('autoSide', 'auto', 2, .002, null),
   ];
   for (const f of G.MP.FEATURES) { f.labelKey = 'mp.f.' + f.id; f.descKey = 'mp.f.' + f.id + '.d'; }
 }

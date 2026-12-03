@@ -60,7 +60,7 @@ G.FanFamView = G.FanFamView || {};
     const cost = has && lv < Fan.FAMILIAR.maxLv ? Fan.familiarCost(lv, mods(V)) : 0;
     const feed = () => {
       if (!Fan.familiarFeed(fan, mods(V), sel)) { V.toast(G.t('fan.fm.noTreat')); return; }
-      G.Sfx && G.Sfx.play('minor'); V.dirty(); G.FanView.autoMark('kit');
+      G.Sfx && G.Sfx.play('minor'); V.dirty();
     };
     return [
       h('div.fan-fmlist', null, ...FD.FAMILIARS.map(x => {

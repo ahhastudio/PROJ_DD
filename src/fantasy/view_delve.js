@@ -67,7 +67,6 @@ G.FanDelveView = G.FanDelveView || {};
   const onEnd = V => {
     if (!S.bt || S.result) return;
     const fan = fanOf(V), res = Fan.delveFinish(fan, S.bt, G.FanView.gnow(), mods(V));
-    if (res) G.FanView.autoMark('delve');
     S.result = { win: !!(res && res.win), res };
     A.forget();
     G.Sfx && G.Sfx.play(S.result.win ? 'unlock' : 'minor');

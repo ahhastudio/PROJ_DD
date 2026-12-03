@@ -153,22 +153,6 @@ G.FanView = G.FanView || {};
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 2200);
   };
   V.lockMsg = key => G.t('fan.ui.lockAt', { stage: G.Fan.UNLOCK[key] });
-  // 자동 관리 첫 사용 표시: 플레이어가 화면에서 직접 했을 때만 부른다(봇 · 자동은 부르지 않는다). 새로 열렸으면 팝업
-  V.autoMark = item => {
-    const fan = V.world && V.world.fan;
-    if (!fan || !G.FanAuto || !G.FanAuto.mark(fan, item)) return;
-    if (G.FanAdv.forget) G.FanAdv.forget();
-    // 획득 · 공개 · 결과 창이 닫힌 다음에(떠 있으면 0.5초마다 다시 본다, 1분까지)
-    let tries = 0;
-    const show = () => {
-      if (!G.FanAutoView || !V.root) return;
-      // 튜토리얼이 도는 동안은 끝날 때까지 기다린다(튜토리얼이 그 첫 사용으로 데려간 다음 팝업)
-      if ((G.FanTutView && G.FanTutView.busy()) || (V.root.querySelector('.fan-ov') && ++tries < 120)) { setTimeout(show, 500); return; }
-      G.FanAutoView.unlockPop(V, item);
-    };
-    setTimeout(show, 350);
-  };
-
   // 탭: 각 모듈은 mount(V, pane) 한 번 · render(V, w) 매번
   const TABS = [
     { id: 'battle', icon: 'battle', mod: () => G.FanBattleView },
@@ -256,9 +240,9 @@ G.FanView = G.FanView || {};
   V.render = w => {
     if (!V.root) return;
     if (G.FanModFx) G.FanModFx.frame(V, w);   // ModPal 주입 연출(켜진 기능 → class · 값)
-    // 자동 관리: 창이 (다시) 보이는 순간 한 번 돈다(10분 시계와 따로)
+    // 자동 관리(ModPal 자동 기능): 창이 (다시) 보이는 순간 한 번 돈다(10분 시계와 따로)
     const shownNow = V.shown();
-    if (shownNow && !V.wasShown && G.FanAuto && G.FanAuto.anySeen(w.fan)) {
+    if (shownNow && !V.wasShown && G.FanAuto && G.FanAuto.anyOn(G.Clock.fanMods(w, Date.now()))) {
       const r = G.Clock.fanAuto(w, Date.now(), null, null, true);   // 입구 하나(터져도 잡는다 · 판타지가 멈췄으면 안 돈다)
       if (r && r.length) { V.sig = {}; if (G.FanAdv.forget) G.FanAdv.forget(); }
     }

@@ -28,6 +28,11 @@ G.MPView = G.MPView || {};
     if (!MP.owned(mp, id)) { toast(G.t('mp.why.notOwned'), 'bad'); return false; }
     if (!MP.toggle(mp, id, now(), V.world)) return false;
     G.Sfx.play('click');
+    // 자동 관리 기능을 켜면 그 자리에서 한 번 돈다(10분을 기다리지 않게) — 결과는 펼친 줄의 기록으로
+    if (mp.on[id] && G.MPAuto && G.MPAuto.grpOf(id) && G.Clock.fanAuto) {
+      const r = G.Clock.fanAuto(V.world, now(), null, null, true);
+      if (r && r.length) { toast(G.t('mp.am.ran', { n: r.length }), 'unlock'); if (G.FanView) G.FanView.sig = {}; }
+    }
     changed();
     return true;
   };
@@ -104,6 +109,9 @@ G.MPView = G.MPView || {};
       h('div.mp-card-title', null, h('b.mp-card-name', { text: G.t(f.labelKey) }), ...badges(f)),
       switchable ? sw(on, dis || !own || MP.isBroken(mp, f.id), () => V.toggle(f.id), G.t(f.labelKey)) : null);
     const ctl = f.kind === 'value' ? valueCtl(w, f, own, dis) : f.kind === 'edit' ? editCtl(w, f, own, dis) : f.kind === 'action' ? actionCtl(w, f, own, dis) : [];
+    // 자동 관리 기능: 펼치면 항목 켜기/끄기 · 최근 기록(view_auto.js)
+    const auto = G.MPAuto && G.MPAuto.grpOf(f.id), redraw = () => { V.sig = null; V.render(V.world); }, autoOpen = !!(auto && G.MPAuto.open[f.id]);
+    if (auto) ctl.push(G.MPAuto.btn(w, f, redraw));
     const foot = [];
     const bk = own && MP.isBroken(mp, f.id);
     if (bk) {
@@ -123,8 +131,9 @@ G.MPView = G.MPView || {};
     }
     foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
     const fresh = own && !!(w.dev && Array.isArray(w.dev.fresh) && w.dev.fresh.includes(f.id));
-    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : '') + (fresh ? '.fresh' : ''), { 'data-id': f.id },
-      h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl)),
+    return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : '') + (fresh ? '.fresh' : '') + (autoOpen ? '.wide' : ''), { 'data-id': f.id },
+      h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl),
+        autoOpen ? G.MPAuto.panel(w, f, () => { G.Desktop.save(); redraw(); }) : null),
       h('div.mp-card-foot', null, ...foot));
   };
 
@@ -168,7 +177,7 @@ G.MPView = G.MPView || {};
     const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
-    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll, w.dev && w.dev.fresh]);
+    const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll, w.dev && w.dev.fresh, G.MPAuto ? G.MPAuto.sig(w) : '']);
     if (sig !== V.sig && !editing()) {
       V.sig = sig;
       labels();
@@ -176,7 +185,7 @@ G.MPView = G.MPView || {};
         h('div.mp-m-txt', null, h('b', { text: G.t('mp.master') }), h('small', { text: G.t('mp.masterD') })),
         h('div.mp-m-sw', null, sw(!!mp.on.master, !!block, () => V.toggle('master'), G.t('mp.master')), h('kbd.mp-key', { text: MP.feat('master').hotkey })));
       V.el.master.classList.toggle('on', !!mp.on.master);
-      V.el.tabs.replaceChildren(...['all', ...MP.CATS].map(c => h('button.mp-tab' + (c === cat ? '.on' : ''), { onclick: () => V.setCat(c) }, G.t('mp.cat.' + c))));
+      V.el.tabs.replaceChildren(...['all', ...MP.CATS].map(c => h('button.mp-tab' + (c === cat ? '.on' : '') + (c === 'auto' && G.MPAuto && G.MPAuto.catDot(w) ? '.dot' : ''), { onclick: () => V.setCat(c) }, G.t('mp.cat.' + c))));
       V.el.grid.replaceChildren(...MP.inCat(cat).map(f => V.card(w, f, !!block)));
       V.el.root.classList.toggle('blocked', !!block);
     }

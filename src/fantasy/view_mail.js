@@ -32,7 +32,6 @@ G.FanMailView = G.FanMailView || {};
   const claimAll = V => {
     const r = G.Fan.mailClaimAll(V.world.fan);
     if (!r.count) return;
-    G.FanView.autoMark('mail');
     G.Sfx && G.Sfx.play('coin');
     gainOf(V, r.rewards);
     A.forget(); V.dirty();
@@ -71,7 +70,6 @@ G.FanMailView = G.FanMailView || {};
         hasRw(m) && !m.claimed ? h('button.fan-btn.g', { onclick: () => {
           const r = G.Fan.mailClaim(fan, m.id);
           if (!r) return;
-          G.FanView.autoMark('mail');
           G.Sfx && G.Sfx.play('coin'); gainOf(V, r.rewards); A.forget(); V.dirty();
         } }, G.t('fan.qb.claim')) : null)),
   ];

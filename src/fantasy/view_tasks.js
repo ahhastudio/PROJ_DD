@@ -62,7 +62,6 @@ G.FanCheckinView = G.FanCheckinView || {};
     }
     const r = G.Fan.taskChest(fan, which, tier, G.FanView.gnow());
     if (!r) return;
-    G.FanView.autoMark('tasks');
     G.Sfx && G.Sfx.play('coin');
     if (r.mailed) V.toast(G.t('fan.task.mailed'));
     else G.FanMisc.gain(V, r.rewards, G.t('fan.task.chest', { n: tier }));
@@ -85,7 +84,6 @@ G.FanCheckinView = G.FanCheckinView || {};
           : h('button.fan-btn.sm' + (t.done ? '.g' : '.b'), { disabled: !t.done, onclick: () => {
             const r = G.Fan.taskClaim(fan, t.id, G.FanView.gnow());
             if (!r) return;
-            G.FanView.autoMark('tasks');
             G.Sfx && G.Sfx.play('coin');
             V.toast(G.t('fan.task.ptsGot', { n: r.pts, total: r.total }));
             A.forget(); V.dirty();
@@ -103,7 +101,6 @@ G.FanCheckinView = G.FanCheckinView || {};
         h('div.grow', null, h('b', null, G.t('fan.ach.count', { n: got, all: list.length })), h('div.fan-sub', null, G.t('fan.ach.hint'))),
         n ? h('button.fan-btn.g.sm', { onclick: () => {
           const { dia } = G.Fan.achClaimAll(fan);
-          G.FanView.autoMark('tasks');
           if (dia) { G.Sfx && G.Sfx.play('coin'); G.FanMisc.gain(V, { dia }, G.t('fan.ach.title')); }
           A.forget(); V.dirty();
         } }, G.t('fan.qb.claimAll'), h('span.fan-qn', null, String(n))) : null)),
@@ -116,7 +113,6 @@ G.FanCheckinView = G.FanCheckinView || {};
           : h('button.fan-btn.sm' + (a.done ? '.g' : '.b'), { disabled: !a.done, onclick: () => {
             const r = G.Fan.achClaim(fan, a.id);
             if (!r) return;
-            G.FanView.autoMark('tasks');
             G.Sfx && G.Sfx.play('ach');
             V.toast(G.t('fan.ach.got', { name: G.t('fan.ach.' + a.id), n: r.dia }), 'unlock');
             A.forget(); V.dirty();
@@ -135,7 +131,6 @@ G.FanCheckinView = G.FanCheckinView || {};
     const claim = () => {
       const r = G.Fan.checkinClaim(fan, G.FanView.gnow());
       if (!r) return;
-      G.FanView.autoMark('checkin');
       G.Sfx && G.Sfx.play('coin');
       G.FanMisc.gain(V, sum(r.reward, r.newbie), G.t('fan.checkin.got', { n: r.day }));
       A.forget(); V.dirty();

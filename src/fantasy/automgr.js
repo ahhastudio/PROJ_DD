@@ -3,8 +3,8 @@
 //   정책은 밸런스 봇(tools/fanbot.js)과 하나다 — 봇도 A.manage(순서표 A.SEQ)를 부른다. 바꾸면 봇 결과가 바뀐다.
 //   ctx(넘기는 값 · 훅): rng(모집) · mods(트레이너, 봇은 없음) · bot(끝에 재시작 · 도전) · spendDia(다이아 쓰기) · focus(관심 명단 바꾸기)
 //     dia(src, fn) · gain(src, 보상) · pulls(n) · spireSeed() · note(key, v) · beforeDuel(fan, now) — 봇 집계용 훅(게임 상태엔 쓰지 않는다)
-//   게임 쪽(아래 「게임」): 항목마다 처음 한 번 직접 하면(화면이 A.mark) 열리고, 열린 항목은 기본 켜짐.
-//   판타지 게임 시각 10분마다(A.tick) · 창을 열 때 · 오프라인 정산 때 A.run. 기록은 fan.autoMgr.log(최근 30건).
+//   게임 쪽(아래 「게임」): ModPal 기능 4개(autoClaim · autoOps · autoGrow · autoSide = A.GROUPS 묶음)가 켜졌을 때만 돈다(2026-12-03 설계서).
+//   판타지 게임 시각 10분마다(A.tick) · 창을 열 때 · 오프라인 정산 때 A.run. 기록은 fan.autoMgr.log(최근 30건) — 화면은 ModPal(src/modpal/view_auto.js).
 G.FanAuto = G.FanAuto || {};
 (() => {
   const A = G.FanAuto, Fan = G.Fan, FD = G.FD;
@@ -390,13 +390,18 @@ G.FanAuto = G.FanAuto || {};
   };
   A.HOUR = HOUR;
 
-  // ══ 게임: 열림 · 켜짐 · 기록 ══
+  // ══ 게임: ModPal 기능 4개로 켜짐 · 항목 켜기/끄기 · 기록 ══
+  //   2026-12-03 설계서: 자동 관리는 게임 기능이 아니라 트레이너(ModPal) 기능 — 묶음 하나 = ModPal 토글 하나(개발 도구에서 개발 · 배포).
+  //   켜진 기능(mods.flag)의 묶음에서, 항목을 꺼 두지 않았고(fan.autoMgr.on, 기본 켜짐) 판타지에서 열린(A.avail) 항목만 돈다.
   A.GROUPS = [
     { id: 'claim', items: ['supply', 'checkin', 'mail', 'tasks', 'journal'] },
     { id: 'ops', items: ['quests', 'shop', 'recruit'] },
     { id: 'grow', items: ['level', 'awaken', 'team', 'gear', 'bond', 'kit'] },
     { id: 'side', items: ['spire', 'delve', 'duel', 'hunt', 'puzzle', 'modeShop'] },
   ];
+  A.FEAT = { claim: 'autoClaim', ops: 'autoOps', grow: 'autoGrow', side: 'autoSide' };   // 묶음 → ModPal 기능 id
+  A.GROUP_OF_FEAT = {};
+  for (const g in A.FEAT) A.GROUP_OF_FEAT[A.FEAT[g]] = g;
   A.ITEMS = [].concat(...A.GROUPS.map(g => g.items));
   const GROUP_OF = {};
   for (const g of A.GROUPS) for (const it of g.items) GROUP_OF[it] = g.id;
@@ -413,7 +418,8 @@ G.FanAuto = G.FanAuto || {};
   };
   A.LOG_MAX = 30;
   A.EVERY_MS = 10 * 60 * 1000;   // 판타지 게임 시각 10분마다
-  A.newState = () => ({ seen: {}, on: {}, grp: {}, log: [], unread: 0, last: 0, n: 0, today: { d: '', n: {} }, delveRun: '' });
+  // on: 항목 켜기/끄기 · readT: 묶음별로 읽은 마지막 기록 시각(그 뒤 기록 = 새 기록, ModPal 빨간 점)
+  A.newState = () => ({ on: {}, log: [], readT: {}, last: 0, n: 0, today: { d: '', n: {} }, delveRun: '' });
   const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
   const fin = x => typeof x === 'number' && Number.isFinite(x);
   const cleanEntry = e => {
@@ -424,14 +430,13 @@ G.FanAuto = G.FanAuto || {};
     if (Array.isArray(e.h)) out.h = e.h.filter(id => typeof id === 'string' && FD.HERO[id]).slice(0, 10);
     return out;
   };
-  // 저장에서 읽은 값 다듬기: 모르는 항목 · 틀린 값은 버리고, 깨졌으면 빈 기본값
+  // 저장에서 읽은 값 다듬기: 모르는 항목 · 틀린 값은 버리고, 깨졌으면 빈 기본값. 옛 저장(게임 자동 관리)의 seen · grp · unread는 버린다
   A.clean = x => {
     const m = A.newState();
     if (!isObj(x)) return m;
-    for (const k of ['seen', 'on']) if (isObj(x[k])) for (const it of A.ITEMS) if (typeof x[k][it] === 'boolean' && (k === 'on' || x[k][it])) m[k][it] = x[k][it];
-    if (isObj(x.grp)) for (const g of A.GROUPS) if (typeof x.grp[g.id] === 'boolean') m.grp[g.id] = x.grp[g.id];
+    if (isObj(x.on)) for (const it of A.ITEMS) if (typeof x.on[it] === 'boolean') m.on[it] = x.on[it];
     if (Array.isArray(x.log)) m.log = x.log.slice(0, A.LOG_MAX).map(cleanEntry).filter(Boolean);
-    if (Number.isInteger(x.unread) && x.unread > 0) m.unread = Math.min(x.unread, m.log.length);
+    if (isObj(x.readT)) for (const g of A.GROUPS) if (fin(x.readT[g.id])) m.readT[g.id] = x.readT[g.id];
     if (fin(x.last) && x.last >= 0) m.last = x.last;
     if (Number.isInteger(x.n) && x.n >= 0) m.n = x.n;
     if (typeof x.delveRun === 'string') m.delveRun = x.delveRun;
@@ -442,20 +447,31 @@ G.FanAuto = G.FanAuto || {};
     return m;
   };
   A.st = fan => { if (!isObj(fan.autoMgr)) fan.autoMgr = A.newState(); return fan.autoMgr; };
-  A.seen = (fan, it) => !!(isObj(fan.autoMgr) && fan.autoMgr.seen[it]);
-  A.anySeen = fan => isObj(fan.autoMgr) && Object.keys(fan.autoMgr.seen).length > 0;
-  A.groupOn = (fan, gid) => !(isObj(fan.autoMgr) && fan.autoMgr.grp[gid] === false);
-  // 켜짐: 열렸고(첫 사용) · 꺼 두지 않았고(열린 항목은 기본 켜짐)
-  A.isOn = (fan, it) => A.seen(fan, it) && fan.autoMgr.on[it] !== false;
-  // 첫 사용 표시(화면에서 플레이어가 직접 했을 때만 부른다). 새로 열렸으면 true
-  A.mark = (fan, it) => {
-    if (!A.ITEMS.includes(it) || A.seen(fan, it)) return false;
-    A.st(fan).seen[it] = true;
-    return true;
-  };
+  // ModPal 기능이 켜졌나(mods = G.MP.mods 결과 · 없으면 꺼짐)
+  A.featOn = (mods, gid) => !!(mods && typeof mods.flag === 'function' && A.FEAT[gid] && mods.flag(A.FEAT[gid]));
+  A.anyOn = mods => A.GROUPS.some(g => A.featOn(mods, g.id));
+  // 항목 켜짐(기본 켜짐 — 꺼 둔 것만 false)
+  A.isOn = (fan, it) => !(isObj(fan.autoMgr) && isObj(fan.autoMgr.on) && fan.autoMgr.on[it] === false);
+  // 지금 돌 항목인가: 묶음 기능이 켜졌고 · 항목을 꺼 두지 않았고 · 판타지에서 열렸다
+  A.live = (fan, it, mods) => A.featOn(mods, GROUP_OF[it]) && A.isOn(fan, it) && A.avail(fan, it);
   A.setOn = (fan, it, v) => { if (A.ITEMS.includes(it)) A.st(fan).on[it] = !!v; };
-  A.setGroup = (fan, gid, v) => { if (A.GROUPS.some(g => g.id === gid)) A.st(fan).grp[gid] = !!v; };
-  A.readLog = fan => { if (isObj(fan.autoMgr)) fan.autoMgr.unread = 0; };
+  // 새 기록: 묶음별 읽은 시각 뒤에 남은 기록 수
+  const logOf = fan => (isObj(fan.autoMgr) && Array.isArray(fan.autoMgr.log) ? fan.autoMgr.log : []);
+  const readOf = (fan, gid) => (isObj(fan.autoMgr) && isObj(fan.autoMgr.readT) && fin(fan.autoMgr.readT[gid]) ? fan.autoMgr.readT[gid] : -Infinity);
+  A.logIn = (fan, gid) => logOf(fan).filter(e => GROUP_OF[e.it] === gid);
+  A.unreadIn = (fan, gid) => { const r = readOf(fan, gid); return A.logIn(fan, gid).filter(e => e.t > r).length; };
+  A.anyUnread = fan => A.GROUPS.some(g => A.unreadIn(fan, g.id) > 0);
+  // 읽음 표시: gid 묶음(없으면 모두)의 가장 늦은 기록 시각까지
+  A.readLog = (fan, gid) => {
+    if (!isObj(fan.autoMgr)) return;
+    const m = fan.autoMgr;
+    if (!isObj(m.readT)) m.readT = {};
+    for (const g of A.GROUPS) {
+      if (gid != null && g.id !== gid) continue;
+      const ts = A.logIn(fan, g.id).map(e => e.t);
+      if (ts.length) m.readT[g.id] = Math.max(readOf(fan, g.id), ...ts);
+    }
+  };
   const today = (m, now) => { const d = Fan.dayKey(now); if (m.today.d !== d) m.today = { d, n: {} }; return m.today; };
   A.todayN = (fan, it, now) => (isObj(fan.autoMgr) && fan.autoMgr.today.d === Fan.dayKey(now) ? fan.autoMgr.today.n[it] || 0 : 0);
 
@@ -469,14 +485,16 @@ G.FanAuto = G.FanAuto || {};
     tasks: Object.keys((fan.tasks && fan.tasks.claimed) || {}).length,
     bought: Object.values((fan.modeShop && fan.modeShop.bought) || {}).reduce((s, v) => s + v, 0),
   });
-  // 한 번 돌리기: 열리고 켜진 항목만 봇과 같은 순서로. 돌려주는 값 = 이번에 남긴 기록들
+  // 한 번 돌리기: 켜진 기능의 항목만 봇과 같은 순서로(opts.mods = ModPal mods). 돌려주는 값 = 이번에 남긴 기록들
   A.run = (fan, now, opts = {}) => {
+    const mods = opts.mods;
+    if (!A.anyOn(mods)) return [];
     const m = A.st(fan);
     m.last = now;
     const sideLive = !!Fan.sideLive(fan), spireLive = !!(Fan.spireLive && Fan.spireLive(fan));
     const gate = st => {
       const it = itemOf(st);
-      if (!A.isOn(fan, it) || !A.groupOn(fan, GROUP_OF[it]) || !A.avail(fan, it)) return false;
+      if (!A.live(fan, it, mods)) return false;
       if (sideLive && SIDE.includes(st)) return false;   // 플레이어가 하는 곁 전투를 닫지 않는다
       if (spireLive && st === 'spire') return false;
       return true;
@@ -487,7 +505,7 @@ G.FanAuto = G.FanAuto || {};
     const rng = G.rng(fan.rs);
     let pulled = false;
     const ctx = {
-      rng, mods: opts.mods, spendDia: false, focus: false, game: true,
+      rng, mods, spendDia: false, focus: false, game: true,
       delveMine: R => R.key === m.delveRun,
       note: key => { if (key === 'delveStart' && fan.delve && fan.delve.run) m.delveRun = fan.delve.run.key; },
       spireSeed: () => { m.n = (m.n + 1) >>> 0; return (m.n * 2654435761 + 17) >>> 0; },
@@ -516,16 +534,13 @@ G.FanAuto = G.FanAuto || {};
       out.push(ent);
       if (ent.n) td.n[it] = (td.n[it] || 0) + ent.n;
     }
-    if (out.length) {
-      m.log = out.concat(m.log).slice(0, A.LOG_MAX);
-      m.unread = Math.min(A.LOG_MAX, m.unread + out.length);
-    }
+    if (out.length) m.log = out.concat(m.log).slice(0, A.LOG_MAX);
     return out;
   };
-  // 시계에서 부른다: 열린 항목이 없으면 아무것도 하지 않는다(autoMgr도 만들지 않는다). 10분이 지났으면 한 번
+  // 시계에서 부른다: 켜진 자동 기능이 없으면 아무것도 하지 않는다(autoMgr도 만들지 않는다). 10분이 지났으면 한 번
   A.tick = (fan, now, mods) => {
-    if (!fan || !A.anySeen(fan)) return null;
-    const m = fan.autoMgr;
+    if (!fan || !A.anyOn(mods)) return null;
+    const m = A.st(fan);
     if (m.last && now - m.last < A.EVERY_MS && now >= m.last) return null;
     return A.run(fan, now, { mods });
   };

@@ -32,7 +32,7 @@ G.Clock = G.Clock || {};
     const gnow = C.fanNow(w, now);
     try {
       const m = mods || C.fanMods(w, now);
-      const r = force ? (G.FanAuto.anySeen(w.fan) ? G.FanAuto.run(w.fan, gnow, { mods: m }) : null) : G.FanAuto.tick(w.fan, gnow, m);
+      const r = force ? (G.FanAuto.anyOn(m) ? G.FanAuto.run(w.fan, gnow, { mods: m }) : null) : G.FanAuto.tick(w.fan, gnow, m);   // ModPal 자동 기능이 켜졌을 때만
       if (r && r.length && events) events.push({ type: 'fanAuto', entries: r });
       return r;
     } catch (e) {
@@ -67,7 +67,7 @@ G.Clock = G.Clock || {};
         for (const e of G.Fan.tick(w.fan, sec * fanMul * gm, mods, C.fanNow(w, now))) events.push(e);
         const bt = b0 || G.Fan.battle(w.fan);
         if (bt && C.fanBattleHook && bt.ev.length) C.fanBattleHook(bt, bt.ev);
-        // 자동 관리: 판타지 게임 시각 10분마다(열린 항목이 없으면 아무것도 안 한다)
+        // 자동 관리: 판타지 게임 시각 10분마다(ModPal 자동 기능이 꺼져 있으면 아무것도 안 한다)
         if (G.FanAuto) C.fanAuto(w, now, mods, events);
       }
       if (G.MP && w.mp2) for (const e of G.MP.tick(w, sec, now, fanRunNow)) events.push(e);
