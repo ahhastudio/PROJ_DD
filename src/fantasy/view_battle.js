@@ -60,6 +60,7 @@ G.FanBattleView = G.FanBattleView || {};
       } else if (e.t === 'die') {
         const d = unitOf(bt, e.who); if (d) S.fx.push({ k: 'poof', key: d.key, at });
       }
+      if (G.FanModFx) G.FanModFx.onEv(S, bt, e, at);   // ModPal 장면(무적 튕김 · 재화 분수 · 깨짐)
     });
   };
   // 시계 훅(캠페인 전투): 연출 큐 + 끝나면 승리 · 패배 창
@@ -81,7 +82,7 @@ G.FanBattleView = G.FanBattleView || {};
   };
   const anim = (S, u) => S.anim[u.key] || (S.anim[u.key] = { atk: -1e9, hit: -1e9 });
   const pop = (S, u, at, text, color, size) => S.pops.push({ key: u.key, at, text, color, size, dx: (Math.random() - 0.5) * 26 });
-  const resetFor = (S, bt) => { S.bt = bt; S.anim = {}; S.pops = []; S.fx = []; S.cut = null; S.ptSig = null; };
+  const resetFor = (S, bt) => { S.bt = bt; S.anim = {}; S.pops = []; S.fx = []; S.cut = null; S.ptSig = null; S.mfx = null; };
 
   // 시계에서 온 결과(클리어 보상)
   B.onResult = (V, e) => {
@@ -131,6 +132,7 @@ G.FanBattleView = G.FanBattleView || {};
     const g = cv.getContext('2d');
     if (bt && bt !== S.bt) resetFor(S, bt);
     g.drawImage(background(W, H, ch), 0, 0);
+    if (G.FanModFx) G.FanModFx.paintBg(g, W, H, dpr, now);   // ModPal 배속: 빨리 흐르는 구름
     if (!bt) return;
     const size = Math.round(Math.min(H * 0.32, W * 0.22)), t = now / 1000;
     // 그림자 → 유닛(아래쪽이 앞)
@@ -149,7 +151,8 @@ G.FanBattleView = G.FanBattleView || {};
       else { img = G.FanArt.monster(u.ref, pose, t + u.i * 0.29, Math.round(size * 1.1)); sc = 1; }
       if (img) {
         const iw = img.width * sc, ih = img.height * sc, top = y - ih * (heroish ? 0.88 : 0.95);
-        if (heroish && u.side !== 'a') {
+        if (G.FanModFx && G.FanModFx.drawUnit(g, img, u, x + lunge + shake, top, iw, ih, heroish && u.side !== 'a', dir, size, dpr, now, lunge)) { /* ModPal 잔상 · RGB 갈라짐 */ }
+        else if (heroish && u.side !== 'a') {
           g.save(); g.translate(x + lunge + shake, 0); g.scale(-1, 1);
           g.drawImage(img, -iw / 2, top, iw, ih); g.restore();
         } else g.drawImage(img, x - iw / 2 + lunge + shake, top, iw, ih);
@@ -161,6 +164,7 @@ G.FanBattleView = G.FanBattleView || {};
       }
     }
     if (G.FanModFx) G.FanModFx.paint(g, bt, W, H, size, dpr, now, slotXY);
+    if (G.FanModFx) G.FanModFx.paintFx(S, cv, g, bt, W, H, size, dpr, now, slotXY);   // ModPal 파티클 · 흐름선
     // 효과: 베기 · 사라짐 · 스킬 이름
     S.fx = S.fx.filter(f => now - f.at < 600);
     for (const f of S.fx) {
@@ -252,7 +256,9 @@ G.FanBattleView = G.FanBattleView || {};
     S.endEl = h('div.fan-end', { hidden: true });
     // 전투 기록은 메인 화면에 늘어놓지 않고 버튼 → 팝업(장면을 크게 쓴다)
     const statBtn = h('button.fan-statbtn', { onclick: () => openStats(V), title: G.t('fan.ui.bstats') }, V.icon('stats'));
-    const scene = h('div.fan-scene', null, S.canvas, S.banner, S.ctrl, S.chest, statBtn, S.endEl);
+    // 왼쪽 위: 스테이지 이름표 + 그 아래 ModPal 오버레이(트레이너 패널)
+    const tl = h('div.fan-tl', null, S.banner, G.FanModFx ? G.FanModFx.ovEl() : null);
+    const scene = h('div.fan-scene', null, S.canvas, tl, S.ctrl, S.chest, statBtn, S.endEl);
     S.act = h('div.fan-actbar');
     S.pt = h('div.fan-ptbar');
     // 졌을 때 「강해지는 법」: 장면 위 작은 팝업(장면 크기는 그대로)
