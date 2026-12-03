@@ -378,4 +378,141 @@ G.FanAuto = G.FanAuto || {};
     }
   };
   A.HOUR = HOUR;
+
+  // ══ 게임: 열림 · 켜짐 · 기록 ══
+  A.GROUPS = [
+    { id: 'claim', items: ['supply', 'checkin', 'mail', 'tasks', 'journal'] },
+    { id: 'ops', items: ['quests', 'shop', 'recruit'] },
+    { id: 'grow', items: ['level', 'awaken', 'team', 'gear', 'bond', 'kit'] },
+    { id: 'side', items: ['spire', 'delve', 'duel', 'hunt', 'puzzle', 'modeShop'] },
+  ];
+  A.ITEMS = [].concat(...A.GROUPS.map(g => g.items));
+  const GROUP_OF = {};
+  for (const g of A.GROUPS) for (const it of g.items) GROUP_OF[it] = g.id;
+  A.GROUP_OF = GROUP_OF;
+  // 순서표 단계 → 항목
+  A.ITEM_OF = { rush: 'supply', charm: 'kit', familiar: 'kit', keepsake: 'kit', charmUp: 'kit' };
+  const itemOf = st => A.ITEM_OF[st] || st;
+  // 그 기능이 게임에서 열렸나(스테이지 해금). 해금 열쇠 = G.Fan.UNLOCK
+  A.UNLOCK_KEY = { journal: 'journal', quests: 'quests', recruit: 'recruit', awaken: 'awaken', bond: 'bond', spire: 'spire', delve: 'delve', duel: 'duel', hunt: 'hunt', puzzle: 'puzzle', modeShop: 'delve', kit: 'charm' };
+  A.avail = (fan, it) => {
+    if (it === 'kit') return !!(fan.unlocked.charm || fan.unlocked.familiar || fan.unlocked.keepsake);
+    const k = A.UNLOCK_KEY[it];
+    return !k || !!fan.unlocked[k];
+  };
+  A.LOG_MAX = 30;
+  A.EVERY_MS = 10 * 60 * 1000;   // 판타지 게임 시각 10분마다
+  A.newState = () => ({ seen: {}, on: {}, grp: {}, log: [], unread: 0, last: 0, n: 0, today: { d: '', n: {} } });
+  const isObj = x => x != null && typeof x === 'object' && !Array.isArray(x);
+  const fin = x => typeof x === 'number' && Number.isFinite(x);
+  const cleanEntry = e => {
+    if (!isObj(e) || !fin(e.t) || !A.ITEMS.includes(e.it) || !fin(e.n) || !isObj(e.g)) return null;
+    const g = {};
+    for (const k in e.g) if (FD.CURRENCIES.includes(k) && fin(e.g[k])) g[k] = e.g[k];
+    const out = { t: e.t, it: e.it, g, n: Math.max(0, Math.floor(e.n)) };
+    if (Array.isArray(e.h)) out.h = e.h.filter(id => typeof id === 'string' && FD.HERO[id]).slice(0, 10);
+    return out;
+  };
+  // 저장에서 읽은 값 다듬기: 모르는 항목 · 틀린 값은 버리고, 깨졌으면 빈 기본값
+  A.clean = x => {
+    const m = A.newState();
+    if (!isObj(x)) return m;
+    for (const k of ['seen', 'on']) if (isObj(x[k])) for (const it of A.ITEMS) if (typeof x[k][it] === 'boolean' && (k === 'on' || x[k][it])) m[k][it] = x[k][it];
+    if (isObj(x.grp)) for (const g of A.GROUPS) if (typeof x.grp[g.id] === 'boolean') m.grp[g.id] = x.grp[g.id];
+    if (Array.isArray(x.log)) m.log = x.log.slice(0, A.LOG_MAX).map(cleanEntry).filter(Boolean);
+    if (Number.isInteger(x.unread) && x.unread > 0) m.unread = Math.min(x.unread, m.log.length);
+    if (fin(x.last) && x.last >= 0) m.last = x.last;
+    if (Number.isInteger(x.n) && x.n >= 0) m.n = x.n;
+    if (isObj(x.today) && typeof x.today.d === 'string' && isObj(x.today.n)) {
+      m.today.d = x.today.d;
+      for (const it of A.ITEMS) if (fin(x.today.n[it]) && x.today.n[it] > 0) m.today.n[it] = x.today.n[it];
+    }
+    return m;
+  };
+  A.st = fan => { if (!isObj(fan.autoMgr)) fan.autoMgr = A.newState(); return fan.autoMgr; };
+  A.seen = (fan, it) => !!(isObj(fan.autoMgr) && fan.autoMgr.seen[it]);
+  A.anySeen = fan => isObj(fan.autoMgr) && Object.keys(fan.autoMgr.seen).length > 0;
+  A.groupOn = (fan, gid) => !(isObj(fan.autoMgr) && fan.autoMgr.grp[gid] === false);
+  // 켜짐: 열렸고(첫 사용) · 꺼 두지 않았고(열린 항목은 기본 켜짐)
+  A.isOn = (fan, it) => A.seen(fan, it) && fan.autoMgr.on[it] !== false;
+  // 첫 사용 표시(화면에서 플레이어가 직접 했을 때만 부른다). 새로 열렸으면 true
+  A.mark = (fan, it) => {
+    if (!A.ITEMS.includes(it) || A.seen(fan, it)) return false;
+    A.st(fan).seen[it] = true;
+    return true;
+  };
+  A.setOn = (fan, it, v) => { if (A.ITEMS.includes(it)) A.st(fan).on[it] = !!v; };
+  A.setGroup = (fan, gid, v) => { if (A.GROUPS.some(g => g.id === gid)) A.st(fan).grp[gid] = !!v; };
+  A.readLog = fan => { if (isObj(fan.autoMgr)) fan.autoMgr.unread = 0; };
+  const today = (m, now) => { const d = Fan.dayKey(now); if (m.today.d !== d) m.today = { d, n: {} }; return m.today; };
+  A.todayN = (fan, it, now) => (isObj(fan.autoMgr) && fan.autoMgr.today.d === Fan.dayKey(now) ? fan.autoMgr.today.n[it] || 0 : 0);
+
+  // 항목 하나가 한 일(n): 첨탑은 오른 층, 우편은 받은 수, 나머지는 누적 행동 수(fan.total) 차이
+  const TOTAL_KEY = { supply: 'claimSupply', checkin: 'checkin', quests: 'quest', shop: 'shopBuy', recruit: 'recruit', level: 'levelUp', awaken: 'awaken', spire: 'spire', delve: 'delve', duel: 'duel', hunt: 'hunt', puzzle: 'puzzle' };
+  const SIDE = ['puzzle', 'delve', 'hunt', 'duel'];
+  const measure = fan => ({
+    cur: Object.assign({}, fan.cur), total: Object.assign({}, fan.total),
+    floors: fan.spire ? Fan.spireKinds().reduce((a, k) => a + (fan.spire[k] || 0), 0) : 0,
+    mails: Fan.mailList(fan).filter(m => m.claimed).length,
+    tasks: Fan.taskList ? Object.keys(fan.tasks.claimed || {}).length : 0,
+  });
+  // 한 번 돌리기: 열리고 켜진 항목만 봇과 같은 순서로. 돌려주는 값 = 이번에 남긴 기록들
+  A.run = (fan, now, opts = {}) => {
+    const m = A.st(fan);
+    m.last = now;
+    const sideLive = !!Fan.sideLive(fan), spireLive = !!(Fan.spireLive && Fan.spireLive(fan));
+    const gate = st => {
+      const it = itemOf(st);
+      if (!A.isOn(fan, it) || !A.groupOn(fan, GROUP_OF[it]) || !A.avail(fan, it)) return false;
+      if (sideLive && SIDE.includes(st)) return false;   // 플레이어가 하는 곁 전투를 닫지 않는다
+      if (spireLive && st === 'spire') return false;
+      return true;
+    };
+    if (!A.SEQ.some(gate)) return [];
+    const acc = {};   // 항목 → { g, n, h }
+    const hit = it => (acc[it] = acc[it] || { g: {}, n: 0, h: [] });
+    const rng = G.rng(fan.rs);
+    let pulled = false;
+    const ctx = {
+      rng, mods: opts.mods, spendDia: false, focus: false,
+      spireSeed: () => { m.n = (m.n + 1) >>> 0; return (m.n * 2654435761 + 17) >>> 0; },
+      pulls: (n, r) => { pulled = true; for (const x of (r && r.got) || []) if (x.isNew || x.rarity === 'ssr' || x.rarity === 'wanderer') hit('recruit').h.push(x.id); },
+    };
+    const team0 = fan.team.join();
+    A.manage(fan, now, ctx, gate, (st, fn) => {
+      const it = itemOf(st), b = measure(fan);
+      fn();
+      const a = measure(fan), e = hit(it);
+      for (const k in a.cur) { const d = a.cur[k] - (b.cur[k] || 0); if (d) e.g[k] = (e.g[k] || 0) + d; }
+      if (it === 'spire') e.n += a.floors - b.floors;
+      else if (it === 'mail') e.n += a.mails - b.mails;
+      else if (it === 'tasks') e.n += Math.max(0, a.tasks - b.tasks);
+      else if (TOTAL_KEY[it]) e.n += (a.total[TOTAL_KEY[it]] || 0) - (b.total[TOTAL_KEY[it]] || 0);
+    });
+    if (pulled) fan.rs = rng.state();
+    if (fan.team.join() !== team0) Fan.restart(fan);   // 진형이 바뀌었으면 캠페인 전투를 새로
+    const out = [], td = today(m, now);
+    for (const it of A.ITEMS) {
+      const e = acc[it];
+      if (!e) continue;
+      for (const k in e.g) if (Math.abs(e.g[k]) < 1e-9) delete e.g[k];
+      if (!e.n && !Object.keys(e.g).length) continue;   // 아무 일도 없었으면 남기지 않는다
+      const ent = { t: now, it, g: e.g, n: Math.max(0, e.n) };
+      if (e.h.length) ent.h = e.h.slice(0, 10);
+      out.push(ent);
+      if (ent.n) td.n[it] = (td.n[it] || 0) + ent.n;
+    }
+    if (out.length) {
+      m.log = out.concat(m.log).slice(0, A.LOG_MAX);
+      m.unread = Math.min(A.LOG_MAX, m.unread + out.length);
+    }
+    return out;
+  };
+  // 시계에서 부른다: 열린 항목이 없으면 아무것도 하지 않는다(autoMgr도 만들지 않는다). 10분이 지났으면 한 번
+  A.tick = (fan, now, mods) => {
+    if (!fan || !A.anySeen(fan)) return null;
+    const m = fan.autoMgr;
+    if (m.last && now - m.last < A.EVERY_MS && now >= m.last) return null;
+    return A.run(fan, now, { mods });
+  };
 })();

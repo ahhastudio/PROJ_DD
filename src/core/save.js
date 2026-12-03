@@ -251,6 +251,7 @@ G.Save = G.Save || {};
       if (!validModeShop(f.modeShop)) f.modeShop = G.Fan.newModeShop();   // 깨진 모드 상점 칸만 기본값
       if (!validKeepsake(f.keepsake)) f.keepsake = {};   // 깨진 애장 무기 칸만 기본값
       if (!(fin(f.clockOff) && f.clockOff >= 0)) f.clockOff = 0;   // 깨진 게임 시계만 0
+      if (G.FanAuto) f.autoMgr = G.FanAuto.clean(f.autoMgr);       // 자동 관리(옛 저장엔 없다 → 빈 기본값, 틀린 값은 버림)
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
