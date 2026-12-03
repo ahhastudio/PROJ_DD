@@ -9,6 +9,7 @@ const NOW = new Date(2026, 11, 2, 12).getTime();
 const world = nodes => {
   const w = G.Save.newWorld(3, NOW);
   w.dev = Dev.newState();
+  w.dev.stats.peak = 1e9;   // 요청(ask)은 다 온 상태(템포 1차)
   Object.assign(w.dev.nodes, nodes || {});
   return w;
 };

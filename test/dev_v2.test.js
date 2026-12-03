@@ -91,7 +91,7 @@ test('v2_card_forecast_users_money_eta', () => {
   w.dev.users = Dev.usersTarget(w);
   const f = Dev.forecast(w, 'gold');
   assert.ok(f && f.sec > 0 && f.users > 0 && f.money > 0, JSON.stringify(f));
-  assert.strictEqual(Math.round(f.sec), Dev.next(w, 'gold').need, '개발 시간 = 필요량 / 속도');
+  assert.ok(Math.abs(f.sec - Dev.next(w, 'gold').need / Dev.CFG.devRate) < 1e-6, '개발 시간 = 필요량 / 속도');
   // 사용자 +X = 한 개 더 출시했을 때 목표 사용자의 차이
   const t0 = Dev.usersTarget(w);
   owned(w, 'gold');

@@ -25,7 +25,7 @@ G.Dev = G.Dev || {};
     N('core.nextgame', 'C', 18, 2, 1, 7, ['core.laptop'], [{ flag: 'nextgame' }], { cond: 'ending', cap: true }),
     // ── S 게임 속도: Lv n = gameSpeed n단계 개발 열기. 레벨마다 다른 가지를 하나씩 요구해 배속만 파지 못하게 한다 ──
     N('spd.clock', 'S', 18, 11, 7, 0, ['core.laptop'], [{ fam: 'spd.open', add: 1 }],
-      { lvPre: { 2: [{ feat: 'gameSpeed' }], 3: ['us.button'], 4: ['qa.trycatch'], 5: ['pt.diff'], 6: ['us.pro'], 7: [{ id: 'ana.multi', lv: 2 }] } }),
+      { lvPre: { 2: [{ feat: 'gameSpeed' }], 3: ['us.button'], 4: ['qa.trycatch'], 5: ['pt.diff'], 6: ['us.pro'], 7: [{ id: 'ana.multi', lv: 3 }] } }),   // 템포 1차(2026-12-03): ×8은 다중 실행기 Lv3 뒤(Lv2 → 3)
     N('spd.smooth', 'S', 18, 8, 3, 3, [{ id: 'spd.clock', lv: 3 }], [{ fam: 'spd.risk', add: 0.05 }]),   // 프레임 보간기: 배속 과부하 −
     N('spd.cable', 'S', 17, 8, 3, 1, ['spd.smooth'], [{ fam: 'spd.risk', add: 0.05 }]),
     N('spd.paste', 'S', 19, 8, 3, 1, ['spd.smooth'], [{ fam: 'spd.risk', add: 0.05 }]),
@@ -80,14 +80,14 @@ G.Dev = G.Dev || {};
     N('qa.replies', 'Q', 3, 19, 2, 5, ['qa.changelog'], [{ fam: 'event.hit', add: 0.1 }]),
     N('qa.emoji', 'Q', 3, 18, 3, 3, ['qa.replies'], [{ fam: 'event.hit', add: 0.05 }]),
     N('qa.calm', 'Q', 2, 19, 3, 3, ['qa.replies'], [{ fam: 'event.hit', add: 0.05 }]),
-    N('qa.feature', 'Q', 3, 26, 1, 6, ['qa.buffer', 'qa.replies'], [{ flag: 'feature' }, { fam: 'gauge.decay', add: 1 }], { cap: true }),
+    N('qa.feature', 'Q', 3, 26, 1, 6, ['qa.buffer', 'qa.replies'], [{ flag: 'feature' }, { fam: 'gauge.decay', add: 1 }], { cap: true, cost0: 90000 }),   // 템포 1차(2026-12-03): 77000 → 90000
     // ── P 패치 대응(Task 12) ──
     N('pt.diff', 'P', 21, 19, 3, 2, ['core.laptop'], [{ fam: 'need.fix', add: 0.1 }, { flag: 'diff' }], { cond: 'firstPatch' }),
     N('pt.tracer', 'P', 24, 19, 3, 3, ['pt.diff'], [{ fam: 'need.fix', add: 0.05 }]),
     N('pt.archive', 'P', 24, 18, 3, 1, ['pt.tracer'], [{ fam: 'need.fix', add: 0.05 }]),
     N('pt.scan', 'P', 27, 19, 3, 3, ['pt.tracer'], [{ fam: 'patch.break', add: 0.05 }]),
     N('pt.watch', 'P', 27, 18, 3, 1, ['pt.scan'], [{ fam: 'patch.break', add: 0.05 }]),
-    N('pt.notice', 'P', 21, 23, 1, 3, ['pt.diff'], [{ flag: 'notice' }]),
+    N('pt.notice', 'P', 21, 23, 1, 3, ['pt.diff'], [{ flag: 'notice' }], { cost0: 8600 }),   // 템포 1차(2026-12-03): 6300 → 8600
     N('pt.hotfix', 'P', 27, 23, 2, 4, ['pt.tracer'], [{ fam: 'patch.loss', add: 0.1 }]),
     N('pt.coupon', 'P', 27, 24, 3, 2, ['pt.hotfix'], [{ fam: 'patch.loss', add: 0.05 }]),
     N('pt.status', 'P', 26, 23, 3, 2, ['pt.hotfix'], [{ fam: 'patch.loss', add: 0.05 }]),
@@ -97,7 +97,7 @@ G.Dev = G.Dev || {};
     N('pt.skipupdate', 'P', 30, 23, 2, 5, ['pt.hotfix'], [{ fam: 'patch.rating', add: 0.1 }]),
     N('pt.oldver', 'P', 30, 24, 3, 3, ['pt.skipupdate'], [{ fam: 'patch.rating', add: 0.05 }]),
     N('pt.faq', 'P', 30, 22, 3, 3, ['pt.skipupdate'], [{ fam: 'patch.rating', add: 0.05 }]),
-    N('pt.ahead', 'P', 33, 21, 1, 7, ['pt.autofix', 'pt.skipupdate'], [{ flag: 'ahead' }], { cap: true }),
+    N('pt.ahead', 'P', 33, 21, 1, 7, ['pt.autofix', 'pt.skipupdate'], [{ flag: 'ahead' }], { cap: true, cost0: 180000 }),   // 템포 1차(2026-12-03): 560000 → 180000
     // ── U 사용자 · 판매 ──
     N('us.button', 'U', 21, 11, 3, 0, ['core.laptop'], [{ fam: 'users.mul', add: 0.3 }]),
     N('us.ramen', 'U', 21, 7, 15, 1, ['core.laptop'], [{ fam: 'price', add: [0.25, 0.25, 0.25, 0.25, ...Array(11).fill(0.05)] }], { costGrow: 1.06 }),   // 깊은 레벨: 앞 4레벨은 옛 값
@@ -105,7 +105,7 @@ G.Dev = G.Dev || {};
     N('us.billing', 'U', 22, 3, 5, 0, ['us.vault'], [{ fam: 'offline.h', add: 0.2 }]),
     N('us.hype', 'U', 24, 11, 3, 2, ['us.button'], [{ fam: 'users.grow', add: 0.3 }]),
     N('us.sns', 'U', 24, 10, 3, 0, ['us.hype'], [{ fam: 'users.grow', add: 0.2 }]),
-    N('us.vote', 'U', 21, 15, 1, 2, ['us.button'], [{ flag: 'vote' }]),
+    N('us.vote', 'U', 21, 15, 1, 2, ['us.button'], [{ flag: 'vote' }], { cost0: 2100 }),   // 템포 1차(2026-12-03): 2000 → 2100
     N('us.howto', 'U', 24, 15, 3, 3, ['us.hype'], [{ fam: 'users.burst', add: 0.15 }]),
     N('us.blog', 'U', 24, 16, 3, 1, ['us.howto'], [{ fam: 'users.burst', add: 0.15 }]),
     N('us.lang1', 'U', 27, 11, 2, 3, ['us.hype'], [{ fam: 'users.cap', add: 0.2 }]),
@@ -117,7 +117,7 @@ G.Dev = G.Dev || {};
     N('us.mirror', 'U', 30, 11, 3, 4, ['us.lang1'], [{ fam: 'users.cap', add: 0.5 }]),
     N('us.cdn', 'U', 30, 10, 3, 2, ['us.mirror'], [{ fam: 'users.cap', add: 0.3 }]),
     N('us.backup', 'U', 30, 12, 3, 2, ['us.mirror'], [{ fam: 'users.cap', add: 0.2 }]),
-    N('us.cm', 'U', 27, 15, 1, 4, ['us.howto'], [{ flag: 'cm' }]),   // 사건 자동 응답(story.js)
+    N('us.cm', 'U', 27, 15, 1, 4, ['us.howto'], [{ flag: 'cm' }], { cost0: 21000 }),   // 사건 자동 응답(story.js)
     N('us.lifetime', 'U', 27, 7, 3, 4, ['us.pro'], [{ fam: 'users.lump', add: 15 }]),   // 새 사용자 1명 = 단가 n초치 일시금
     N('us.gift', 'U', 27, 6, 5, 2, ['us.lifetime'], [{ fam: 'users.lump', add: 6 }]),
     N('us.early', 'U', 27, 8, 5, 2, ['us.lifetime'], [{ fam: 'users.lump', add: 3 }]),
@@ -128,7 +128,7 @@ G.Dev = G.Dev || {};
     N('us.voice', 'U', 33, 12, 3, 3, ['us.lang2'], [{ fam: 'users.cap', add: 0.2 }]),
     N('us.region', 'U', 34, 11, 3, 3, ['us.lang2'], [{ fam: 'users.cap', add: 0.2 }]),
     N('us.meme', 'U', 30, 15, 1, 5, ['us.cm'], [{ flag: 'meme' }]),   // 별점 테러 → 사용자 +(story.js)
-    N('us.thatapp', 'U', 33, 7, 1, 7, ['us.proplus', 'us.lang2', 'us.meme'], [{ fam: 'users.top', add: 1 }, { flag: 'thatapp' }], { cap: true }),
+    N('us.thatapp', 'U', 33, 7, 1, 7, ['us.proplus', 'us.lang2', 'us.meme'], [{ fam: 'users.top', add: 1 }, { flag: 'thatapp' }], { cap: true, cost0: 420000 }),   // 템포 1차(2026-12-03): 560000 → 420000(엔딩 시각)
   ];
   G.Dev.NODE = {};
   for (const n of G.Dev.NODES) G.Dev.NODE[n.id] = n;

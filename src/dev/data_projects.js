@@ -3,7 +3,8 @@
 G.Dev = G.Dev || {};
 G.Dev.CFG = {
   // 개발 = 시간(v2): 칸마다 devRate × 배율(진행/초). 오프라인은 밤샘 인턴 전엔 offlineDevMul, 상한 devOffH + 야간 빌드
-  devRate: 1, offlineDevMul: 0, devOffH: 1, autofixRate: 0.25,
+  devRate: 1.1, offlineDevMul: 0,   // 템포 1차: 1 → 1.1(기능을 늦게 펼친 만큼 전체를 당겨 엔딩 5:18)
+  devOffH: 1, autofixRate: 0.25,
   price0: 0.0008, usersPerFeat: 400, usersEase: 120, usersCap: 20000,
   rating0: 4.0, ratingAim: 4.5, crashHit: 0.15, brokenHitMin: 0.01, recoverMin: 0.02,
   offlineH: 1, queueMax: 3,
@@ -14,6 +15,7 @@ G.Dev.CFG = {
   stageUsers: [0, 3000, 15000, 30000, 45000, 60000],   // = 사용률 0 · 5 · 25 · 50 · 75 · 100%
   patchMin: [0, 35, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],
   // 2026-12-03 엔딩 시간 확정: 봇 엔딩 7:43 → 5:27(사람 ≈ 봇 × 1.3~1.5 = 6~8시간). need[2~4] · nodeCost[3~7] ×0.7(T7 ×0.62), 첫 패치 45 → 35분
+  eventFirst: 8,   // 템포 1차: 첫 사건은 첫 배포 8분 뒤(그 뒤는 eventMin 사이 무작위)
   highTier: 3,   // 막힘 감지기(dev.high)가 빨라지게 하는 「높은 단계」 기능 = 묶음 단계(tier) 이상
 };
 // G.Dev.PROJ[featureId] = { grp, gate: null | fan.unlocked 키, need: 묶음 단계(0~4 = ModPal tier), users: 가중 }
@@ -32,7 +34,8 @@ G.Dev.CFG = {
   const TIER = { gameSpeed: 0, gold: 1, xp: 1, idle: 1, idleUncap: 2, battleSpeed: 1, questRush: 1, enemyHp: 2, godMode: 4, ultInstant: 3, stageSkip: 4,
     huntDmg: 3, ssr100: 3, shards: 2, modeCoin: 2, ksCost: 3, feedCost: 3, journalPremium: 3, vipEdit: 2, duelWin: 4, duelTop: 2, whale: 2 };
   // 요청(ask): 최고 사용자 수가 이만큼 모여야 첫 개발 요청이 온다 — 템포 설계서 「배치」(새로운 것이 한꺼번에 몰리지 않게 펼친다)
-  const ASK = {};
+  //   2026-12-03 봇으로 맞춘 값: 앞쪽(1:00~2:00)에 몰리던 기능 첫 배포를 2:10~4:10으로 옮긴다
+  const ASK = { huntDmg: 10000, modeCoin: 20000, stageSkip: 21000, duelTop: 27000, duelWin: 33000, feedCost: 41000, enemyHp: 46000, ksCost: 52000, godMode: 59500 };
   const P = {};
   for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS[t], ask: ASK[id] || 0 }; }
   G.Dev.PROJ = P;

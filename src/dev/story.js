@@ -19,7 +19,7 @@ G.Dev = G.Dev || {};
     E('bomb', 0, 3, { rating: -0.1, money: -5 }, { rating: -0.4 }),            // 별점 테러 → 사과문 / 무시
     E('donate', 0, 2, { money: 15 }, { rating: 0.15 }),                         // 「커피 사 주세요」 후원 메일 → 받는다 / 사양
     E('flood', 0, 3, { pts: 0.25, rating: -0.1 }, { users: -0.03, rating: 0.05 }),   // 요청 폭주 → 야근 / 거절
-    E('hacker', 1, 2, { money: -5, rating: 0.2 }, { rating: -0.15, stageNudge: 1 }), // 친절한 해커 제보 → 고침 / 모른 척
+    E('hacker', 2, 2, { money: -5, rating: 0.2 }, { rating: -0.15, stageNudge: 1 }), // 친절한 해커 제보 → 고침 / 모른 척
     E('stream', 1, 2, { users: 0.15, stageNudge: 1 }, { users: 0.03 }),         // 게임 방송 노출 → 홍보 / 조용히
     E('clone', 2, 2, { money: -10, rating: 0.1 }, { users: -0.08 }),            // 가짜 복제 앱 → 신고 / 무시
     E('wiki', 2, 2, { users: 0.08, pts: 0.1 }, { rating: 0.05 }),               // 사용자 공략 위키 → 공식 링크 / 그냥 둠

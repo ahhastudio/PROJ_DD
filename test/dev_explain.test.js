@@ -5,7 +5,7 @@ const { load, P, ORDER } = require('./helpers');
 const G = load(ORDER.concat(['src/desktop/wm.js', 'src/dev/view_tree.js', 'src/dev/view.js']));
 const Dev = G.Dev;
 const NOW = new Date(2026, 11, 2, 12).getTime();
-const world = () => { const w = G.Save.newWorld(3, NOW); w.dev = Dev.newState(); return w; };
+const world = () => { const w = G.Save.newWorld(3, NOW); w.dev = Dev.newState(); w.dev.stats.peak = 1e9; return w; };   // 요청(ask)은 다 온 상태
 const row = (x, k) => x.live.find(r => r.k === k);
 const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, msg + ': ' + a + ' vs ' + b);
 
