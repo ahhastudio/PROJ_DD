@@ -129,7 +129,8 @@ test('automgr_save_sanitize', () => {
   const raw = JSON.parse(G.Save.serialize(w));
   delete raw.fan.autoMgr;
   let back = G.Save.deserialize(JSON.stringify(raw));
-  assert.strictEqual(back.fan.autoMgr.log.length, 0);
+  assert.strictEqual(G.FanAuto.tick(back.fan, T0), null);   // 옛 저장: 깨지지 않고, 열린 것이 없으니 아무것도 안 한다
+  assert.strictEqual(G.FanAuto.st(back.fan).log.length, 0);  // 처음 쓸 때 빈 기본값
   assert.strictEqual(Object.keys(back.fan.autoMgr.seen).length, 0);
   raw.fan.autoMgr = [1, 2];
   back = G.Save.deserialize(JSON.stringify(raw));
@@ -145,6 +146,16 @@ test('automgr_save_sanitize', () => {
   assert.strictEqual(m.last, 0);
   const again = G.Save.deserialize(G.Save.serialize(back));   // 그대로 왕복
   assert.strictEqual(JSON.stringify(again.fan.autoMgr), JSON.stringify(m));
+});
+
+test('automgr_i18n_keys', () => {
+  const G = loadAll(), A = G.FanAuto;
+  const keys = ['fan.adv.autoMgr', 'fan.adv.d.autoMgr'].concat(A.ITEMS.map(it => 'fan.am.it.' + it), A.GROUPS.map(g => 'fan.am.grp.' + g.id),
+    Object.keys(G.LANG.ko).filter(k => k.startsWith('fan.am.')));
+  for (const lang of ['ko', 'en', 'zh']) {
+    const miss = keys.filter(k => !G.LANG[lang][k]);
+    assert.strictEqual(miss.join(), '', lang);
+  }
 });
 
 test('automgr_clock_runs_every_10min', () => {

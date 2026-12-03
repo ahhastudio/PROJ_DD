@@ -454,7 +454,8 @@ G.FanAuto = G.FanAuto || {};
     cur: Object.assign({}, fan.cur), total: Object.assign({}, fan.total),
     floors: fan.spire ? Fan.spireKinds().reduce((a, k) => a + (fan.spire[k] || 0), 0) : 0,
     mails: Fan.mailList(fan).filter(m => m.claimed).length,
-    tasks: Fan.taskList ? Object.keys(fan.tasks.claimed || {}).length : 0,
+    tasks: Object.keys((fan.tasks && fan.tasks.claimed) || {}).length,
+    bought: Object.values((fan.modeShop && fan.modeShop.bought) || {}).reduce((s, v) => s + v, 0),
   });
   // 한 번 돌리기: 열리고 켜진 항목만 봇과 같은 순서로. 돌려주는 값 = 이번에 남긴 기록들
   A.run = (fan, now, opts = {}) => {
@@ -487,6 +488,7 @@ G.FanAuto = G.FanAuto || {};
       if (it === 'spire') e.n += a.floors - b.floors;
       else if (it === 'mail') e.n += a.mails - b.mails;
       else if (it === 'tasks') e.n += Math.max(0, a.tasks - b.tasks);
+      else if (it === 'modeShop') e.n += Math.max(0, a.bought - b.bought);
       else if (TOTAL_KEY[it]) e.n += (a.total[TOTAL_KEY[it]] || 0) - (b.total[TOTAL_KEY[it]] || 0);
     });
     if (pulled) fan.rs = rng.state();
