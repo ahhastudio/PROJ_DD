@@ -1,6 +1,6 @@
 'use strict';
-// 개발 도구 창 — 우리식 개발 프로그램(IDE 패러디): 메뉴 줄 · 왼쪽 활동 막대 · 탐색기(개발 칸 · 대기열) ·
-// 가운데 편집기 탭(요청 게시판 / 도구 트리 맵) · 오른쪽 속성 패널 · 아래 통계 줄 · 상태 표시줄(돈 · 사용자 · 별점 · 분석).
+// 개발 도구 창 — 우리식 개발 프로그램(IDE 패러디): 판매 대시보드(돈 · 수익 · 사용자 · 별점) · 왼쪽 활동 막대 · 탐색기(개발 칸 · 대기열) ·
+// 가운데 편집기 탭(요청 게시판 / 도구 트리 맵 — 휴대폰은 가지별 목록) · 안내 한 줄 · 오른쪽 속성 패널 · 아래 통계 줄 · 상태 표시줄(게임 연결 · 개발 속도).
 // 규칙은 G.Dev.*만 부른다(card · assign · enqueue · dequeue · nodeView · buy · statsLine · income · usersTarget).
 // 다시 그리기는 상태 서명이 바뀔 때만, 숫자(진행 막대 · 상태 줄)는 시계 프레임마다 그 자리만 고친다.
 G.DevView = G.DevView || {};
@@ -323,28 +323,22 @@ G.DevView = G.DevView || {};
     // 맨 처음 한 번만(그 뒤는 저장된 탭 그대로): 첫 노드를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
     if (!u.seen) { u.seen = true; if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; } }
     const E = V.el = {};
-    E.menu = h('div.dv-menu', null,
-      h('span.dv-logo', { 'aria-hidden': 'true' }, h('i')),
-      E.brand = h('b.dv-brand'),
-      E.menus = h('nav.dv-menus'),
-      E.crumb = h('span.dv-crumb'),
-      E.attach = h('span.dv-attach'));
     E.act = h('nav.dv-actbar');
     E.side = h('aside.dv-side');
     E.tabs = h('div.dv-tabs');
-    E.bar = h('div.dv-bar');
+    E.bar = h('div.dv-tip');   // 안내 한 줄(첫 노드 · 칸 1 비어 있음 · 게시판 사용법 중 하나)
     E.note = h('div.dv-note');
     E.pane = h('div.dv-pane');
     E.term = h('div.dv-term');
     E.code = G.DevCode ? G.DevCode.mount() : h('div');
-    E.ed = h('section.dv-ed', null, E.tabs, E.code, E.bar, E.note, E.pane, E.term);
+    E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.code, E.note, E.pane, E.term);
     // 판매 대시보드(KPI): 돈 · 수익/초 · 사용자(+N/분) · 별점 — 창 맨 위, 늘 보인다
     const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'));
     E.kpi = h('div.dv-kpi', null, kpi('money', 'big'), kpi('income'), kpi('users'), kpi('rating'));
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
     E.end = h('div.dv-endwrap');
-    E.root = h('div.dv', null, E.menu, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end);
+    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end);
     body.append(E.root);
     // 맵 칸 크기가 바뀌면(좁은 · 넓은 배치 전환) 다시 맞춘다
     V.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
@@ -354,9 +348,6 @@ G.DevView = G.DevView || {};
     V.sig = null;
     V.render(w);
   };
-
-  const menus = () => ['file', 'edit', 'view', 'build', 'help'].map(k =>
-    h('button.dv-mi', { onclick: () => toast(G.t('dev.menu.joke.' + k)) }, G.t('dev.menu.' + k)));
 
   const sideView = w => {
     const dev = w.dev, cap = queueCap(dev), qmax = Dev().CFG.queueMax;
@@ -431,8 +422,47 @@ G.DevView = G.DevView || {};
       h('button.dvt-chip' + (!u.hl ? '.on' : ''), { onclick: () => { uiOf(V.world.dev).hl = null; changed(); } }, G.t('dev.br.all')),
       ...BR.map(b => h('button.dvt-chip.br-' + b + (u.hl === b ? '.on' : ''), { onclick: () => V.setHl(b) }, h('i'), G.t('dev.br.' + b)))),
   ];
-  // 맵 아래 범례(살 수 있음 · 돈 모자람 · 잠김 · 보유)
-  const legend = () => h('div.dvt-legend', null, ...['buyable', 'poor', 'locked', 'owned'].map(k => h('span.lg.st-' + k, null, h('i'), G.t('dev.state.' + k))));
+  // 맵 아래 범례(살 수 있음 · 돈 모자람 · 잠김 · 보유 · 미확인)
+  const legend = () => h('div.dvt-legend', null, ...['buyable', 'poor', 'locked', 'owned', 'fog'].map(k => h('span.lg.st-' + k, null, h('i'), G.t('dev.state.' + k))));
+  // 휴대폰(좁은 화면): 맵 대신 가지별 목록
+  V.listMode = pw => (typeof innerWidth === 'number' && innerWidth <= 760) || (pw > 0 && pw < 420);
+  // 맵이 칸보다 크면(글이 읽히는 최소 배율) 스크롤: 다시 그려도 보던 자리 그대로, 처음엔 고른 노드(없으면 살 수 있는 노드)를 가운데로
+  V.scrollMap = (map, keep) => {
+    if (map.scrollWidth <= map.clientWidth + 1 && map.scrollHeight <= map.clientHeight + 1) { V.mapAt = null; return; }
+    if (keep) { map.scrollLeft = keep[0]; map.scrollTop = keep[1]; }
+    else {
+      const u = uiOf(V.world.dev), el = (u.sel && map.querySelector(`.dvm-node[data-id="${u.sel}"]`)) || map.querySelector('.dvm-node.st-buyable') || map.querySelector('.dvm-node');
+      if (el) {
+        const a = map.getBoundingClientRect(), b = el.getBoundingClientRect();
+        map.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
+        map.scrollTop += b.top + b.height / 2 - (a.top + a.height / 2);
+      }
+    }
+    V.mapAt = true;
+    map.onscroll = () => { V.mapAt = true; };
+  };
+  // 목록 한 줄: 가지 글자 · 이름 · 효과(잠겼으면 까닭) · 레벨 · 사기 단추
+  const treeRow = (w, id, v, u) => {
+    const n = Dev().NODE[id], buyable = v.state === 'buyable';
+    const sub = v.state === 'locked' ? F.why(v.why) : v.state === 'max' ? '✓ ' + G.t('dev.insp.max') : F.explain(Dev().explain(w, id)).what;
+    const right = buyable ? h('button.dvr-buy', { onclick: ev => { ev.stopPropagation(); V.buy(id); } }, G.t('dev.insp.buy') + ' · ' + (v.cost <= 0 ? G.t('dev.insp.free') : F.money(v.cost)))
+      : v.state === 'max' ? null : v.state === 'locked' ? ico('lock', 'xs') : h('span.dvr-cost', { text: F.money(v.cost) });
+    return h('div.dvr.dvm-node.br-' + n.br + '.st-' + v.state + (v.lv > 0 ? '.has' : '') + (u.sel === id ? '.sel' : ''), {
+      'data-id': id, role: 'button', tabindex: 0, onclick: () => { uiOf(V.world.dev).sel = id; G.Sfx && G.Sfx.play('click'); changed(); },
+      onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ev.currentTarget.click(); } },
+    },
+      h('span.dvr-gly', { text: G.DevTree.GLYPH[n.br] }),
+      h('span.dvr-txt', null, h('b.dvr-name', { text: G.t('dev.n.' + id) }), h('small.dvr-sub', { text: sub })),
+      h('span.dvr-lv', { text: v.lv + '/' + n.max }),
+      right);
+  };
+  const treeList = (w, views, u) => {
+    const fog = G.DevMap.fog(views);
+    return h('div.dvr-list', null, ...G.DevMap.listGroups(views, fog, u.hl).map(g => h('section.dvr-grp.br-' + g.br, null,
+      h('div.dvr-gh', null, h('i'), h('b', { text: G.t('dev.br.' + g.br) }), h('small', { text: g.ids.filter(id => views[id].lv > 0).length + '/' + Dev().NODES.filter(n => n.br === g.br).length })),
+      ...g.ids.map(id => treeRow(w, id, views[id], u)),
+      g.fog ? h('div.dvr-fog', null, h('span.dvr-gly', { text: '?' }), h('span', { text: G.t('dev.tree.fog', { n: g.fog }) })) : null)));
+  };
 
   // ── 오른쪽: 속성 패널 ──
   const sec = (title, ...kids) => h('div.dvi-sec', null, h('div.dvi-h', { text: title }), ...kids);
@@ -552,14 +582,12 @@ G.DevView = G.DevView || {};
     const mp = w.mp2 || {};
     const run = running(w);
     const psz = u.tab === 'tree' ? [E.pane.clientWidth, E.pane.clientHeight] : [0, 0];
-    const sig = JSON.stringify([G.lang, u, nsig, csig, psz.map(v => Math.round(v / 8)), dev.slots.map(s => s && s.p), dev.queue, mp.owned, mp.caps, mp.broken, (dev.inbox || []).length, dev.ev && dev.ev.cur, dev.ended, run, !!V.offline, V.flash,
+    const list = u.tab === 'tree' && V.listMode(psz[0]);
+    const sig = JSON.stringify([G.lang, u, list, nsig, csig, psz.map(v => Math.round(v / 8)), dev.slots.map(s => s && s.p), dev.queue, mp.owned, mp.caps, mp.broken, (dev.inbox || []).length, dev.ev && dev.ev.cur, dev.ended, run, !!V.offline, V.flash,
       Math.floor(Math.log2(Dev().income(w) * 3600 + 1) * 2)]);   // 1시간 수입(두 번 누르기 문턱)은 굵게만 — 프레임마다 다시 그리지 않게
     if (sig !== V.sig) {
       V.sig = sig;
-      E.root.className = 'dv tab-' + u.tab + (u.stats ? ' stats-on' : '');
-      E.brand.textContent = G.t('dev.brand');
-      E.menus.replaceChildren(...menus());
-      E.crumb.textContent = G.t('dev.crumb') + ' › ' + G.t('app.fantasy') + ' › ' + G.t('dev.tab.' + u.tab);
+      E.root.className = 'dv tab-' + u.tab + (u.stats ? ' stats-on' : '') + (list ? ' tree-list' : '');
       E.act.replaceChildren(
         h('button.dv-ab' + (u.tab === 'board' ? '.on' : ''), { title: G.t('dev.tab.board'), 'aria-label': G.t('dev.tab.board'), onclick: () => V.setTab('board') }, ico('board')),
         h('button.dv-ab' + (u.tab === 'tree' ? '.on' : ''), { title: G.t('dev.tab.tree'), 'aria-label': G.t('dev.tab.tree'), onclick: () => V.setTab('tree') }, ico('tree')),
@@ -569,7 +597,13 @@ G.DevView = G.DevView || {};
         ico(t === 'board' ? 'board' : 'tree', 'sm'), h('span', { text: G.t('dev.tab.' + t) }), h('em', { text: t === 'board' ? '.req' : '.map' }))),
         h('span.dv-tabs-sp'), ...(u.tab === 'tree' ? treeChips(u) : []));
       E.side.replaceChildren(...sideView(w));
-      E.bar.replaceChildren(...(u.tab === 'tree' ? [] : [h('span.dvb-hint', { text: G.t('dev.board.hint') })]));
+      // 안내 한 줄: 첫 노드 안내 > 칸 1 비어 있음(게시판) > 게시판 사용법. 트리 탭은 첫 노드 안내만
+      const first = !((dev.nodes || {})['spd.clock'] > 0), idle = !(dev.slots[0] && dev.slots[0].p);
+      if (first) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
+        ...(u.tab !== 'tree' ? [h('button.dv-go', { onclick: () => { const x = uiOf(V.world.dev); x.tab = 'tree'; x.sel = 'spd.clock'; changed(); } }, G.t('dev.tab.tree') + ' →')] : []));
+      else if (u.tab === 'board') E.bar.replaceChildren(h('span.dv-tip-t', { text: idle ? G.t('dev.code.idle') : '// ' + G.t('dev.board.hint') }));
+      else E.bar.replaceChildren();
+      E.bar.className = 'dv-tip' + (first ? ' hint' : idle && u.tab === 'board' ? ' idle' : '');
       // 알림 띠: 오프라인 수입
       E.note.replaceChildren();
       if (V.offline) {
@@ -594,12 +628,16 @@ G.DevView = G.DevView || {};
         const names = (Array.isArray(m.ids) ? m.ids : []).map(F.featName).join(', ');
         E.note.append(h('div.dv-notice.mail', null, ico(m.k.indexOf('dev.mail.stage') === 0 ? 'mail' : 'moon', 'ic'), h('span', { text: G.t(m.k, { n: names || '-' }) })));
       }
-      const first = !((dev.nodes || {})['spd.clock'] > 0);
-      if (first) E.note.append(h('div.dv-notice.hint', null, h('span.ic', { text: '▸' }), h('span', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
-        u.tab !== 'tree' ? h('button.dv-go', { onclick: () => { const x = uiOf(V.world.dev); x.tab = 'tree'; x.sel = 'spd.clock'; changed(); } }, G.t('dev.tab.tree') + ' →') : null));
-      if (u.tab === 'tree') {
-        const hint = first ? { id: 'spd.clock' } : null;
-        E.pane.replaceChildren(h('div.dvt-map', null, G.DevTree.render(views, u, hint, V.pickNode, { w: psz[0] - 16, h: psz[1] - 12 })), legend());
+      if (u.tab === 'tree' && list) {
+        const keep = E.pane.scrollTop;
+        E.pane.replaceChildren(treeList(w, views, u));
+        E.pane.scrollTop = keep;
+      } else if (u.tab === 'tree') {
+        const hint = first ? { id: 'spd.clock' } : null, old = E.pane.querySelector('.dvt-map');
+        const keep = old && V.mapAt ? [old.scrollLeft, old.scrollTop] : null;
+        const map = h('div.dvt-map', null, G.DevTree.render(views, u, hint, V.pickNode, { w: psz[0] - 12, h: psz[1] - 8 }));
+        E.pane.replaceChildren(map, legend());
+        V.scrollMap(map, keep);
       } else {
         const keep = E.pane.scrollTop;
         E.pane.replaceChildren(h('div.dvb', null, ...boardView(w, cards)));
@@ -614,17 +652,15 @@ G.DevView = G.DevView || {};
       E.term.replaceChildren(h('div.dv-cap', null, h('span', { text: G.t('dev.stats.title') }), h('button.dvs-x', { 'aria-label': 'close', onclick: () => V.toggleStats() }, '×')),
         h('div.dvx-log', { 'aria-live': 'polite' }, ...log.map((l, i) => h('code' + (i === log.length - 1 ? '.last' : ''), { text: '$ ' + l }))),
         h('div.dvx', null, h('code', { 'data-k': 'ana' }), h('code', { 'data-k': 'money' })));
+      // 상태 표시줄: 게임 연결 · 개발 속도만(돈 · 수익 · 사용자 · 별점은 위 대시보드에만)
       E.status.replaceChildren(
-        h('span.dvst.attach', { 'data-k': 'run' }),
-        statusItem('money', 'money'), statusItem('income'), statusItem('users'), statusItem('rating'), statusItem('ana'),
+        h('span.dvst.attach', { 'data-k': 'run' }), statusItem('ana'),
         h('span.dvst-sp'), statusItem('offline', 'dim'),
         ...(dev.ended ? [h('button.dvst.btn.end', { onclick: () => V.endOpen(true) }, '⚑ ' + G.t('dev.end.reopen'))] : []),
         h('button.dvst.btn' + (u.stats ? '.on' : ''), { onclick: () => V.toggleStats() }, 'Σ ' + G.t('dev.stats.btn')));
       E.end.replaceChildren(...(dev.ended && u.endOpen ? [endView(w)] : []));
     }
     // ── 프레임마다 ──
-    E.attach.className = 'dv-attach ' + (run ? 'ok' : 'off');
-    E.attach.textContent = G.t(run ? 'dev.attach.on' : 'dev.attach.off');
     const runMul = Dev().runMul(w, run);
     dev.slots.forEach((s, i) => {
       const el = E.side.querySelector(`[data-slot="${i}"]`), id = s && s.p, nx = id && Dev().next(w, id);
@@ -655,7 +691,7 @@ G.DevView = G.DevView || {};
       if (!el) return;
       const set = (sel, t) => { const x = el.querySelector(sel); if (x.textContent !== t) x.textContent = t; };
       set('.dvk-l', l); set('.dvk-v', v); set('.dvk-s', sub);
-      const c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '');
+      const pp = V.pops && V.pops[k], c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '') + (pp && Date.now() < pp.until ? ' pop' : '');
       if (el.className !== c) el.className = c;
     };
     const ur = Dev().usersRate(w) * 60, tgt = Dev().usersTarget(w);
@@ -665,12 +701,9 @@ G.DevView = G.DevView || {};
       (Math.abs(ur) >= 0.5 ? (ur > 0 ? '+' : '−') + G.fmt(Math.round(Math.abs(ur))) + G.t('dev.kpi.perMin') + ' · ' : '') + G.t('dev.kpi.target', { n: G.fmt(Math.round(tgt)) }), ur >= 0.5 ? 'up' : ur <= -0.5 ? 'down' : '');
     kp('rating', G.t('dev.kpi.rating'), '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1), G.t('dev.kpi.crash', { n: G.fmt((w.mp2 && w.mp2.crashes) || 0) }), (dev.rating || 0) < 3 ? 'down' : '');
     if (G.DevCode) G.DevCode.frame(w, typeof document !== 'undefined' && !document.hidden && E.root.offsetParent !== null);
-    q('run').textContent = run ? '● ' + G.t('dev.st.attached') : '○ ' + G.t('dev.st.detached');
+    const runT = G.t(run ? 'dev.attach.on' : 'dev.attach.off');
+    if (q('run').textContent !== runT) q('run').textContent = runT;
     q('run').classList.toggle('off', !run);
-    q('money').textContent = F.money(dev.money || 0);
-    q('income').textContent = '+' + F.money(st.money.total) + G.t('dev.top.perSec');
-    q('users').textContent = G.t('dev.top.users', { n: G.fmt(Math.floor(dev.users || 0)) });
-    q('rating').textContent = '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1);
     q('ana').textContent = G.t('dev.top.ana', { r: F.rate(st.dev.total * runMul) });
     const lv = E.insp.querySelector('.dvi-live');
     if (lv && Date.now() - (V.liveAt || 0) > 1000) {
@@ -682,7 +715,9 @@ G.DevView = G.DevView || {};
     // 산 직후: 바뀐 칸은 잠깐 「전 → 후」로 반짝, 터미널에 빌드 줄
     const tn = Date.now();
     for (const k in V.pops || {}) {
-      const p = V.pops[k], el = q(k);
+      // 수익 · 사용자 변화는 대시보드 칸 아래 줄에, 개발 속도 · 오프라인은 상태 표시줄에
+      const kq = E.kpi.querySelector(`[data-k=${k}]`), p = V.pops[k], el = kq ? kq.querySelector('.dvk-s') : q(k);
+
       if (tn < p.until) { if (el) { el.textContent = p.txt; el.classList.add('pop'); } }
       else { if (el) el.classList.remove('pop'); delete V.pops[k]; }
     }
