@@ -113,6 +113,9 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     return r * (tn && f.id === 'gameSpeed' ? tn.spdMul : 1) * (tn ? tn.rateMul : 1);
   };
   const usable = f => ['toggle', 'value', 'edit'].includes(f.kind) && MP.owned(mp, f.id) && !MP.isBroken(mp, f.id);
+  // 자동 관리 기능(2026-12-03 설계서): 처음 켠 시각(접속 분) — 봇이 4개를 만들고 켜는지 본다. 봇은 두드리지 않는다(개발 가속 없음)
+  const AUTO = Object.values(G.FanAuto.FEAT), autoOn = {};
+  const noteAuto = () => { for (const id of AUTO) if (autoOn[id] == null && mp.on.master && mp.on[id] && !MP.isBroken(mp, id)) autoOn[id] = +onMin().toFixed(1); };
   const modpal = () => {
     if (MP.halted(mp, t)) return;
     if (!mp.on.master) MP.toggle(mp, 'master', t, w);
@@ -120,7 +123,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     for (const f of MP.FEATURES) if (f.kind === 'value' && usable(f)) MP.setValue(mp, f.id, f.steps[MP.capOf(mp, f.id)]);
     const feats = MP.FEATURES.filter(usable);
     // 첫 튕김 전에는 게이지를 모른다 — 가진 것을 다 켠다(새 플레이어). 첫 튕김 · 과열 경고 뒤부터 70 아래 규칙
-    if (!dev.flags.firstCrash) { for (const f of feats) if (!mp.on[f.id]) MP.toggle(mp, f.id, t, w); return; }
+    if (!dev.flags.firstCrash) { for (const f of feats) if (!mp.on[f.id]) MP.toggle(mp, f.id, t, w); noteAuto(); return; }
     let rate = feats.filter(f => mp.on[f.id]).reduce((a, f) => a + featRisk(f, tn), 0);
     // 넘치면 위험이 큰 것부터 끈다(배속은 마지막)
     const onRisky = feats.filter(f => mp.on[f.id] && featRisk(f, tn) > 0).sort((a, b) => (a.id === 'gameSpeed') - (b.id === 'gameSpeed') || featRisk(b, tn) - featRisk(a, tn));
@@ -135,6 +138,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
       if (mp.gauge + fr * MP.CFG.lumpSec * lumpMul + (rate + fr) * H >= GAUGE_CAP) continue;
       if (MP.toggle(mp, f.id, t, w)) rate += fr;
     }
+    noteAuto();
   };
   // 한 번 쓰는 기능: 게이지 여유가 있으면
   let lastBest = null, stuck = 0;
@@ -205,7 +209,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   }
   return {
     seed, endMin: endAt, endDay: endAt == null ? null : +((t - day0) / 86400000).toFixed(2), logger: (aha.find(a => a.k === 'logger') || {}).min ?? null,
-    innerEnd, dead, aha, nov, tempo: tempoOf(Dev, aha, nov, endAt, onMin()), ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
+    innerEnd, dead, aha, nov, autoOn, tempo: tempoOf(Dev, aha, nov, endAt, onMin()), ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
   };
 }
 
@@ -232,7 +236,7 @@ if (require.main === module) {
   const h = m => (m == null ? '  -  ' : (Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0')).padStart(5));
   console.log(`devbot seeds ${seeds.join(',')} · 접속 상한 ${hours}시간 · 접속 ${on}분/휴식 ${off}분 · 깨어 ${awake}시간 · 조각 ${sliceMs}ms`);
   console.log('시드 |  엔딩(날) | 첫자동 | 장(안쪽 엔딩) | 빈 구간 | 오프개발h | 아하 간격 중앙/최대 | ' + AHA_KEYS.join(' '));
-  const runs = [];
+  const runs = [], G0 = loadAll();
   for (const seed of seeds) {
     const r = runDevBot({ seed, hours, on, off, awake, sliceMs, tune, verbose });
     runs.push(r);
@@ -240,6 +244,7 @@ if (require.main === module) {
     console.log(`${String(seed).padStart(4)} | ${h(r.endMin)}(${r.endDay == null ? '-' : r.endDay.toFixed(1)}) | ${h(r.logger)} | ${String(r.ch).padStart(2)}(${h(r.innerEnd)}) | ${String(Math.round(r.dead.min)).padStart(4)}분 | ${String(r.offDevH).padStart(6)} | ${String(median(g)).padStart(5)}/${String(Math.max(...g)).padStart(5)} | ` + AHA_KEYS.map(at).join(' '));
     const tp = r.tempo;
     console.log(`     새로운 것 ${tp.n}개 · 최대 공백 ${tp.novel.max}분(${h(tp.novel.at)}부터) | 큰 순간 ${tp.nBig}개 · 최대 공백 ${tp.big.max}분(${h(tp.big.at)}부터)`);
+    if (process.argv.includes('--tempo')) console.log('     자동 관리 켬: ' + Object.values(G0.FanAuto.FEAT).map(id => id + ' ' + h(r.autoOn[id]).trim()).join(' · '));
     if (process.argv.includes('--tempo')) console.log('     ' + r.nov.map(x => `${h(x.min).trim()} ${x.big ? '★' : ''}${x.k}`).join(' · '));
     if (verbose) { for (const l of r.log) console.log('   ' + l); for (const x of r.timeline) console.log('   ' + JSON.stringify(x)); console.log('   nodes ' + JSON.stringify(r.nodes)); }
   }
