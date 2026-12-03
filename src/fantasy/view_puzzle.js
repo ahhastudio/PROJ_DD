@@ -38,6 +38,7 @@ G.FanPuzzleView = G.FanPuzzleView || {};
     if (!S.bt || S.result) return;
     const fan = fanOf(V), win = G.FB.over(S.bt) === 'win';
     const res = win ? Fan.puzzleWin(fan, pz.id, S.bt, G.FanView.gnow()) : null;
+    if (res) G.FanView.autoMark('puzzle');
     const live = Fan.sideLive(fan);
     if (live && live.bt === S.bt) Fan.sideClose(fan);
     S.result = { win, res };

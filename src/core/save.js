@@ -252,6 +252,7 @@ G.Save = G.Save || {};
       if (!validModeShop(f.modeShop)) f.modeShop = G.Fan.newModeShop();   // 깨진 모드 상점 칸만 기본값
       if (!validKeepsake(f.keepsake)) f.keepsake = {};   // 깨진 애장 무기 칸만 기본값
       if (!(fin(f.clockOff) && f.clockOff >= 0)) f.clockOff = 0;   // 깨진 게임 시계만 0
+      if (G.FanAuto && f.autoMgr !== undefined) f.autoMgr = G.FanAuto.clean(f.autoMgr);   // 자동 관리: 틀린 값은 버림(옛 저장엔 없다 → 처음 쓸 때 FanAuto.st가 빈 기본값)
       if (!validFan(f)) f = null;
     }
     if (f) G.Fan.syncUnlocks(f);   // 옛 저장: 이미 지난 해금(첨탑 · 유대 등)을 바로 연다
@@ -444,7 +445,8 @@ G.Save = G.Save || {};
     x.artifacts = uniq; x.equipped = [...new Set(x.equipped.filter(id => uniq.includes(id)))];
     // 마지막 확인: 한 조각 돌려 보고 터지면 깨진 저장으로 본다
     // ModPal 칸 때문에 터졌다면 그 칸만 새로 하고 한 번 더 본다(수선 · 판타지 저장은 버리지 않는다)
-    const probe = () => { try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); return true; } catch (e) { return false; } };
+    // 시험 운전에서는 판타지 자동 관리를 돌리지 않는다(C.noAuto) — 자동의 탈이 저장을 버리게 하지 않는다
+    const probe = () => { const na = G.Clock.noAuto; G.Clock.noAuto = true; try { G.Clock.step(JSON.parse(JSON.stringify(w)), G.Clock.SLICE_MS, 0); return true; } catch (e) { return false; } finally { G.Clock.noAuto = na; } };
     if (!probe()) {
       if (w.dev && G.Dev) { w.dev = G.Dev.newState(); if (probe()) return w; }   // 개발 칸만 새로(그래도 터지면 ModPal 칸)
       if (!G.MP || !w.mp2) return null;

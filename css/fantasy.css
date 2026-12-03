@@ -1077,3 +1077,34 @@
 .fan.mod-hot::before { content: ''; position: absolute; inset: 0; z-index: 4800; pointer-events: none; box-shadow: inset 0 0 0 3px rgba(255,60,70,.9), inset 0 0 40px rgba(255,40,60,.55); animation: fanHot .9s ease-in-out infinite; }
 @keyframes fanHot { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .fan.mod-hot::before, .fan-modglitch, .fan.mod-ssr .fan-reveal .fan-rcard.r-ssr.flip { animation: none; } }
+/* 자동 관리(view_automgr.js) */
+.fan-advcard .at span.aa { color: #3a5fd0; font-size: 10.5px; }
+.fan-amsub { margin: 0 2px 8px; }
+.fan-amgrp { padding: 8px 10px; }
+.fan-amgrp.off .fan-amit { opacity: .5; }
+.fan-amgh { padding-bottom: 6px; border-bottom: 2px dashed var(--line); margin-bottom: 2px; }
+.fan-amgh b { font-size: 15px; color: var(--navy); }
+.fan-amit { min-height: 34px; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.fan-amit:last-child { border-bottom: 0; }
+.fan-amit .nm { font-size: 13.5px; font-weight: 700; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fan-amit.dim .nm { color: var(--sub); }
+.fan-amst { flex: none; font-size: 11px; font-weight: 700; color: #c2671c; text-align: right; display: inline-flex; align-items: center; gap: 3px; }
+.fan-amst.lock { color: var(--sub); }
+.fan-amst .fan-ico { width: 12px; height: 12px; }
+.fan-amrows { display: flex; flex-direction: column; }
+.fan-amrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 5px 2px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--ink); }
+.fan-amrow:last-child { border-bottom: 0; }
+.fan-amrow.new { background: linear-gradient(90deg, rgba(255,224,102,.45), transparent); border-radius: 8px; }
+.fan-amrow .tm { flex: none; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.fan-amrow .tx { flex: 1; min-width: 0; }
+.fan-amrow .tx b { color: var(--navy); }
+.fan-amrow .hr { color: var(--sub); }
+.fan-amrow .gs { display: inline-flex; flex-wrap: wrap; gap: 2px 8px; margin-left: auto; }
+.fan-amg { display: inline-flex; align-items: center; gap: 2px; font-weight: 700; color: var(--gd); }
+.fan-amg.neg { color: #c0392b; }
+.fan-amg .fan-ico { width: 14px; height: 14px; }
+.fan-modal.am { max-width: 320px; text-align: center; }
+.fan-amunlock p { margin: 6px 0 0; }
+.fan-amt { display: block; font-size: 18px; color: var(--navy); margin-top: 6px; }
+.fan-amico { width: 56px; height: 56px; margin: 0 auto; border-radius: 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(#7b98f0, #4a6ee0); border: 2px solid var(--navy); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18); }
+.fan-amico .fan-ico { width: 34px; height: 34px; }

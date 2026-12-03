@@ -115,7 +115,7 @@ G.FanQuestView = G.FanQuestView || {};
     go.append(G.t('fan.qb.start'));
     go.onclick = () => {
       if (!G.Fan.questStart(fan, qid, sel, G.FanView.gnow())) { V.toast(G.t('fan.qb.cant')); return; }
-      close(); V.toast(G.t('fan.qb.started', { h: q.hours })); A.forget(); V.dirty();
+      close(); V.toast(G.t('fan.qb.started', { h: q.hours })); A.forget(); V.dirty(); G.FanView.autoMark('quests');
     };
     const auto = h('button.fan-btn.b', { onclick: () => {
       const pick = G.Fan.questAuto(fan, qid);
