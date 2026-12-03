@@ -84,7 +84,7 @@ G.FanFamView = G.FanFamView || {};
         has ? h('div.fan-btns', null,
           s.active === sel ? h('button.fan-btn.b', { onclick: () => { Fan.familiarSet(fan, null); V.dirty(); } }, G.t('fan.fm.rest'))
             : h('button.fan-btn.y', { onclick: () => { Fan.familiarSet(fan, sel); V.toast(G.t('fan.fm.set', { name: G.t('fan.fm.' + sel) })); V.dirty(); } }, G.t('fan.fm.take')),
-          lv < Fan.FAMILIAR.maxLv ? h('button.fan-btn.g', { disabled: (fan.cur.treat || 0) < cost, onclick: feed }, G.t('fan.fm.feed'), V.cost(fan, 'treat', cost))
+          lv < Fan.FAMILIAR.maxLv ? h('button.fan-btn.g', { disabled: (fan.cur.treat || 0) < cost, onclick: feed }, G.t('fan.fm.feed'), V.cost(fan, 'treat', cost), G.FanModFx ? G.FanModFx.was(V, Fan.familiarCost(lv, G.Fan.NO_MODS), cost) : null)
             : h('span.fan-sub', null, G.t('fan.fm.max')))
           : h('div.fan-sub.fan-cmhint', null, G.t('fan.fm.eggHint'))),
     ];

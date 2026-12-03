@@ -3,17 +3,25 @@
 // 말투: ModPal 초록(#3ddc97) + 살짝 깨지는 글리치 + MOD 딱지 — 원래 게임 효과와 한눈에 구분되게.
 G.FanModFx = G.FanModFx || {};
 (() => {
-  const FX = G.FanModFx, ORDER = ['speed', 'gold', 'xp', 'idle', 'enemyHp', 'god', 'ult'];
+  const FX = G.FanModFx, ORDER = ['speed', 'gold', 'xp', 'idle', 'enemyHp', 'god', 'ult', 'ks', 'feed', 'coin', 'ssr', 'vip', 'duel', 'journal'];
 
   // ── 순수(시험됨): mods → 효과 값. 꺼진 효과는 0 / false ──
   FX.state = m => {
     const up = k => { const v = m.mul(k); return v > 1 ? v : 0; };
     const sp = Math.max(up('gameSpeed'), up('battleSpeed'));
     const eh = m.mul('enemyHp');
-    return { speed: sp, gold: up('gold'), xp: up('xp'), idle: up('idle'), enemyHp: eh < 1 ? eh : 0, god: m.flag('godMode'), ult: m.flag('ultInstant') };
+    const dn = k => { const v = m.mul(k); return v > 0 && v < 1 ? v : 0; };
+    return { speed: sp, gold: up('gold'), xp: up('xp'), idle: up('idle'), enemyHp: eh < 1 ? eh : 0, god: m.flag('godMode'), ult: m.flag('ultInstant'),
+      ks: dn('ksCost'), feed: dn('feedCost'), coin: up('modeCoin'), ssr: m.flag('ssr100'), vip: m.flag('vipEdit'), duel: m.flag('duelTop') || m.flag('duelWin'), journal: m.flag('journalPremium') };
   };
   FX.active = m => { const st = FX.state(m); return ORDER.filter(k => !!st[k]); };
   FX.added = (prev, cur) => cur.filter(k => !prev.includes(k));
+  const pct = v => '−' + Math.round((1 - v) * 100) + '%';
+  const coin = s => (s.coin ? 'MOD ×' + s.coin : '');
+  FX.cardTags = s => ({ delve: coin(s), hunt: coin(s), duel: coin(s) || (s.duel ? 'MOD' : ''),
+    familiar: s.feed ? 'MOD ' + pct(s.feed) : '', journal: s.journal ? 'MOD' : '', vip: s.vip ? 'MOD' : '' });
+  // 할인된 값: 원래 값에 줄을 긋고 초록 새 값(원래 = mods 없이 잰 값)
+  FX.was = (V, orig, now) => orig > now ? G.h('s.fan-was', null, V.fmt(orig)) : null;
 
   // ── 화면 ──
   let prev = null, st = FX.state({ mul: () => 1, flag: () => false });
@@ -24,6 +32,12 @@ G.FanModFx = G.FanModFx || {};
     const m = G.Clock.fanMods(w, Date.now());
     st = FX.state(m);
     const act = FX.active(m), sig = act.map(k => k + st[k]).join();
+    // 탐지 게이지가 경고선(70) 이상: 창 가장자리가 붉게 깜빡인다(들킬 것 같다)
+    const mp = w.mp2, hot = !!(mp && mp.on && mp.on.master && G.MP && mp.gauge >= G.MP.CFG.warn);
+    V.root.classList.toggle('mod-hot', hot);
+    // 모험 카드 딱지(카드는 자주 다시 만들어지므로 매번): 모드 코인 ×N · 먹이 −% · 일지 · VIP · 결투
+    const tags = FX.cardTags(st);
+    for (const el of V.root.querySelectorAll('.fan-advcard[data-ac]')) { const t = tags[el.dataset.ac] || ''; if (el.dataset.mod !== t) el.dataset.mod = t; }
     // 배속 단추는 신호가 바뀔 때 다시 만들어지므로 딱지 값은 매번 단다
     const tg = V.root.querySelector('.fan-ctrl .fan-tog');
     if (tg && tg.dataset.mod !== (st.speed ? '×' + st.speed : '')) tg.dataset.mod = st.speed ? '×' + st.speed : '';

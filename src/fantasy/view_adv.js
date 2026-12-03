@@ -144,7 +144,7 @@ G.FanAdv = G.FanAdv || {};
     const sig = JSON.stringify([G.lang, rows.map(r => [r.open, r.has, r.dot, r.info])]);
     V.rebuild(A.list, sig, () => [
       h('div.fan-advtitle', null, V.icon('compass'), h('b', null, G.t('fan.adv.title')), h('span.fan-sub', null, G.t('fan.adv.sub'))),
-      h('div.fan-advgrid', null, ...rows.map(r => h('button.fan-advcard' + (r.open ? '' : '.lock') + (r.dot ? '.dot' : '') + (r.open && !r.has ? '.soon' : ''), {
+      h('div.fan-advgrid', null, ...rows.map(r => h('button.fan-advcard' + (r.open ? '' : '.lock') + (r.dot ? '.dot' : '') + (r.open && !r.has ? '.soon' : ''), { 'data-ac': r.c.id,
         style: { '--ac': r.c.color }, onclick: () => tapCard(V, fan, r.c),
       }, h('span.ai', null, V.icon(r.open ? r.c.icon : 'lock')),
       h('span.at', null, h('b', null, G.t('fan.adv.' + r.c.id)),

@@ -20,3 +20,10 @@ test('새로 켜진 것만 「주입」 대상', () => {
   assert.strictEqual(G.FanModFx.added(['speed'], ['speed', 'gold', 'ult']).join(), 'gold,ult');
   assert.strictEqual(G.FanModFx.added(['speed', 'gold'], ['gold']).join(), '');
 });
+test('2차: 할인 · 모드 코인 · 깃발 → 모험 카드 딱지', () => {
+  const st = G.FanModFx.state(mods({ ksCost: 0.5, feedCost: 0.25, modeCoin: 2 }, { ssr100: true, journalPremium: true, vipEdit: true }));
+  assert.strictEqual(st.ks, 0.5); assert.strictEqual(st.feed, 0.25); assert.strictEqual(st.coin, 2);
+  const t = G.FanModFx.cardTags(st);
+  assert.strictEqual([t.delve, t.hunt, t.duel, t.familiar, t.journal, t.vip].join('|'), 'MOD ×2|MOD ×2|MOD ×2|MOD −75%|MOD|MOD');
+  assert.strictEqual(G.FanModFx.cardTags(G.FanModFx.state(G.Fan.NO_MODS)).delve, '');
+});

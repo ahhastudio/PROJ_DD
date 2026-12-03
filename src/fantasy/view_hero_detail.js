@@ -112,7 +112,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
       h('div.fan-ksmiles', null, ...marks.map(k => h('div' + (lv >= k ? '.on' : ''), null, h('b', null, '+' + k), h('span', null, G.t('fan.ks.at.' + k))))),
       h('div.fan-sub', null, G.t('fan.ks.now', { atk: Math.round(e.atk * 100), hp: Math.round(e.hp * 100) })),
       next ? h('div.fan-row', null,
-        h('div.fan-costs', null, h('span.fan-cost' + ((fan.cur[next.cur] || 0) < n ? '.short' : ''), { title: G.t('fan.cur.' + next.cur) }, V.itemCv(next.cur, 18), V.fmt(n)),
+        h('div.fan-costs', null, h('span.fan-cost' + ((fan.cur[next.cur] || 0) < n ? '.short' : ''), { title: G.t('fan.cur.' + next.cur) }, V.itemCv(next.cur, 18), G.FanModFx ? G.FanModFx.was(V, (G.Fan.keepsakeCostFor(lv + 1, G.Fan.NO_MODS) || {}).n || 0, n) : null, V.fmt(n)),
           h('span.fan-sub', null, G.t('fan.ks.have', { n: V.fmt(fan.cur[next.cur] || 0) }))),
         h('button.fan-btn.g', { disabled: (fan.cur[next.cur] || 0) < n, onclick: up }, G.t('fan.ks.up')))
         : h('div.fan-sub', null, G.t('fan.ks.max')));
