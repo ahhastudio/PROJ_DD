@@ -140,7 +140,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     const hs = fan.heroes[id], GR = FD.GEAR;
     return h('div.fan-card', null,
       h('div.fan-h', null, G.t('fan.ui.gear'), h('span.grow'),
-        h('button.fan-btn.y.sm', { onclick: () => { G.Fan.autoEquip(fan, id); V.toast(G.t('fan.ui.autoEquipped')); V.dirty(); G.FanView.autoMark('gear'); } }, G.t('fan.ui.autoEquip'))),
+        h('button.fan-btn.y.sm', { onclick: () => { const g0 = JSON.stringify(hs.gear); G.Fan.autoEquip(fan, id); V.toast(G.t('fan.ui.autoEquipped')); V.dirty(); if (JSON.stringify(hs.gear) !== g0) G.FanView.autoMark('gear'); } }, G.t('fan.ui.autoEquip'))),
       h('div.fan-gslots', null, ...GR.SLOTS.map(slot => {
         const it = fan.gearInv.find(x => x.uid === hs.gear[slot]);
         return h('div.fan-gslot', null,
