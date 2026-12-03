@@ -127,12 +127,13 @@ G.Dev = G.Dev || {};
     const key = 'dev.x.' + n.id;
     if (n.id === 'spd.clock') { const f = G.MP && G.MP.feat ? G.MP.feat('gameSpeed') : null; vars.x = f ? f.steps[nl - 1] : nl; }
     else if (n.id === 'ana.multi') { vars.v = a; vars.n = Dev.slotCount(Dev.bumped(w, n.id, nl).dev); }
-    else if (n.id === 'ana.night') { vars.v = a; vars.h = num(CFG().devOffH, 1) + Dev.fam(Dev.bumped(w, n.id, nl).dev, 'dev.offH'); }
-    else if (n.id === 'ana.stuck') vars.t = CFG().highTier;
-    else if (n.id === 'qa.restart') vars.v = Math.abs(a) / 1000;
-    else if (n.id === 'us.vault') vars.v = Math.round(a * 60);
-    else if (n.id === 'us.lifetime') vars.v = a;
-    else if (n.id === 'pt.autofix') vars.v = Math.round(a * num(CFG().autofixRate, 0) * num(CFG().devRate, 1) * 100) / 100;
+    // 아래는 가족으로 고른다(작은 노드도 큰 노드와 같은 글 모양): 시간 · 초 · 분 · 개수 가족
+    else if (e && e.fam === 'dev.offH') { vars.v = a; vars.h = num(CFG().devOffH, 1) + Dev.fam(Dev.bumped(w, n.id, nl).dev, 'dev.offH'); }
+    else if (e && e.fam === 'dev.high') vars.t = CFG().highTier;
+    else if (e && e.fam === 'halt.ms') vars.v = Math.abs(a) / 1000;
+    else if (e && e.fam === 'offline.h') vars.v = Math.round(a * 60);
+    else if (e && e.fam === 'users.lump') vars.v = a;
+    else if (e && e.fam === 'fix.idle') vars.v = Math.round(a * num(CFG().autofixRate, 0) * num(CFG().devRate, 1) * 100) / 100;
     else if (e && /^need\.(new|step|fix|reuse)$/.test(e.fam)) {   // 필요량 −x% = 속도 +(1/(1−x) − 1)
       const now = Dev.fam(w.dev, e.fam), after = Dev.fam(Dev.bumped(w, n.id, nl).dev, e.fam);
       vars.v = Math.round((now / after - 1) * 100);

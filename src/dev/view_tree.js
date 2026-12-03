@@ -1,30 +1,34 @@
 'use strict';
 // 개발 도구 — 노드 맵(도구 트리). 위쪽은 DOM 없는 배치 도우미(시험 대상: 격자 → 좌표 · 선 길 찾기),
-// 아래쪽은 SVG 그리기. 규칙은 G.Dev.nodeView만 읽는다. 맵은 고정 한 화면(끌기 · 줌 없음): 기본 viewBox 1250×700,
-// 그리는 칸이 세로로 넉넉하면 줄 간격(ROW)만 52 → 80까지 늘리고, 가로는 노드가 있는 폭으로 자른다(크게 보이게).
+// 아래쪽은 SVG 그리기. 규칙은 G.Dev.nodeView만 읽는다. 맵(끌기 · 줌 없음)은 격자 크기를 데이터에서 잰다: 그리는 칸이
+// 세로로 넉넉하면 줄 간격(ROW)만 56 → 80까지 늘리고, 보이는 노드(안개)만 담게 자른다. 넘치면 스크롤.
 G.DevMap = G.DevMap || {};
 (() => {
   const M = G.DevMap;
   M.CX = 58; M.ROW0 = 56; M.W = 1250; M.H = 700; M.ROW = M.ROW0;   // 칸 간격: 이름표가 노드 아래에 들어가고 이웃과 겹치지 않게
   M.px = gx => 25 + gx * M.CX;
   M.py = gy => 4 + gy * M.ROW;
-  // 줄 간격: 칸 너비 · 높이(px)에 맞춰 46~76 (지금 값을 바꾸고 viewBox를 돌려준다)
+  // 격자 크기: 데이터의 가장 큰 x · y(노드가 늘면 격자도 넓어진다). 맨 아래 줄 = 가장 큰 y
+  M.gx = () => Math.max(24, ...G.Dev.NODES.map(n => n.x));
+  M.gy = () => Math.max(14, ...G.Dev.NODES.map(n => n.y));
+  // 줄 간격: 칸 너비 · 높이(px)에 맞춰 ROW0~80 (지금 값을 바꾸고 viewBox를 돌려준다)
   M.fit = (pw, ph) => {
-    const xs = G.Dev.NODES.map(n => n.x), x0 = M.px(Math.min(...xs)) - 80, x1 = M.px(Math.max(...xs)) + 90, vw = x1 - x0;
+    const xs = G.Dev.NODES.map(n => n.x), x0 = M.px(Math.min(...xs)) - 80, x1 = M.px(Math.max(...xs)) + 90, vw = x1 - x0, gy = M.gy();
     let row = M.ROW0;
-    if (pw > 0 && ph > 0) row = Math.max(M.ROW0, Math.min(80, Math.floor(((vw * ph / pw) - 66) / 14)));
+    if (pw > 0 && ph > 0) row = Math.max(M.ROW0, Math.min(80, Math.floor(((vw * ph / pw) - 66) / gy)));
     M.ROW = row;
-    M.H = M.py(14) + 62;
+    M.H = M.py(gy) + 62;
     return { x: x0, y: 0, w: vw, h: M.H };
   };
   M.BR = ['S', 'A', 'Q', 'P', 'U'];
 
   // ── 선 길 찾기 ── 반 칸 격자(0.5) 위에서 노드 칸을 피해 가는 꺾은선. 꺾일 때마다 벌점 → 곧고 적게 꺾인다.
   //   긴 가지 넘김 선(pt.repairfirst → ana.queue 같은)도 빈 골목(반 칸 줄)을 따라 돌아가며 노드를 뚫지 않는다.
-  const STEP = 0.5, X0 = -0.5, X1 = 24.5, Y0 = 0, Y1 = 15;
-  const NX = Math.round((X1 - X0) / STEP) + 1, NY = Math.round((Y1 - Y0) / STEP) + 1;
+  const STEP = 0.5, X0 = -0.5, Y0 = 0;
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   M.route = (a, b, nodes) => {
+    const X1 = M.gx() + 0.5, Y1 = M.gy() + 1;   // 격자 둘레 반 칸 · 한 칸까지 돌아갈 수 있다
+    const NX = Math.round((X1 - X0) / STEP) + 1, NY = Math.round((Y1 - Y0) / STEP) + 1;
     const block = new Set(), near = new Set();
     for (const n of nodes) {
       if ((n.x === a.x && n.y === a.y) || (n.x === b.x && n.y === b.y)) continue;

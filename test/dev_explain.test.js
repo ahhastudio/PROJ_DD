@@ -38,16 +38,18 @@ test('explain_focus_high_reuse', () => {
   Dev.assign(w, 0, 'gold'); Dev.assign(w, 1, 'xp');
   const R = Dev.CFG.devRate;
   const f = Dev.explain(w, 'ana.focus');
-  assert.strictEqual(f.what.vars.v, 50);
-  close(row(f, 'ana').now, 2 * R, 'two slots'); close(row(f, 'ana').after, 2.5 * R, 'slot 1 +50%');
+  assert.strictEqual(f.what.vars.v, 30);
+  close(row(f, 'ana').now, 2 * R, 'two slots'); close(row(f, 'ana').after, 2.3 * R, 'slot 1 +30%');
+  assert.strictEqual(Dev.explain(w, 'ana.chair').what.vars.v, 20, 'minor node: same family, its own step');
   const h = Dev.explain(w, 'ana.stuck');
   assert.strictEqual(h.what.vars.t, Dev.CFG.highTier);
   const hr = row(h, 'rate');
   assert.ok(hr && Dev.PROJ[hr.ctx.card].need >= Dev.CFG.highTier, JSON.stringify(hr));
-  close(hr.after / hr.now, 1.3, 'high-tier card +30%');
+  close(hr.after / hr.now, 1.15, 'high-tier card +15%');
+  assert.strictEqual(Dev.explain(w, 'ana.qna').what.vars.t, Dev.CFG.highTier, 'minor node of ana.stuck shows the tier too');
   G.MP.unlock(w.mp2, 'gold', 'dev');
   const ru = Dev.explain(w, 'ana.reuse');
-  assert.strictEqual(ru.what.vars.v, 25, 'need −20% = speed +25%');
+  assert.strictEqual(ru.what.vars.v, 11, 'need −10% = speed +11%');
   const nr = row(ru, 'need') || row(ru, 'eta');
   assert.ok(nr && nr.after < nr.now, JSON.stringify(ru.live));
 });
@@ -71,9 +73,10 @@ test('explain_users_and_price_translate_to_money', () => {
 test('explain_offline_queue_slots_and_flags', () => {
   const w = world();
   const v = Dev.explain(w, 'us.vault');
-  assert.strictEqual(v.what.vars.v, 30, '30 minutes');
+  assert.strictEqual(v.what.vars.v, 18, '18 minutes');
   const o = row(v, 'offH');
-  close(o.now, 1, 'off now'); close(o.after, 1.5, 'off after');
+  close(o.now, 1, 'off now'); close(o.after, 1.3, 'off after');
+  assert.strictEqual(Dev.explain(w, 'us.billing').what.vars.v, 12, 'minor node: minutes too');
   const q = Dev.explain(w, 'ana.queue');
   assert.deepStrictEqual(P(q.live.map(r => [r.k, r.now, r.after])), [['queue', 0, 1]]);
   assert.deepStrictEqual(P(q.ui), ['queue']);
@@ -92,8 +95,10 @@ test('explain_offline_queue_slots_and_flags', () => {
   assert.deepStrictEqual(P(it.live.map(r => [r.k, r.now, r.after])), [['offPct', Dev.CFG.offlineDevMul, 1]]);
   w.dev.nodes['ana.intern'] = 1;
   const nb = Dev.explain(w, 'ana.night');
-  assert.deepStrictEqual(P(nb.live.map(r => [r.k, r.now, r.after])), [['offDevH', Dev.CFG.devOffH, Dev.CFG.devOffH + 1]]);
-  assert.strictEqual(nb.what.vars.h, Dev.CFG.devOffH + 1);
+  assert.deepStrictEqual(P(nb.live.map(r => [r.k, r.now, r.after])), [['offDevH', Dev.CFG.devOffH, Dev.CFG.devOffH + 0.5]]);
+  assert.strictEqual(nb.what.vars.h, Dev.CFG.devOffH + 0.5);
+  const st = Dev.explain(w, 'ana.storage');
+  assert.strictEqual(st.what.vars.v, 0.15); assert.strictEqual(st.what.vars.h, Dev.CFG.devOffH + 0.15);
   // 클럭 조작: 다음 배속 값
   delete w.dev.nodes['spd.clock'];
   const ck = Dev.explain(w, 'spd.clock');
@@ -106,9 +111,9 @@ test('explain_need_cut', () => {
   w.dev.nodes['ana.logger'] = 1;
   w.dev.slots[0].p = 'enemyHp';
   const n = Dev.explain(w, 'ana.pattern');
-  assert.strictEqual(n.what.vars.v, 11, 'need −10% = speed +11%');
+  assert.strictEqual(n.what.vars.v, 5, 'need −5% = speed +5%');
   const r = row(n, 'eta'), need = Dev.needOf('enemyHp', 1), rate = Dev.CFG.devRate;
-  close(r.now, need / rate, 'eta now'); close(r.after, Math.round(need * 0.9) / rate, 'eta after');
+  close(r.now, need / rate, 'eta now'); close(r.after, Math.round(need * 0.95) / rate, 'eta after');
 });
 
 test('explain_every_node_has_text_and_finite_numbers', () => {

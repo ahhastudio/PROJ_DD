@@ -1,5 +1,5 @@
 'use strict';
-// 개발 도구 v2(2026-12-03 설계서): 시간 개발 · 자동화 단계 · 배포 클릭 / 자동 배포 · 예상 수익 · 노드 53개 · 옛 저장 옮기기.
+// 개발 도구 v2(2026-12-03 설계서): 시간 개발 · 자동화 단계 · 배포 클릭 / 자동 배포 · 예상 수익 · 노드 약 100개 · 옛 저장 옮기기.
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const { loadAll, ORDER } = require('./helpers');
@@ -47,8 +47,8 @@ test('v2_automation_stages_window_logger_intern', () => {
   give(w, { 'ana.intern': 1 });
   const r1 = Dev.offline(w, 5 * 3600000, NOW);
   assert.strictEqual(r1.devSec, Dev.CFG.devOffH * 3600);
-  give(w, { 'ana.night': 3 });
-  assert.strictEqual(Dev.offline(w, 9 * 3600000, NOW).devSec, (Dev.CFG.devOffH + 3) * 3600, '야간 빌드 +1시간/Lv');
+  give(w, { 'ana.night': 3, 'ana.storage': 5, 'ana.remote': 5 });   // 큰 노드 + 작은 노드 = +3시간
+  assert.strictEqual(Dev.offline(w, 9 * 3600000, NOW).devSec, (Dev.CFG.devOffH + 3) * 3600, '야간 빌드 +3시간(쪼갠 합)');
 });
 
 test('v2_offline_dev_completes_and_refills_from_queue', () => {
@@ -113,22 +113,22 @@ test('v2_node_effects_focus_high_reuse', () => {
   give(w, { 'spd.clock': 1 }); owned(w, 'gameSpeed');
   const base = Dev.slotRate(w, 0, 'gold');
   give(w, { 'ana.postit': 5, 'ana.logger': 1, 'ana.logbuf': 5 });
-  assert.ok(Math.abs(Dev.slotRate(w, 0, 'gold') / base - (1 + 0.2 * 5 + 0.1 * 5)) < 1e-9, '포스트잇 +20% · 로그 버퍼 +10%');
-  give(w, { 'ana.focus': 2 });
-  assert.ok(Math.abs(Dev.slotRate(w, 0, 'gold') / Dev.slotRate(w, 1, 'gold') - 2) < 1e-9, '집중 모드: 첫 칸 +50%/Lv');
-  give(w, { 'ana.stuck': 1 });
-  assert.ok(Math.abs(Dev.slotRate(w, 1, 'godMode') / Dev.slotRate(w, 1, 'gold') - 1.3) < 1e-9, '막힘 감지기: 높은 단계 기능 +30%');
+  assert.ok(Math.abs(Dev.slotRate(w, 0, 'gold') / base - (1 + 0.2 * 3 + 0.05 * 2 + 0.05 * 5)) < 1e-9, '포스트잇 +20%×3 · +5%×2 · 램 +5%');
+  give(w, { 'ana.focus': 2, 'ana.chair': 2 });
+  assert.ok(Math.abs(Dev.slotRate(w, 0, 'gold') / Dev.slotRate(w, 1, 'gold') - 2) < 1e-9, '헤드폰 +30%/Lv · 의자 +20%/Lv: 첫 칸만');
+  give(w, { 'ana.stuck': 1, 'ana.qna': 1, 'ana.coffee': 1 });
+  assert.ok(Math.abs(Dev.slotRate(w, 1, 'godMode') / Dev.slotRate(w, 1, 'gold') - 1.3) < 1e-9, '높은 단계 기능 +15% + 10% + 5%');
   const n0 = Dev.next(w, 'xp').need;
   give(w, { 'ana.reuse': 1 });
   assert.strictEqual(Dev.next(w, 'xp').need, n0, '같은 묶음에 배포한 것이 없으면 그대로');
   owned(w, 'gold');
-  assert.strictEqual(Dev.next(w, 'xp').need, Math.round(n0 * 0.8), '같은 묶음 두 번째부터 −20%');
+  assert.strictEqual(Dev.next(w, 'xp').need, Math.round(n0 * 0.9), '같은 묶음 두 번째부터 −10%(유료 코드 조각 Lv1)');
 });
 
-test('v2_tree_53_nodes_no_fantasy_action_nodes', () => {
-  assert.strictEqual(Dev.NODES.length, 53);
+test('v2_tree_about_100_nodes_no_fantasy_action_nodes', () => {
+  assert.ok(Dev.NODES.length >= 95 && Dev.NODES.length <= 115, 'nodes ' + Dev.NODES.length);
   const by = br => Dev.NODES.filter(n => n.br === br).length;
-  assert.deepStrictEqual([by('C'), by('S'), by('A'), by('Q'), by('P'), by('U')], [2, 4, 13, 10, 9, 15]);
+  assert.strictEqual([by('C'), by('S'), by('A'), by('Q'), by('P'), by('U')].join(','), '2,8,24,20,16,30');
   for (const id of ['spd.auto', 'spd.stable', 'ana.night', 'ana.focus', 'ana.reuse', 'ana.deploy']) assert.ok(Dev.NODE[id], id);
   assert.ok(!Dev.NODES.some(n => /^ana\.m\./.test(n.id)), '매크로 노드 없음');
   for (const k in Dev.FAMS) assert.ok(!/^ana\.(hand|idle|wall|macro)/.test(k), '판타지 행동 가족 없음: ' + k);
@@ -157,10 +157,10 @@ test('v2_spd_auto_turns_speed_on_when_game_starts', () => {
 
 test('v2_spd_stable_shortens_halt_while_speed_on', () => {
   const w = world();
-  give(w, { 'spd.clock': 3, 'spd.smooth': 1, 'spd.stable': 2 }); owned(w, 'gameSpeed');
+  give(w, { 'spd.clock': 3, 'spd.smooth': 1, 'spd.stable': 2, 'spd.battery': 2, 'spd.avr': 2 }); owned(w, 'gameSpeed');
   const t0 = MP.tuneOf(w).haltMs;
   MP.toggle(w.mp2, 'master', NOW, w); MP.toggle(w.mp2, 'gameSpeed', NOW, w);
-  assert.strictEqual(MP.tuneOf(w).haltMs, Math.round(t0 * 0.5), '배속 중 튕김 멈춤 −25%/Lv');
+  assert.strictEqual(MP.tuneOf(w).haltMs, Math.round(t0 * 0.5), '배속 중 튕김 멈춤 −(10+10+5)%/Lv');
 });
 
 test('v2_patch_preview_matches_next_patch', () => {

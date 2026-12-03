@@ -85,7 +85,7 @@ test('fog_list_groups_by_branch_and_filters', () => {
   assert.strictEqual(g.map(x => x.br).join(','), 'S,A,Q,P,U,C');
   const S = g.find(x => x.br === 'S');
   assert.strictEqual(S.ids.join(','), 'spd.clock');
-  assert.strictEqual(S.fog, 3, 'spd.auto · spd.smooth · spd.stable collapse into a count');
+  assert.strictEqual(S.fog, 5, 'spd.auto · spd.smooth (one step) · spd.stable · spd.cable · spd.paste (two steps) collapse into a count');
   // 「? n개」 합 = 안개 지도의 「?」 수(목록과 지도가 어긋나지 않는다)
   assert.strictEqual(g.reduce((s, x) => s + x.fog, 0), Object.values(f).filter(k => k === 'fog').length);
   assert.strictEqual(g.reduce((s, x) => s + x.ids.length, 0), Object.values(f).filter(k => k === 'full').length);
