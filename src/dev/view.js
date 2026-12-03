@@ -34,7 +34,9 @@ G.DevView = G.DevView || {};
     const money = G.t('dev.stats.money', { total: F.money(m.total), users: G.fmt(Math.floor(m.users)), price: '$' + r2(m.price * 1000) / 1000 });
     return { ana, money };
   };
-  F.why = why => (why ? G.t(why.key, why.vars) : '');
+  // 큰 수(요청 사용자 수 등)는 1,000 단위 쉼표로
+  const bigN = vars => { const o = {}; for (const k in vars || {}) o[k] = typeof vars[k] === 'number' && vars[k] >= 1000 ? Math.round(vars[k]).toLocaleString('en-US') : vars[k]; return o; };
+  F.why = why => (why ? G.t(why.key, bigN(why.vars)) : '');
   F.featName = id => G.t('mp.f.' + id);
   // 다음 단계의 값 글: value 기능은 ×값, 나머지는 「해금」
   F.stepText = (id, step) => {
@@ -755,7 +757,12 @@ G.DevView = G.DevView || {};
   };
 
   V.onEvents = (events, w) => {
+    // 템포: 「새로운 것」이 된 사건은 카드 · 큰 순간이 맡는다(같은 일을 작은 알림으로 한 번 더 띄우지 않는다)
+    const nov = new Set(), items = [];
+    if (Dev().novOf) for (const e of events) { const it = Dev().novOf(w, e); if (it) { nov.add(e); items.push(it); } }
+    const toastRaw = toast;
     for (const e of events) {
+      const toast = nov.has(e) ? () => {} : toastRaw;
       if ((e.type === 'devReady' || e.type === 'devDone') && G.DevCode) G.DevCode.done(e.id);
       if (e.type === 'devReady') {
         toast(G.t('dev.toast.ready', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : '') }), 'unlock');
@@ -784,6 +791,7 @@ G.DevView = G.DevView || {};
       else if (e.type === 'devBurst') toast(G.t('dev.toast.burst', { n: G.fmt(Math.round(e.n)) }));
       else if (e.type === 'devRating') toast(G.t('dev.toast.rating', { d: (Math.round(e.d * 100) / 100).toFixed(2) }), 'bad');
     }
+    if (items.length && G.DevNov) G.DevNov.push(items, w);
   };
 
   V.app = {

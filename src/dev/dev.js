@@ -12,7 +12,7 @@ G.Dev = G.Dev || {};
     v: 2, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], ready: [], fresh: [], nodes: { 'core.laptop': 1 },
     seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, dev: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
     ev: { cur: null, nextAt: 0, last: {}, n: 0, at: 0 },
-    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, ui: { tab: 'board', sel: null, hl: null },
+    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, ui: { tab: 'board', sel: null, hl: null },
   });
 
   // 배율 가족 — tree.js가 노드 효과로 채운다. 여기서는 노드 없음 = 기본값(mul · cut 1, add 0, flag 거짓).
@@ -67,6 +67,8 @@ G.Dev = G.Dev || {};
       if (lv < step) return { key: 'dev.gate.spdNode', vars: { lv: step } };
     }
     if (P.gate && !(w && w.fan && w.fan.unlocked && w.fan.unlocked[P.gate])) return { key: 'dev.gate.' + P.gate, vars: {} };
+    // 요청(ask): 최고 사용자 수가 그만큼 모여야 첫 개발 요청이 게시판에 온다(템포 설계서 「배치」). 최고 기록이라 한 번 열리면 닫히지 않는다
+    if (P.ask > 0 && step === 1 && !(dev && dev.stats && dev.stats.peak >= P.ask)) return { key: 'dev.gate.ask', vars: { n: P.ask } };
     return null;
   };
   Dev.gated = (w, id, step) => gateWhy(w, id, step);

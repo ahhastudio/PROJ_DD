@@ -387,6 +387,7 @@ G.Save = G.Save || {};
     // 사건 · 노하우: 모르는 사건은 비우고, 깨진 노하우는 0으로(그 값만)
     if (isObj(d.ev) && d.ev.cur != null && !(typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur])) d.ev.cur = null;
     if (isObj(d.career) && !(fin(d.career.knowhow) && d.career.knowhow >= 0)) d.career.knowhow = 0;
+    if (!isObj(d.nov) || Array.isArray(d.nov)) d.nov = {};   // 템포: 이미 본 「새로운 것」(깨지면 비운다 — 카드가 한 번 더 뜰 뿐)
   };
   // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
   const loadDev = (got, now, w) => {

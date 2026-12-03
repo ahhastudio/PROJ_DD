@@ -19,7 +19,7 @@ G.Dev = G.Dev || {};
     E('bomb', 0, 3, { rating: -0.1, money: -5 }, { rating: -0.4 }),            // 별점 테러 → 사과문 / 무시
     E('donate', 0, 2, { money: 15 }, { rating: 0.15 }),                         // 「커피 사 주세요」 후원 메일 → 받는다 / 사양
     E('flood', 0, 3, { pts: 0.25, rating: -0.1 }, { users: -0.03, rating: 0.05 }),   // 요청 폭주 → 야근 / 거절
-    E('hacker', 1, 2, { money: -5, rating: 0.2 }, { rating: -0.15, stageNudge: 1 }), // 친절한 해커 제보 → 고침 / 모른 척
+    E('hacker', 2, 2, { money: -5, rating: 0.2 }, { rating: -0.15, stageNudge: 1 }), // 친절한 해커 제보 → 고침 / 모른 척
     E('stream', 1, 2, { users: 0.15, stageNudge: 1 }, { users: 0.03 }),         // 게임 방송 노출 → 홍보 / 조용히
     E('clone', 2, 2, { money: -10, rating: 0.1 }, { users: -0.08 }),            // 가짜 복제 앱 → 신고 / 무시
     E('wiki', 2, 2, { users: 0.08, pts: 0.1 }, { rating: 0.05 }),               // 사용자 공략 위키 → 공식 링크 / 그냥 둠
@@ -150,7 +150,9 @@ G.Dev = G.Dev || {};
   // 다음 사건 고르기: 지금 단계에서 나올 수 있는 것 중 무게로(바로 앞 사건은 피한다)
   const pickEvent = dev => {
     const st = dev.stage | 0, prev = dev.ev.prev;
-    let pool = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= st && e.id !== prev);
+    // 템포(2026-12-03): 아직 안 본 사건이 있으면 그것부터 — 사건마다 처음 한 번은 「새로운 것」이 된다
+    let pool = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= st && !dev.ev.last[e.id] && e.id !== prev);
+    if (!pool.length) pool = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= st && e.id !== prev);
     if (!pool.length) pool = Dev.EVENTS.filter(e => e.w > 0 && e.minStage <= st);
     const tot = pool.reduce((a, e) => a + e.w, 0);
     let x = rngOf(dev, 53).next() * tot;
@@ -185,7 +187,8 @@ G.Dev = G.Dev || {};
       return ev;
     }
     if (!(num(dev.stats && dev.stats.done, 0) >= 1)) return ev;   // 첫 배포 전에는 사건이 없다
-    if (!(s.nextAt > 0)) { s.nextAt = t + roll(dev); return ev; }
+    // 첫 사건은 eventFirst분 뒤(템포: 첫 배포 뒤 빈 구간을 메운다), 그 뒤는 eventMin 사이 무작위
+    if (!(s.nextAt > 0)) { s.nextAt = t + (s.n === 0 && CFG().eventFirst > 0 ? CFG().eventFirst * 60 : roll(dev)); return ev; }
     if (t >= s.nextAt) show(dev, pickEvent(dev).id, ev);
     return ev;
   };

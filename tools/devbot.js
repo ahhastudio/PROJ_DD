@@ -1,7 +1,9 @@
 'use strict';
 // 개발자 메타 봇: 「자기 트레이너를 쓰는 플레이어」를 가짜 시각으로 돌려 장 하나(방치 용사단)의 걸음을 잰다(v2 설계서 「측정」).
 //   node tools/devbot.js [--seeds=1-8] [--hours=12(접속 시간 상한)] [--session=40/20(접속 분/휴식 분)] [--awake=16(하루 깨어 있는 시간)]
-//     [--slice=2000(시계 조각 ms)] [--verbose(아하 · 노드 구매 줄)]
+//     [--slice=2000(시계 조각 ms)] [--verbose(아하 · 노드 구매 줄)] [--tempo(「새로운 것」 시각 줄)]
+//   템포(2026-12-03 템포 설계서): 「새로운 것」(Dev.novOf: 기능 첫 배포 · 배속 단계 · flag 노드 · 첫 사건 · 사용률 단계)과
+//     「큰 순간」(사용률 단계 · 배속 ×2 · ×4 · ×8)의 시각을 모아 첫 배포 → 엔딩 사이 최대 공백을 시드마다 한 줄로 찍는다
 // 정책(사람이 누를 수 있는 클릭만, 공개 G.Fan.* · G.Dev.* · G.MP.* 호출만):
 //   · 접속 중엔 판타지 창을 열어 두고 fanbot 정책(makePlayer.manage)으로 플레이 — 접속 처음과 10분마다
 //   · 1분마다 「개발 도구」 확인: 사건은 a · 배포 대기는 「배포」 클릭 · 빈 칸(막힌 칸 포함)에 카드 예상 줄로 가장 이득인 카드
@@ -42,13 +44,14 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   const fan = w.fan, dev = w.dev, mp = w.mp2;
 
   let t = day0, onSec = 0, awakeStart = day0, ended = false;
-  const aha = [], log = [];
+  const aha = [], log = [], nov = [];   // nov: 「새로운 것」(템포 설계서) { k, kind, big, min }
   let innerEnd = null, firstShip = null, firstPatch = null, spd3 = null, endAt = null, offDev = 0;
   const onMin = () => onSec / 60;
   let lastProg = 0, dead = { min: 0, at: 0 };   // 가장 긴 「아무 일도 없는」 구간: 배포 · 수리 · 노드 구매 사이(접속 분)
   const progress = () => { const g = onMin() - lastProg; if (g > dead.min) dead = { min: +g.toFixed(1), at: +lastProg.toFixed(1) }; lastProg = onMin(); };
   const mark = (k, extra) => { aha.push({ k, min: +onMin().toFixed(1), day: +((t - day0) / 86400000).toFixed(2) }); if (verbose) log.push(`[${onMin().toFixed(1)}m] aha ${k}${extra ? ' ' + extra : ''}`); };
   const gnow = () => C.fanNow(w, t);
+  const novel = evs => { for (const e of evs || []) { const it = Dev.novOf(w, e); if (it) { nov.push({ k: it.k, kind: it.kind, big: !!it.big, min: +onMin().toFixed(1) }); if (verbose) log.push(`[${onMin().toFixed(1)}m] nov ${it.big ? 'BIG ' : ''}${it.k}`); } } };
 
   // ── 카드 고르기: 카드 예상 줄(Dev.forecast)로 — 수리 먼저, 그다음 수익 ÷ 개발 시간 ──
   const score = id => {
@@ -90,6 +93,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
       if (!best) return;
       const r = Dev.buy(w, best);
       if (!r.ok) return;
+      novel([r.ev]);
       progress();
       const lv = dev.nodes[best];
       if (verbose) log.push(`[${onMin().toFixed(1)}m] buy ${best} Lv${lv} $${Math.round(bc)}`);
@@ -149,6 +153,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   };
 
   const onEvents = evs => {
+    novel(evs);
     for (const e of evs) {
       if (e.type === 'devDone' || e.type === 'devFixed') progress();
       if (e.type === 'devDone') {
@@ -196,20 +201,26 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     if (t + away - awakeStart >= awake * HOUR) { away = Math.max(away, awakeStart + 24 * HOUR - t); awakeStart += 24 * HOUR; }
     t += away;
     const r = Dev.offline(w, away, t);
-    if (r) { offDev += r.devSec; if (verbose && r.done.length) log.push(`[${onMin().toFixed(1)}m] offline done ${r.done.join(',')}`); }
+    if (r) { novel(r.ev); offDev += r.devSec; if (verbose && r.done.length) log.push(`[${onMin().toFixed(1)}m] offline done ${r.done.join(',')}`); }
   }
   return {
     seed, endMin: endAt, endDay: endAt == null ? null : +((t - day0) / 86400000).toFixed(2), logger: (aha.find(a => a.k === 'logger') || {}).min ?? null,
-    innerEnd, dead, aha, ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
+    innerEnd, dead, aha, nov, tempo: tempoOf(Dev, aha, nov, endAt, onMin()), ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
   };
 }
 
 const AHA_KEYS = ['ship', 'logger', 'queue', 'patch', 'multi1', 'deploy', 'multi2', 'multi3', 'spd3', 'repair+cm', 'intern', 'ending'];
 // 아하 간격(분): 시각 순으로 정렬한 아하 사이(시작 0 → 첫 아하는 넣지 않는다)
 const gapsOf = aha => { const m = aha.map(a => a.min).sort((a, b) => a - b), g = []; for (let i = 1; i < m.length; i++) g.push(+(m[i] - m[i - 1]).toFixed(1)); return g; };
+// 템포(설계서 1차): 첫 배포부터 엔딩까지 「새로운 것」 · 「큰 순간」 공백(분). 엔딩이 없으면 접속 끝까지
+const tempoOf = (Dev, aha, nov, endMin, playMin) => {
+  const from = (aha.find(a => a.k === 'ship') || {}).min ?? 0, to = endMin ?? playMin;
+  const novel = Dev.novGaps(nov.map(x => x.min), from, to), big = Dev.novGaps(nov.filter(x => x.big).map(x => x.min), from, to);
+  return { from, to, novel, big, n: nov.length, nBig: nov.filter(x => x.big).length };
+};
 const median = a => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
 
-module.exports = { runDevBot, gapsOf, median, AHA_KEYS };
+module.exports = { runDevBot, gapsOf, median, AHA_KEYS, tempoOf };
 
 if (require.main === module) {
   const arg = k => { const a = process.argv.find(x => x.startsWith('--' + k + '=')); return a ? a.split('=')[1] : null; };
@@ -227,9 +238,13 @@ if (require.main === module) {
     runs.push(r);
     const g = gapsOf(r.aha), at = k => { const a = r.aha.find(x => x.k === k); return a ? h(a.min) : '  -  '; };
     console.log(`${String(seed).padStart(4)} | ${h(r.endMin)}(${r.endDay == null ? '-' : r.endDay.toFixed(1)}) | ${h(r.logger)} | ${String(r.ch).padStart(2)}(${h(r.innerEnd)}) | ${String(Math.round(r.dead.min)).padStart(4)}분 | ${String(r.offDevH).padStart(6)} | ${String(median(g)).padStart(5)}/${String(Math.max(...g)).padStart(5)} | ` + AHA_KEYS.map(at).join(' '));
+    const tp = r.tempo;
+    console.log(`     새로운 것 ${tp.n}개 · 최대 공백 ${tp.novel.max}분(${h(tp.novel.at)}부터) | 큰 순간 ${tp.nBig}개 · 최대 공백 ${tp.big.max}분(${h(tp.big.at)}부터)`);
+    if (process.argv.includes('--tempo')) console.log('     ' + r.nov.map(x => `${h(x.min).trim()} ${x.big ? '★' : ''}${x.k}`).join(' · '));
     if (verbose) { for (const l of r.log) console.log('   ' + l); for (const x of r.timeline) console.log('   ' + JSON.stringify(x)); console.log('   nodes ' + JSON.stringify(r.nodes)); }
   }
   const e = runs.map(r => r.endMin).filter(x => x != null);
   console.log(`엔딩 중앙 ${h(median(e))} · 최소 ${h(Math.min(...e))} · 최대 ${h(Math.max(...e))} (${e.length}/${runs.length}) · 첫 자동화 중앙 ${h(median(runs.map(r => r.logger)))}` +
     ` · 아하 간격 중앙 ${median([].concat(...runs.map(r => gapsOf(r.aha))))}분 · 최대 ${Math.max(...[].concat(...runs.map(r => gapsOf(r.aha))))}분`);
+  console.log(`템포: 새로운 것 최대 공백 중앙 ${median(runs.map(r => r.tempo.novel.max))}분 · 최대 ${Math.max(...runs.map(r => r.tempo.novel.max))}분 | 큰 순간 최대 공백 중앙 ${median(runs.map(r => r.tempo.big.max))}분 · 최대 ${Math.max(...runs.map(r => r.tempo.big.max))}분`);
 }

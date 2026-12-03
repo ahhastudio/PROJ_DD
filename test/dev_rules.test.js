@@ -10,6 +10,7 @@ const NOW = new Date(2026, 11, 2, 12).getTime();
 const world = (lv = 1) => {
   const w = G.Save.newWorld(3, NOW);
   w.dev = Dev.newState();
+  w.dev.stats.peak = 1e9;   // 요청(ask)은 다 온 상태(템포 1차)
   w.dev.nodes['spd.clock'] = lv;
   return w;
 };
