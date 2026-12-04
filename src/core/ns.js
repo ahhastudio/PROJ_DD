@@ -29,7 +29,9 @@ G.rng = seed => {
   return r;
 };
 
-// 큰 수 표기: zh 万/亿, ko 만/억, en K/M/B/T. 아주 큰 수는 지수 표기.
+// 끝자리 0을 지운 짧은 표기(사람 수 · 배율): 1000.00만 → 1000만 · 1.50억 → 1.5억 · 10.0M → 10M
+G.fmtS = (n, lang) => G.fmt(n, lang).replace(/(\.\d*?)0+(?=[^\d.]*$)/, '$1').replace(/\.(?=[^\d.]*$)/, '');
+// 큰 수 표기: zh 万/亿/万亿, ko 만/억/조, en K/M/B/T. 아주 큰 수(1경 · 1000T 이상)는 지수 표기.
 G.fmt = (n, lang) => {
   lang = lang || G.lang || 'zh';
   if (!Number.isFinite(n)) return n > 0 ? '∞' : '0';
@@ -44,8 +46,9 @@ G.fmt = (n, lang) => {
     }
     return neg + n.toExponential(2);
   }
-  const [wan, yi] = lang === 'ko' ? ['만', '억'] : ['万', '亿'];
+  const [wan, yi, zhao] = lang === 'ko' ? ['만', '억', '조'] : ['万', '亿', '万亿'];
   if (n / 1e4 < 9999.995) return neg + (n / 1e4).toFixed(2) + wan;
-  if (n / 1e8 < 99999999.995) return neg + (n / 1e8).toFixed(2) + yi;
+  if (n / 1e8 < 9999.995) return neg + (n / 1e8).toFixed(2) + yi;
+  if (n / 1e12 < 9999.995) return neg + (n / 1e12).toFixed(2) + zhao;
   return neg + n.toExponential(2);
 };

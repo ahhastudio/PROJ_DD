@@ -10,7 +10,10 @@ G.Dev.CFG = {
   offlineH: 1, queueMax: 3,
   need: [270, 450, 945, 2520, 6300], needStep: 1.8, fixMul: 0.4,
   nodeCost: [0, 150, 2000, 6300, 35000, 52500, 77000, 560000], nodeCostMul: 1.15,
-  // 본편(방치 용사단) 플레이어 수 — 트레이너 사용자는 이 수를 넘지 못한다. 사용률 = users / basePlayers, ≥ usageDone이면 100%(엔딩)
+  // 뻥튀기 경제(2026-12-04 설계서): 노드 시대(tree.js Dev.nodeEra 0~7)별 값 배율 = 그 무렵 본편 플레이어 배율(수입이 그만큼 커진다)
+  nodeInf: [1, 2.5, 5, 16.7, 50, 167, 500, 1667],
+  // 본편(방치 용사단) 출시 플레이어 수 — 트레이너 사용자는 본편 플레이어 수를 넘지 못한다. 사용률 = users / 본편 플레이어, ≥ usageDone이면 100%(엔딩).
+  //   2026-12-04: 본편 플레이어는 누적 매출로 6만 → 1억까지 커진다(env.js Dev.PB). 아래 사용자 수(usersPerFeat · usersCap · stageUsers · 요청 ask)는 6만 기준 — 그 배율만큼 곱한다
   basePlayers: 60000, usageDone: 0.995,
   stageUsers: [0, 3000, 15000, 30000, 45000, 60000],   // = 사용률 0 · 5 · 25 · 50 · 75 · 100%
   patchMin: [0, 35, 35, 30, 25, 20], patchBreak: [0, 1, 2, 2, 3, 3], eventMin: [12, 20],

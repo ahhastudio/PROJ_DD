@@ -9,6 +9,7 @@
 //   · 1분마다 「개발 도구」 확인: 사건은 a · 배포 대기는 「배포」 클릭 · 빈 칸(막힌 칸 포함)에 카드 예상 줄로 가장 이득인 카드
 //     (수리 카드 먼저, 그다음 예상 수익 ÷ 개발 시간이 큰 것, 수익이 같으면 빨리 끝나는 것) · 대기열도 같은 순서 ·
 //     돈이 되는 대로 가장 싼 살 수 있는 노드부터 산다(사기 = 맵 클릭/패널 버튼)
+//   · 큰 부품(2026-12-04 설계서 · 「내 PC」 구매 단추): 나왔으면 노드보다 먼저 산다 — 돈이 모자라면 노드를 사지 않고 모은다(나온 부품을 안 사면 개발이 ×1/10)
 //   · v2: 개발은 시간으로만 — 판타지 행동은 개발에 쓰이지 않는다(봇도 VIP 버튼 같은 「개발용 클릭」을 하지 않는다)
 //   · ModPal: 마스터를 켜고, 소유 기능 중 위험 합이 다음 확인까지 게이지를 70 아래로 두는 조합을 켠다(배속은 늘 최고 단계).
 //     한 번 쓰는 기능(의뢰 즉시 완료 · 스테이지 건너뛰기 · 조각)은 정리 때 게이지 여유가 있으면 쓴다
@@ -30,7 +31,7 @@ function applyTune(G, tune) {
   }
 }
 
-function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH = 8, sliceMs = 2000, tune, verbose = false } = {}) {
+function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH = 8, sliceMs = 2000, tune, verbose = false, trace = null } = {}) {
   const G = loadAll();
   applyTune(G, tune);
   const Fan = G.Fan, FD = G.FD, Dev = G.Dev, MP = G.MP, C = G.Clock;
@@ -86,7 +87,21 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   // ── 사기: 가장 싼 살 수 있는 노드부터 ──
   const AHA_NODE = { 'ana.logger': 'logger', 'ana.queue': 'queue', 'ana.deploy': 'deploy', 'ana.intern': 'intern' };
   let repairCm = 0;
+  // 큰 부품(2026-12-04 설계서): 살 수 있으면 노드보다 먼저 산다. 플레이어 단계보다 밀렸으면(개발이 느려짐) 노드를 사지 않고 모은다
+  const parts = [];
+  const buyParts = () => {
+    for (let nx = Dev.partNext(w); nx && nx.ok; nx = Dev.partNext(w)) {
+      const r = Dev.buyPart(w);
+      if (!r.ok) break;
+      novel([r.ev]);
+      parts.push({ id: nx.id, min: +onMin().toFixed(1) });
+      if (verbose) log.push(`[${onMin().toFixed(1)}m] part ${nx.id} $${nx.price}`);
+    }
+    const nx = Dev.partNext(w);
+    return !(nx && nx.open);
+  };
   const buyAll = () => {
+    if (!buyParts()) return;
     for (let guard = 0; guard < 500; guard++) {
       let best = null, bc = Infinity;
       for (const n of Dev.NODES) { const v = Dev.nodeView(w, n.id); if (v.state === 'buyable' && v.cost < bc) { bc = v.cost; best = n.id; } }
@@ -178,7 +193,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     modpal();
   };
   const chapter = () => (Fan.frontier(fan) == null ? FD.CHAPTERS + 1 : FD.stageList()[Math.max(0, FD.stageIndex(Fan.frontier(fan)))].ch);
-  const timeline = [];
+  const timeline = [], incs = [];
 
   while (onSec < hours * 3600 && !ended) {
     // 접속 한 번
@@ -197,7 +212,9 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
       if (mg) { P.manage(fan, gnow(), rng); actions(); }
       check(mg);
       if (innerEnd == null && Fan.frontier(fan) == null) innerEnd = onMin();
-      if (onSec % 1800 === 0) timeline.push({ min: onMin(), broken: Object.keys(mp.broken || {}).length, crashes: mp.crashes, money: Math.round(dev.money), earned: Math.round(dev.stats.earned), inc: +Dev.income(w).toFixed(1), users: Math.round(dev.users), rating: +dev.rating.toFixed(2), stage: dev.stage, nodes: Object.values(dev.nodes).reduce((a, b) => a + b, 0), done: dev.stats.done, ch: chapter(), spd: MP.curValue(mp, 'gameSpeed') || 1, slots: dev.slots.length });
+      if (onSec % 600 === 0) incs.push({ min: onMin(), inc: Dev.income(w) });   // 10분마다 초당 수입(뻥튀기 경제 시험)
+      if (trace) trace.push({ min: onMin(), earned: dev.stats.earned, inc: Dev.income(w), users: dev.users, base: Dev.basePlayersOf(w), pb: dev.pb, parts: dev.parts, speed: Dev.statsLine(w).dev.speed });
+      if (onSec % 1800 === 0) timeline.push({ min: onMin(), pb: dev.pb, base: Dev.basePlayersOf(w), parts: dev.parts, speed: +Dev.statsLine(w).dev.speed.toPrecision(3), broken: Object.keys(mp.broken || {}).length, crashes: mp.crashes, money: Math.round(dev.money), earned: Math.round(dev.stats.earned), inc: +Dev.income(w).toPrecision(4), users: Math.round(dev.users), rating: +dev.rating.toFixed(2), stage: dev.stage, nodes: Object.values(dev.nodes).reduce((a, b) => a + b, 0), done: dev.stats.done, ch: chapter(), spd: MP.curValue(mp, 'gameSpeed') || 1, slots: dev.slots.length });
     }
     if (ended || onSec >= hours * 3600) break;
     // 휴식(창을 닫고 꺼 둔다) — 깨어 있는 시간이 끝났으면 밤
@@ -209,7 +226,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   }
   return {
     seed, endMin: endAt, endDay: endAt == null ? null : +((t - day0) / 86400000).toFixed(2), logger: (aha.find(a => a.k === 'logger') || {}).min ?? null,
-    innerEnd, dead, aha, nov, autoOn, tempo: tempoOf(Dev, aha, nov, endAt, onMin()), ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
+    innerEnd, dead, aha, nov, autoOn, parts, incs, tempo: tempoOf(Dev, aha, nov, endAt, onMin()), ch: chapter(), offDevH: +(offDev / 3600).toFixed(2), stats: Object.assign({}, dev.stats), timeline, log, nodes: Object.assign({}, dev.nodes), stage: dev.stage, users: Math.round(dev.users), playMin: onMin(),
   };
 }
 
@@ -244,6 +261,7 @@ if (require.main === module) {
     console.log(`${String(seed).padStart(4)} | ${h(r.endMin)}(${r.endDay == null ? '-' : r.endDay.toFixed(1)}) | ${h(r.logger)} | ${String(r.ch).padStart(2)}(${h(r.innerEnd)}) | ${String(Math.round(r.dead.min)).padStart(4)}분 | ${String(r.offDevH).padStart(6)} | ${String(median(g)).padStart(5)}/${String(Math.max(...g)).padStart(5)} | ` + AHA_KEYS.map(at).join(' '));
     const tp = r.tempo;
     console.log(`     새로운 것 ${tp.n}개 · 최대 공백 ${tp.novel.max}분(${h(tp.novel.at)}부터) | 큰 순간 ${tp.nBig}개 · 최대 공백 ${tp.big.max}분(${h(tp.big.at)}부터)`);
+    if (process.argv.includes("--tempo")) console.log("     부품: " + r.parts.map(p => p.id + " " + h(p.min).trim()).join(" · "));
     if (process.argv.includes('--tempo')) console.log('     자동 관리 켬: ' + Object.values(G0.FanAuto.FEAT).map(id => id + ' ' + h(r.autoOn[id]).trim()).join(' · '));
     if (process.argv.includes('--tempo')) console.log('     ' + r.nov.map(x => `${h(x.min).trim()} ${x.big ? '★' : ''}${x.k}`).join(' · '));
     if (verbose) { for (const l of r.log) console.log('   ' + l); for (const x of r.timeline) console.log('   ' + JSON.stringify(x)); console.log('   nodes ' + JSON.stringify(r.nodes)); }

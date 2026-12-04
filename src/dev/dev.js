@@ -12,7 +12,7 @@ G.Dev = G.Dev || {};
     v: 2, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], ready: [], fresh: [], nodes: { 'core.laptop': 1 },
     seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, dev: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
     ev: { cur: null, nextAt: 0, last: {}, n: 0, at: 0 },
-    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, env: 0, ui: { tab: 'board', sel: null, hl: null },
+    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, env: 0, parts: 0, pb: 0, ui: { tab: 'board', sel: null, hl: null },
   });
 
   // 배율 가족 — tree.js가 노드 효과로 채운다. 여기서는 노드 없음 = 기본값(mul · cut 1, add 0, flag 거짓).
@@ -25,9 +25,10 @@ G.Dev = G.Dev || {};
   const readyOf = dev => (dev && Array.isArray(dev.ready) ? dev.ready : []);
 
   // 다음 개발 단계: step 1 = 해금, value 기능은 단계마다 하나씩(caps + 2). 끝이면 null.
-  Dev.needOf = (id, step) => {
+  //   dev를 주면 본편 플레이어 단계만큼 커진다(Dev.needMul — env.js: 단계마다 ×10, 부품이 갚는다)
+  Dev.needOf = (id, step, dev) => {
     const P = Dev.PROJ[id];
-    return Math.round(CFG().need[P.need] * Math.pow(CFG().needStep, step - 1));
+    return Math.round(CFG().need[P.need] * Math.pow(CFG().needStep, step - 1) * (dev && Dev.needMul ? Dev.needMul(dev) : 1));
   };
   Dev.next = (w, id) => {
     const f = feat(id), P = Dev.PROJ[id];
@@ -50,7 +51,7 @@ G.Dev = G.Dev || {};
       cut = fam(w.dev, step === 1 ? 'need.new' : 'need.step');
       if (step === 1 && Dev.reused(w, id)) cut *= fam(w.dev, 'need.reuse');
     }
-    return { key: id + ':' + step, step, need: Math.round(Dev.needOf(id, step) * cut) };
+    return { key: id + ':' + step, step, need: Math.round(Dev.needOf(id, step, w && w.dev) * cut) };
   };
   // 같은 묶음의 다른 기능을 이미 배포했나(코드 재사용 노드가 줄여 주는 카드)
   Dev.reused = (w, id) => {
@@ -68,7 +69,9 @@ G.Dev = G.Dev || {};
     }
     if (P.gate && !(w && w.fan && w.fan.unlocked && w.fan.unlocked[P.gate])) return { key: 'dev.gate.' + P.gate, vars: {} };
     // 요청(ask): 최고 사용자 수가 그만큼 모여야 첫 개발 요청이 게시판에 온다(템포 설계서 「배치」). 최고 기록이라 한 번 열리면 닫히지 않는다
-    if (P.ask > 0 && step === 1 && !(dev && dev.stats && dev.stats.peak >= P.ask)) return { key: 'dev.gate.ask', vars: { n: P.ask } };
+    //   문턱은 본편 플레이어 단계만큼 커진다(사용률로 보면 그대로)
+    const ask = P.ask * (Dev.pbMul ? Dev.pbMul(dev) : 1);
+    if (P.ask > 0 && step === 1 && !(dev && dev.stats && dev.stats.peak >= ask)) return { key: 'dev.gate.ask', vars: { n: ask } };
     return null;
   };
   Dev.gated = (w, id, step) => gateWhy(w, id, step);
@@ -155,12 +158,12 @@ G.Dev = G.Dev || {};
     while (dev.slots.length < n) dev.slots.push({ p: null });
     if (dev.slots.length > n) dev.slots.length = n;
   };
-  // 칸 i에서 그 기능이 받는 개발 속도(진행/초, 돌고 있을 때): devRate × dev.speed × (칸 0이면 집중 모드) × (높은 단계 기능이면 막힘 감지기)
+  // 칸 i에서 그 기능이 받는 개발 속도(진행/초, 돌고 있을 때): devRate × dev.speed × 부품(Dev.devMul) × (칸 0이면 집중 모드) × (높은 단계 기능이면 막힘 감지기)
   //   i = -1이면 「어느 칸이든」(집중 모드 없이)
   Dev.slotRate = (w, i, id) => {
     const dev = w && w.dev, P = Dev.PROJ[id];
     if (!dev || !P) return 0;
-    return CFG().devRate * fam(dev, 'dev.speed') * (i === 0 ? fam(dev, 'dev.focus') : 1) * (P.need >= CFG().highTier ? fam(dev, 'dev.high') : 1);
+    return CFG().devRate * fam(dev, 'dev.speed') * (Dev.devMul ? Dev.devMul(dev) : 1) * (i === 0 ? fam(dev, 'dev.focus') : 1) * (P.need >= CFG().highTier ? fam(dev, 'dev.high') : 1);
   };
   // 지금 개발이 도는 비율: 게임 창이 돌면 1, 아니면 메모리 로거가 있어야 1(없으면 0). 오프라인은 Dev.offline
   Dev.runMul = (w, running) => (running || fam(w && w.dev, 'logger') ? 1 : 0);
@@ -304,7 +307,7 @@ G.Dev = G.Dev || {};
     if (Dev.patchTick) ev.push(...Dev.patchTick(w, sec));
     if (Dev.econTick) ev.push(...Dev.econTick(w, sec));
     if (Dev.storyTick) ev.push(...Dev.storyTick(w, sec));
-    if (Dev.envTick) ev.push(...Dev.envTick(w));   // 작업 환경(템포 2차): 누적 매출로 꾸밈 단계
+    if (Dev.envTick) ev.push(...Dev.envTick(w));   // 누적 매출로 본편 플레이어 단계 · 소품(env.js)
     return ev;
   };
 

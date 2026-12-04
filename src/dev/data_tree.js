@@ -15,6 +15,7 @@
 //   cap    대장 노드(장 끝을 이끄는 노드)
 //   cost0  첫 레벨 값(단계 값 대신). 로거만: 첫 자동화를 0:07쯤으로
 //   costGrow  레벨마다 값이 오르는 배수(없으면 CFG.nodeCostMul 1.15). 깊은 레벨 노드만: 레벨이 많은 대신 값이 천천히 오른다
+//   era    값 시대(CFG.nodeInf 배율) 직접 지정 — 없으면 tree.js Dev.nodeEra가 단계 · 선행에서 정한다
 G.Dev = G.Dev || {};
 {
   const N = (id, br, x, y, max, tier, pre, eff, o) => Object.assign({ id, br, x, y, pre, cond: null, max, tier, eff }, o || {});
@@ -35,7 +36,7 @@ G.Dev = G.Dev || {};
     N('spd.avr', 'S', 19, 5, 3, 2, ['spd.stable'], [{ fam: 'spd.halt', add: 0.05 }]),
     // ── A 개발(v2: 시간으로 진행. 판타지 행동과 상관없다) ──
     N('ana.postit', 'A', 15, 11, 15, 0, ['core.laptop'], [{ fam: 'dev.speed', add: [0.2, 0.2, 0.2, ...Array(12).fill(0.05)] }], { costGrow: 1.06 }),   // 깊은 레벨: 앞 3레벨은 옛 값, 뒤는 +5%씩
-    N('ana.logger', 'A', 12, 11, 1, 1, ['ana.postit'], [{ flag: 'logger' }], { cost0: 30 }),   // 첫 자동화: 게임 창을 꺼도 개발이 돈다. 값 30(T1 150 대신) → 첫 배포 직후 0:07쯤
+    N('ana.logger', 'A', 12, 11, 1, 1, ['ana.postit'], [{ flag: 'logger' }], { cost0: 30, era: 0 }),   // 첫 자동화: 게임 창을 꺼도 개발이 돈다. 값 30(T1 150 대신) → 첫 배포 직후 0:07쯤
     N('ana.logbuf', 'A', 9, 11, 5, 1, ['ana.logger'], [{ fam: 'dev.speed', add: 0.05 }]),
     N('ana.ssd', 'A', 9, 10, 3, 0, ['ana.logbuf'], [{ fam: 'dev.speed', add: 0.05 }]),
     N('ana.queue', 'A', 6, 11, 3, 2, ['ana.logbuf'], [{ fam: 'queue', add: 1 }]),

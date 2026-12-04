@@ -12,7 +12,7 @@ G.Dev = G.Dev || {};
   // 수리 분석량 = 그 기능 마지막 단계 분석량 × fixMul × need.fix × (pt.ahead면 ×0.1)
   Dev.fixNeed = (w, id, step) => {
     const dev = w && w.dev;
-    return Math.max(1, Math.round(Dev.needOf(id, step) * CFG().fixMul * fam(dev, 'need.fix') * (fam(dev, 'ahead') ? 0.1 : 1)));
+    return Math.max(1, Math.round(Dev.needOf(id, step, dev) * CFG().fixMul * fam(dev, 'need.fix') * (fam(dev, 'ahead') ? 0.1 : 1)));
   };
   const mail = (dev, k, ids) => {
     if (!Array.isArray(dev.inbox)) dev.inbox = [];
@@ -22,7 +22,7 @@ G.Dev = G.Dev || {};
   const brokenIds = mp => Object.keys((mp && mp.broken) || {}).filter(k => mp.broken[k] === true);
 
   // pt.autofix: 깨진 기능마다 초당 fix.idle × autofixRate × devRate가 저절로 들어간다(칸이 없어도). 끝나면 수리 완성
-  Dev.autofixRate = dev => num(fam(dev, 'fix.idle'), 0) * num(CFG().autofixRate, 0) * num(CFG().devRate, 1);
+  Dev.autofixRate = dev => num(fam(dev, 'fix.idle'), 0) * num(CFG().autofixRate, 0) * num(CFG().devRate, 1) * (Dev.devMul ? Dev.devMul(dev) : 1);   // 부품 배율도(수리량이 단계만큼 커지므로)
   const autofix = (w, sec, ev) => {
     const dev = w.dev, mp = w.mp2, rate = Dev.autofixRate(dev);
     if (!(rate > 0) || !(sec > 0) || !mp) return;

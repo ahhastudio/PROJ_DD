@@ -7,6 +7,8 @@ const G = loadAll();
 const Dev = G.Dev, MP = G.MP;
 const NOW = new Date(2026, 11, 3, 12).getTime();
 
+// 2026-12-04: 이 파일은 시간 개발 규칙만 본다 — 시험 중 매출로 큰 부품이 나와 개발량이 ×10 되지 않게 걸음 문턱을 멀리 둔다(이 G에서만)
+for (const e of G.Dev.ENV) e.at *= 1e12;
 const world = () => { const w = G.Save.newWorld(1, NOW); w.wm = { wins: { fantasy: { open: true } } }; return w; };
 const give = (w, nodes) => { for (const k in nodes) w.dev.nodes[k] = nodes[k]; };
 const run = (w, sec, running) => { const ev = []; for (let i = 0; i < sec; i++) ev.push(...Dev.tick(w, 1, NOW + i * 1000, running)); return ev; };

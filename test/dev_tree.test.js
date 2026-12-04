@@ -148,7 +148,7 @@ test('tree_buy_rules', () => {
   w.dev.money = 10;
   const v = Dev.nodeView(w, 'us.ramen');
   assert.strictEqual(v.state, 'poor');
-  const C1 = Dev.CFG.nodeCost[1];
+  const C1 = Math.round(Dev.CFG.nodeCost[1] * Dev.CFG.nodeInf[Dev.nodeEra('us.ramen')]);   // 뻥튀기 경제: 시대 배율(2026-12-04)
   assert.strictEqual(v.cost, C1);
   const r = Dev.buy(w, 'us.ramen');
   assert.strictEqual(r.ok, false);
@@ -158,7 +158,7 @@ test('tree_buy_rules', () => {
   assert.strictEqual(Dev.buy(w, 'us.ramen').ok, true);
   assert.strictEqual(w.dev.money, 40);
   assert.strictEqual(w.dev.nodes['us.ramen'], 1);
-  assert.strictEqual(Dev.cost(w.dev, 'us.ramen'), C1 * Dev.NODE['us.ramen'].costGrow, 'deep node: slow price growth');
+  assert.strictEqual(Dev.cost(w.dev, 'us.ramen'), Math.round(C1 * Dev.NODE['us.ramen'].costGrow), 'deep node: slow price growth');
   assert.strictEqual(Dev.nodeView(w, 'us.ramen').state, 'owned', 'has levels, next too dear');
   // 끝 레벨
   w.dev.nodes['ana.logger'] = 1;
@@ -217,10 +217,12 @@ test('tree_cost_levels', () => {
   const C = Dev.CFG.nodeCost;
   assert.strictEqual(Dev.cost(d, 'ana.postit'), C[1] * Dev.NODE['ana.postit'].costGrow);
   d.nodes['ana.logbuf'] = 1;
-  assert.strictEqual(Dev.cost(d, 'ana.logbuf'), C[1] * 1.15, 'plain node: 1.15 per level');
-  // lvPre가 있는 레벨은 그 선행 노드의 단계 값
+  const inf = (id, lv) => Dev.CFG.nodeInf[Dev.nodeEra(id, lv)];   // 뻥튀기 경제: 시대 배율 · 값은 반올림(2026-12-04)
+  assert.strictEqual(Dev.cost(d, 'ana.logbuf'), Math.round(C[1] * 1.15 * inf('ana.logbuf', 1)), 'plain node: 1.15 per level');
+  // lvPre가 있는 레벨은 그 선행 노드의 단계 값(시대도 그 선행 노드 쪽)
   d.nodes['spd.clock'] = 4;   // Lv5 → pt.diff (T2)
-  assert.ok(Math.abs(Dev.cost(d, 'spd.clock') - C[2] * Math.pow(1.15, 4)) < 1e-6);
+  assert.strictEqual(Dev.nodeEra('spd.clock', 4), Dev.nodeEra('pt.diff'));
+  assert.strictEqual(Dev.cost(d, 'spd.clock'), Math.round(C[2] * Math.pow(1.15, 4) * inf('spd.clock', 4)));
   assert.strictEqual(Dev.cost(d, 'ana.logger'), Dev.NODE['ana.logger'].cost0, 'cost0: first level overrides the tier price');
   assert.ok(Dev.NODE['ana.logger'].cost0 < C[1], 'logger is cheaper than T1 (first automation ~0:07)');
 });

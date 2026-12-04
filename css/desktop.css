@@ -259,6 +259,23 @@
   font-family: 'DejaVu Sans', 'Segoe UI Symbol', var(--ui); }
 .de-g:last-child { animation: deIn 1.2s ease-out backwards; }
 @keyframes deIn { from { transform: scale(.2); opacity: 0; } }
+/* 개발 속도 배율 · 다음 큰 부품(돈으로 산다 — 2026-12-04 설계서). 살 수 있으면 줄이 빛난다(칩 펼침 .dv-pc도 같은 조각) */
+.de-mul { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 6px; font: 700 11.5px var(--mono); }
+.de-mul em { font: 600 10.5px var(--ui); font-style: normal; color: #ffb3b3; }
+.de-buy { display: flex; align-items: center; gap: 7px; margin-top: 5px; padding: 5px 6px; border-radius: 7px; background: rgba(0,0,0,.25); }
+.de-bg { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; font-size: 14px; background: rgba(255,255,255,.18); font-family: 'DejaVu Sans', 'Segoe UI Symbol', var(--ui); }
+.de-bt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+.de-bt small { font-size: 9.5px; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.de-bt b { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.de-bt i { font-style: normal; font-size: 11px; opacity: .9; }
+.de-bb { flex: none; padding: 5px 11px; border: 0; border-radius: 6px; font: 700 12px var(--ui); color: #10202a; background: #8fe3f2; cursor: pointer; text-shadow: none; }
+.de-bb:disabled { background: rgba(255,255,255,.25); color: rgba(255,255,255,.7); cursor: default; }
+.de-buy.ok { background: rgba(79,209,232,.28); box-shadow: inset 0 0 0 1px rgba(120,230,255,.8); animation: deGlow 1.6s ease-in-out infinite; }
+.de-buy.ok .de-bb { background: #ffd166; }
+.de-buy.soon { opacity: .8; }
+.de-buy.done .de-bt b { font-size: 11.5px; white-space: normal; }
+@keyframes deGlow { 50% { box-shadow: inset 0 0 0 1px rgba(120,230,255,.8), 0 0 12px rgba(120,230,255,.55); } }
+@media (prefers-reduced-motion: reduce) { .de-buy.ok { animation: none; } }
 .theme-dock .desk-env { right: auto; left: 14px; top: 40px; border-radius: 14px; }
 @media (max-width: 760px) {
   .desk-env { right: 10px; top: 10px; width: 184px; }
