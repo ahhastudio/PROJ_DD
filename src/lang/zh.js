@@ -2899,6 +2899,17 @@
     "fan.pay.hintOn": "Turn on \"Payment bypass\" in ModPal",
     "fan.pay.hintBroken": "A game patch blocked the payment bypass — fix it in the dev tools",
     "fan.pay.goDev": "Open dev tools",
+    // 타건음 축(G.Keys)
+    "keys.sw.membrane": "Membrane", "keys.snd.membrane": "Dull, mushy rubber thud",
+    "keys.sw.red": "Red linear", "keys.snd.red": "Light and smooth glide",
+    "keys.sw.black": "Black linear", "keys.snd.black": "Heavy and smooth, loud bottom-out",
+    "keys.sw.brown": "Brown tactile", "keys.snd.brown": "A soft bump, then smooth",
+    "keys.sw.blue": "Blue clicky", "keys.snd.blue": "Crisp, lively click",
+    "keys.sw.white": "White clicky", "keys.snd.white": "Light click, thinner than blue",
+    "keys.sw.silent": "Silent", "keys.snd.silent": "Barely audible",
+    "keys.sw.ec": "Capacitive", "keys.snd.ec": "Chewy, weighty \"thock-clack\"",
+    "keys.sw.thock": "Lubed + dampened custom", "keys.snd.thock": "Deep, round \"thock\"",
+    "keys.sw.typewriter": "Typewriter", "keys.snd.typewriter": "Clack-clack + a \"ding\" at line end (for fun)",
   });
   G.LANG.zh = L;
 })();

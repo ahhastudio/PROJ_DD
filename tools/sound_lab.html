@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소리 실험실</title>
+<!-- 개발용 듣기 페이지: 효과음(G.Sfx) · 타건음(G.Keys)을 직접 들어 본다. 파일을 그대로 열거나(file://) 저장소 루트를 띄워 tools/sound_lab.html 로 연다. -->
+<style>
+  :root { --bg: #15171c; --panel: #1f232b; --line: #2f3542; --text: #e8eaf0; --dim: #9aa3b5; --accent: #6cc4ff; --on: #2f6f4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--accent); }
+  .sub { color: var(--dim); margin: 0 0 16px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; max-width: 980px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { background: #2a303b; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.on { background: var(--on); border-color: #4fbf8a; }
+  .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .sw button { text-align: left; }
+  .sw small { display: block; color: var(--dim); font-size: 12px; }
+  textarea { width: 100%; min-height: 110px; background: #101216; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 10px; font: 14px/1.5 ui-monospace, monospace; }
+  pre { background: #101216; border: 1px solid var(--line); border-radius: 7px; padding: 10px; min-height: 120px; margin: 10px 0 0; white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; }
+  table { border-collapse: collapse; margin-top: 10px; font: 13px ui-monospace, monospace; }
+  td, th { border: 1px solid var(--line); padding: 3px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  label { color: var(--dim); }
+  .hint { color: var(--dim); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>소리 실험실</h1>
+<p class="sub">효과음과 키보드 타건음을 들어 보는 개발용 페이지. 브라우저 정책상 아무 곳이나 한 번 누르거나 키를 쳐야 소리가 켜진다.</p>
+
+<section>
+  <h2>전체</h2>
+  <div class="row">
+    <label>음량 <input id="vol" type="range" min="0" max="1" step="0.05" value="0.6"></label>
+    <span id="volv">0.60</span>
+    <button id="snd" class="on">소리 켜짐</button>
+    <button id="bgm">배경음 꺼짐</button>
+    <span class="hint" id="state">소리: 대기 중(아무 곳이나 누르세요)</span>
+  </div>
+</section>
+
+<section>
+  <h2>효과음 (G.Sfx.play)</h2>
+  <div class="row" id="sfx"></div>
+</section>
+
+<section>
+  <h2>키보드 축</h2>
+  <div class="sw" id="sw"></div>
+  <p class="hint">아래 칸에 직접 쳐 보세요. 스페이스 · 엔터는 스태빌라이저 키(더 낮고, 덜걱 소리).</p>
+  <textarea id="pad" placeholder="여기에 타이핑하면 고른 축 소리가 납니다"></textarea>
+  <div class="row" style="margin-top:10px">
+    <button id="auto">자동 타이핑 시연</button>
+    <button id="fast">빠르게 ×1</button>
+    <button id="tour">축 10종 차례로</button>
+    <button id="stop">멈춤</button>
+  </div>
+  <pre id="out"></pre>
+</section>
+
+<section>
+  <h2>레벨 측정 (오프라인 렌더)</h2>
+  <p class="hint">축마다 몇 번 눌러 OfflineAudioContext로 그린 뒤 최고치 · RMS를 잰다(음량 최대, 리미터 앞).</p>
+  <button id="meas">측정</button>
+  <div id="table"></div>
+</section>
+
+<script src="../src/core/ns.js"></script>
+<script src="../src/core/i18n.js"></script>
+<script src="../src/lang/zh.js"></script>
+<script src="../src/lang/ko.js"></script>
+<script src="../src/lang/en.js"></script>
+<script src="../src/core/sfx.js"></script>
+<script src="../src/core/keys.js"></script>
+<script>
+'use strict';
+G.setLang('ko');
+G.world = { settings: { sound: true, bgm: false, volume: 0.6, keySwitch: 'membrane' } };
+const $ = id => document.getElementById(id);
+const el = (tag, props, ...kids) => { const e = document.createElement(tag); Object.assign(e, props || {}); for (const k of kids) e.append(k); return e; };
+const st = G.world.settings;
+
+// 전체
+const LABEL = { click: '클릭', buy: '구매', coin: '동전', minor: '작은 진행', unlock: '열림 반짝', ach: '업적 팡파르', event: '알림', build: '빌드 성공', deploy: '배포 슈욱',
+  break_ok: '돌파 성공', break_fail: '실패', thunder: '큰 고장', glitch: '글리치 지직', slash: '휙', env: '작업 환경 업그레이드', big: '큰 순간' };
+$('vol').oninput = e => { st.volume = +e.target.value; $('volv').textContent = st.volume.toFixed(2); G.Sfx.apply(); };
+$('snd').onclick = e => { st.sound = !st.sound; e.target.classList.toggle('on', st.sound); e.target.textContent = st.sound ? '소리 켜짐' : '소리 꺼짐'; G.Sfx.apply(); };
+$('bgm').onclick = e => { st.bgm = !st.bgm; e.target.classList.toggle('on', st.bgm); e.target.textContent = st.bgm ? '배경음 켜짐' : '배경음 꺼짐'; G.Sfx.apply(); };
+setInterval(() => { const c = G.Sfx.context(); $('state').textContent = c ? '소리: ' + (c.state === 'running' ? '켜짐' : c.state) + ' · 목소리 ' + G.Keys.voices() : '소리: 대기 중(아무 곳이나 누르세요)'; }, 300);
+
+for (const n of G.Sfx.NAMES) $('sfx').append(el('button', { title: n, onclick: () => G.Sfx.play(n) }, LABEL[n] || n, el('small', { textContent: ' ' + n, style: 'color:var(--dim)' })));
+
+// 축 고르기
+const swBtns = {};
+const pick = id => { G.Keys.setSwitch(id); for (const k in swBtns) swBtns[k].classList.toggle('on', k === id); };
+for (const id of G.Keys.SWITCHES) {
+  const inf = G.Keys.info(id);
+  swBtns[id] = el('button', { onclick: () => { pick(id); setTimeout(() => demoWord(), 30); } }, G.t(inf.nameKey), el('small', { textContent: G.t(inf.soundKey) }));
+  $('sw').append(swBtns[id]);
+}
+pick(G.Keys.current());
+
+// 직접 치기
+const keyOf = e => (e.key === 'Enter' ? 'Enter' : e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key : e.key === 'Backspace' || e.key === 'Tab' ? e.key : null);
+$('pad').addEventListener('keydown', e => { const k = keyOf(e); if (k) { G.Keys.unlock(); G.Keys.press(k); } });
+
+// 자동 타이핑
+const CODE = 'function patch(game) {\n  game.gold *= 2;\n  return build(game);\n}\n';
+let timers = [], speed = 1;
+const stop = () => { timers.forEach(clearTimeout); timers = []; };
+const typeText = (txt, cps, done) => {
+  let t = 0;
+  for (const ch of txt) {
+    t += (1000 / cps) * (0.6 + Math.random() * 0.8) * (ch === ' ' ? 1.2 : 1);
+    timers.push(setTimeout(() => { $('out').textContent += ch; G.Keys.press(ch === '\n' ? 'Enter' : ch); }, t));
+  }
+  if (done) timers.push(setTimeout(done, t + 200));
+};
+const demoWord = () => { stop(); typeText('hello world\n', 14); };
+$('auto').onclick = () => { stop(); $('out').textContent = ''; typeText(CODE, 11 * speed, () => { G.Keys.press('Enter'); G.Sfx.play('build'); }); };
+$('fast').onclick = e => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; e.target.textContent = '빠르게 ×' + speed; e.target.classList.toggle('on', speed > 1); };
+$('tour').onclick = () => {
+  stop(); $('out').textContent = '';
+  G.Keys.SWITCHES.forEach((id, i) => timers.push(setTimeout(() => { pick(id); $('out').textContent += G.t(G.Keys.info(id).nameKey) + ': '; typeText('asdf jkl\n', 13); }, i * 1500)));
+};
+$('stop').onclick = stop;
+
+// 레벨 측정: 축마다 같은 글자들을 오프라인으로 그려 최고치 · RMS · 가중 RMS(높은 소리를 조금 더 치는 근사 K 가중)
+window.measureKeys = async (chars = 'asdfjkl;gh', sr = 48000) => {
+  const gap = 0.2, rows = [];
+  const presses = [...chars, 'Space', 'Enter'];
+  for (const id of G.Keys.SWITCHES) {
+    const len = Math.ceil((presses.length * gap + 1.2) * sr);
+    const ctx = new OfflineAudioContext(2, len, sr);   // 0번 = 원음, 1번 = 가중
+    const merger = ctx.createChannelMerger(2); merger.connect(ctx.destination);
+    const bus = ctx.createGain(); bus.gain.value = 0.9;   // 음량 최대(1.0) × 0.9 = 실제 master
+    bus.connect(merger, 0, 0);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 80; hp.Q.value = 0.5;
+    const sh = ctx.createBiquadFilter(); sh.type = 'highshelf'; sh.frequency.value = 1500; sh.gain.value = 4;
+    bus.connect(hp); hp.connect(sh); sh.connect(merger, 0, 1);
+    presses.forEach((ch, i) => G.Keys.schedule(ctx, bus, G.Keys.params(id, 1000 + i * 7919, ch), 0.05 + i * gap));
+    const buf = await ctx.startRendering();
+    const raw = buf.getChannelData(0), kw = buf.getChannelData(1);
+    let peak = 0; for (const v of raw) peak = Math.max(peak, Math.abs(v));
+    // 누름마다 첫 0.12초의 RMS → 평균(normal 키만)
+    const rmsOf = d => { let s = 0, n = 0; chars.split('').forEach((_, i) => { const a = Math.floor((0.05 + i * gap) * sr), b = a + Math.floor(0.12 * sr); for (let j = a; j < b; j++) { s += d[j] * d[j]; n++; } }); return Math.sqrt(s / n); };
+    const db = x => (20 * Math.log10(x)).toFixed(1);
+    rows.push({ id, peak: +peak.toFixed(3), peakDb: +db(peak), rmsDb: +db(rmsOf(raw)), kDb: +db(rmsOf(kw)) });
+  }
+  return rows;
+};
+$('meas').onclick = async () => {
+  const rows = await window.measureKeys();
+  const tb = el('table', {}, el('tr', {}, ...['축', '최고치', '최고 dB', 'RMS dB', '가중 RMS dB'].map(h => el('th', { textContent: h }))));
+  for (const r of rows) tb.append(el('tr', {}, el('td', { textContent: G.t(G.Keys.info(r.id).nameKey) }), ...[r.peak, r.peakDb, r.rmsDb, r.kDb].map(v => el('td', { textContent: v }))));
+  $('table').replaceChildren(tb);
+};
+</script>
+</body>
+</html>
