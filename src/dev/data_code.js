@@ -7,7 +7,7 @@ G.DevCodeData = {
   "sim_tick": {
    "path": "src/fantasy/sim.js",
    "sym": "Fan.tick",
-   "n0": 86,
+   "n0": 115,
    "lines": [
     "  // sec초 진행. dt = sec × battleSpeed. 사건: fanClear · fanFarm · fanUnlock · fanLose · fanFallback · fanChallenge",
     "  //   이김: 처음 깬 곳이면 첫 클리어 보상(fanClear), 깬 곳이면 반복 보상(fanFarm). 자동 진행(auto.push)이면 다음으로.",
@@ -298,8 +298,10 @@ G.DevCodeData = {
    "sym": "rollOne",
    "n0": 6,
    "lines": [
-    "  Fan.RATES = { r: 0.5169, sr: 0.4370, ssr: 0.0461 };",
-    "  Fan.RECRUIT = { dia: 300, wanderer: 0.002, focusMax: 5, badgeNeed: 100 };",
+    "  // 확률: 일반 56% · 희귀 40% · ssr 4%(떠돌이 0.25% 포함). 1회 250 다이아, 10회는 그 10배(묶음 할인 없음)",
+    "  // 증표: 일반이 나오면 2개 · 희귀 1개 · ssr · 떠돌이 0개(꽝일수록 많이) → 120개로 기본 4진영 ssr 1명 지명",
+    "  Fan.RATES = { r: 0.56, sr: 0.40, ssr: 0.04 };",
+    "  Fan.RECRUIT = { dia: 250, wanderer: 0.0025, focusMax: 4, badgeNeed: 120, badgeGain: { r: 2, sr: 1, ssr: 0, wanderer: 0 } };",
     "",
     "  const byRar = r => FD.HEROES.filter(h => h.rarity === r);",
     "",
@@ -428,7 +430,7 @@ G.DevCodeData = {
   },
   "ssr100": {
    "x": "recruit_roll",
-   "at": 14,
+   "at": 16,
    "del": 0,
    "before": false,
    "add": [
