@@ -2,6 +2,7 @@
 // 상점 · 우편 (Stage 2 Task 5)
 const test = require('node:test');
 const assert = require('node:assert');
+const BT = require('./banned_terms');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const Fan = G.Fan, FD = G.FD;
@@ -171,8 +172,10 @@ test('mail_texts_ko_en_zh', () => {
   for (const n of Fan.NOTICES) keys.push('fan.mail.' + n.key + '.t', 'fan.mail.' + n.key + '.b');
   for (const id of Fan.SHOP.kinds) keys.push('fan.shop.' + id);
   for (const lang of ['ko', 'en', 'zh']) assert.deepEqual(keys.filter(k => !G.LANG[lang][k]), [], lang);
-  const bad = /afk|lilith|tavern|resonat|crystal|labyrinth|bounty|fast reward|wishlist|celestial|hypogean|idle/i;
-  for (const k of keys) assert.ok(!bad.test(G.LANG.en[k]), k);
+  // 금지어는 해시로만(test/banned_terms.js) — 다른 게임 고유 용어 11개 + 'idle'
+  const bad = ['3.528d829bd4dd5110', '6.e3677635d58ff95e', '6.34a7065a2e12eb81', '7.0f9d030be8b90597', '7.60a0f78b507f6249', '9.d9e15dc426dd9979',
+    '6.721152d9d7ea07f8', '11.1a4fd7346a750f02', '8.cfee7c93184525ae', '9.0cbb043abe19b54d', '8.4b20b1dbf49b1077', '4.4fb62348858c2f6f'];
+  for (const k of keys) assert.deepStrictEqual(BT.findSub(G.LANG.en[k], bad), [], k);
 });
 
 test('save_compat_shop_mail', () => {

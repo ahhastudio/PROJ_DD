@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadAll, P } = require('./helpers');
+const BT = require('./banned_terms');
 const G = loadAll();
 const FD = G.FD || {};
 const count = (arr, f) => arr.reduce((m, x) => { const k = f(x); m[k] = (m[k] || 0) + 1; return m; }, {});
@@ -233,26 +234,57 @@ test('every fantasy text key exists in ko, en, zh', () => {
   for (const h of FD.HEROES) assert.ok(keys.includes('fan.bio.' + h.id) && keys.includes('fan.hero.' + h.id));
 });
 
+// 금지어는 해시로만 둔다(test/banned_terms.js). 다른 게임의 고유 용어 · 영웅 이름이 저장소에 글자로 남지 않게.
+const BANNED_TERMS = [
+  '3.528d829bd4dd5110', '6.e3677635d58ff95e', '6.34a7065a2e12eb81', '7.0f9d030be8b90597', '7.60a0f78b507f6249',
+  '9.759c787169ec7c0d', '9.7530c5b82764d1d4', '9.0cbb043abe19b54d', '8.4b20b1dbf49b1077', '11.16188fca10e34d2a',
+  '11.d4da3f49bf2cdc78', '6.8f09a1d5bacc5efc', '6.96ef50b6513e10da', '9.1dd011be626308f6', '9.1a2fc26dc7ea5a2a',
+  '9.0a5a9bb73d93fca8', '9.3d443d939eda26e3', '9.d9e15dc426dd9979', '12.5410e90e0671c181', '12.83dfba5f85d7d275',
+  '11.1a4fd7346a750f02', '8.cfee7c93184525ae', '9.f61e4e48a0a3ce63', '6.ad883743f3455653', '8.db1302dd48c5eed0',
+  '3.7b84b85b6254e540', '2.114c9cd3dd2523bb', '2.40632debe5689f41', '3.9ee22c8536d3503a', '5.5a2315873c845991'];
+const FAMOUS_NAMES = [
+  '7.b84768373e3b4256', '6.837dbfe793d67b89', '6.2f45e2d1724a03cc', '7.ede7518e42387ff5', '5.4ce5019f09edebc7',
+  '6.afbacf1af0b52c78', '7.0b7adde37e9ecd3f', '6.cd12fd0413446cc0', '8.72de75f9213ff6da', '7.1af4d15ee5074785',
+  '4.82f73688562e8d25', '4.c414821446e02131', '6.c00f8e6ffdf28574', '5.184ebace4e094685', '6.c2434bee5b79318a',
+  '6.711c1a9c1073273b', '6.409812079dd0cdf6', '6.bb106d98825cceab', '6.633adc60d49c8df1', '7.d1c8ba0a570506e6',
+  '8.da2da8e71c82b18a', '5.da81458664041ac8', '6.65fd7f7b67bc66b1', '6.2ef72b22bdb62eb7', '7.7ef48ed8016fae95',
+  '8.6c264ecaa16df389', '5.90a11770ea85b775', '5.605cf8fdfecad1f2', '3.d5b29a2023438cf4', '5.3be3c01ad6eb009a',
+  '4.f84b46f620ec7487', '5.5d54e93698f593da', '5.659733e7c3ab2cab', '5.90300752de752552', '6.09ed828c9d964724',
+  '4.a643d9e6a6fd255f', '6.adeb6cdbf27ccc6b', '5.31901a845a4a8964', '4.f30fc0e061eba665', '6.cf6ef33629d7a5ff',
+  '8.234d59b1b92c07ab', '6.6d809b4f1a434d31', '7.af79c6e6f32ff9b7', '5.44897879729cdd2b', '5.db9763c0e62cb499',
+  '5.de48958e56b0c5b2', '6.d4d2a85a6a4fab5c', '6.2c41bc6d26a9fdec', '5.062b15b28eed83d8', '6.39396e675acf56d8',
+  '6.7646ba9172420a59', '8.1376dfbcf23d04a3', '6.0f08a64b9e776377', '5.35d0a1b4fcc65795', '6.befa156f0283eb00',
+  '6.f6274d9892026fe4', '5.f131189fb6da4541', '4.be0f73f6abdfab62', '8.5059c4963f42a866', '5.0aa5bb48b648f613',
+  '7.b983e26b1409ccf1', '6.fdc3cef42d540a5d', '6.83d02a71ed6fcb77', '6.288aa2a8991efe00', '6.0c222c470c8d4784',
+  '5.25b9e9e939e4e2c8', '6.b114cb8d493431b0', '5.7ff9b4cceb05c758', '5.5fc6b6a518032ad4', '7.dd48111024a131a8',
+  '6.88e8e6eab1ad1272', '6.2bcc97e447ede4f4', '6.4417c346a7ff9146', '4.3f7901765c11a723', '7.014c78ccfb944876',
+  '6.85c1a578a148c3d1', '7.c591b365cb08b1d3', '5.84d19cb2883ba09f', '7.c06a51cad6cba8f3', '6.719de1183faf7387',
+  '5.a19d126e91d01af4', '6.ac70fba0e5335146', '4.8366a2d79bd686c8', '5.90999d78e4fc250d', '4.41b3819e91a45c10',
+  '8.e134bc67be87c786', '5.766f9c920dd9eeec', '5.889d31d0432af77d', '5.96de3175edddf117', '7.133344f1b7e50772',
+  '6.1c0d4e19d2673ccd', '6.afe9dd2df02c4b32', '7.1a0619f66ec12b82', '7.9f3cfd576cf4a401', '8.1b153f1adc4d8029',
+  '5.f67388a4c0439d4c', '7.9e06939184b80a90', '6.0a1a9e691fcab833', '6.327843dbe2874de5', '5.2a20a21c47adb7c0',
+  '4.c9e2048518f4eff3', '6.7b84cc4655a06af2'];
+
 test('uniqueness: no banned terms in fantasy data or text', () => {
   const fanText = l => Object.entries(G.LANG[l]).filter(([k]) => k.startsWith('fan.')).map(([k, v]) => k + '=' + v).join('\n');
-  const blob = (JSON.stringify(FD) + fanText('ko') + fanText('en')).toLowerCase();
-  const banned = ['afk', 'lilith', 'tavern', 'resonat', 'crystal', 'pentagram', 'stargazer', 'celestial', 'hypogean', 'dimensional',
-    'lightbearer', 'mauler', 'wilder', 'graveborn', 'signature', 'furniture', 'engraving', 'labyrinth', "king's tower", 'bounty board',
-    'fast reward', 'wishlist', 'legendary', 'mythic', 'ascended', '오망성', '공명', '주점', '도서관', '별 관측소'];
-  for (const w of banned) assert.ok(!blob.includes(w), w);
+  const blob = JSON.stringify(FD) + '\n' + fanText('ko') + '\n' + fanText('en');
+  assert.deepStrictEqual(BT.findSub(blob, BANNED_TERMS), []);
 });
 
 test('uniqueness: hero names do not reuse known hero names of that game', () => {
-  const names = FD.HEROES.map(h => G.LANG.en['fan.hero.' + h.id].toLowerCase()).join(' | ');
-  const famous = ['belinda', 'lucius', 'brutus', 'shemira', 'rowan', 'fawkes', 'hendrik', 'thoran', 'estrilda', 'athalia', 'tasi', 'lyca',
-    'nemora', 'arden', 'seirus', 'lorsan', 'saveas', 'talene', 'ferael', 'grezhul', 'isabella', 'ezizh', 'mehira', 'khasos', 'gwyneth',
-    'rosaline', 'ulmus', 'raine', 'kaz', 'skreg', 'vurk', 'golus', 'anoki', 'hogan', 'numisu', 'drez', 'safiya', 'tidus', 'nara', 'solise',
-    'lucretia', 'daimon', 'zolrath', 'varek', 'silas', 'thane', 'morrow', 'eironn', 'vedan', 'kalene', 'mezoth', 'zaphrael', 'haelus',
-    'flora', 'arthur', 'merlin', 'mulan', 'alna', 'antandra', 'baden', 'cecilia', 'desira', 'eluard', 'elijah', 'lailah', 'gorvo', 'granit',
-    'izold', 'joker', 'leofric', 'mirael', 'morvus', 'mortas', 'oden', 'orthros', 'respen', 'satrana', 'seyna', 'theowyn', 'thesku',
-    'titus', 'trasgo', 'ukyo', 'ulric', 'vala', 'velufira', 'warek', 'zikis', 'gavus', 'kelthur', 'mishka', 'morael', 'lucilla',
-    'aurelia', 'nevanthi', 'eorin', 'hildwin', 'kregor', 'saurus', 'zohra', 'ainz', 'albedo'];
-  for (const n of famous) assert.ok(!new RegExp('\\b' + n + '\\b').test(names), n);
+  const names = FD.HEROES.map(h => G.LANG.en['fan.hero.' + h.id]).join(' | ');
+  assert.deepStrictEqual(BT.findWord(names, FAMOUS_NAMES), []);
+});
+
+test('banned-term hashing finds substrings, spaced terms and whole words', () => {
+  const sub = [BT.entry('ab cd'), BT.entry('xyz')], word = [BT.entry('kim'), BT.entry('trainer.exe')];
+  assert.deepStrictEqual(BT.findSub('--ab cdef--', sub).length, 1);
+  assert.deepStrictEqual(BT.findSub('wxyzw', sub).length, 1);
+  assert.deepStrictEqual(BT.findSub('ab, cd · xy z', sub), []);
+  assert.deepStrictEqual(BT.findWord('Kim | Joe', word).length, 1);
+  assert.deepStrictEqual(BT.findWord('kimchi', word), []);
+  assert.deepStrictEqual(BT.findWord('run trainer.exe now', word).length, 1);
+  assert.ok(BANNED_TERMS.length >= 30 && FAMOUS_NAMES.length >= 100);
 });
 
 test('uniqueness: no Trial / Raid words in fantasy text; boon and charm names differ', () => {
