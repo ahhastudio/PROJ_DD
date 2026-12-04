@@ -2,6 +2,7 @@
 // 전투 탭: 스테이지 띠 · 전투 장면 캔버스(5 대 5, 피해 숫자, 궁극기 컷인) · 초상 막대(에너지 · 수동 궁극기)
 // · 속도 · 자동 버튼 · 승리/패배 창 · 보급함 · 전투 통계 · 행동 줄(스테이지 선택 · 자동 진행 · 보스 도전) · 스테이지 선택 화면.
 // 전투는 시계가 돌리고 여기서는 그리기만 한다. 규칙(고르기 · 도전)은 G.Fan.selectStage · challenge가 맡는다.
+// 배경(장마다 테마 · 층 · 입자)과 진형(칸 자리 · 원근)은 battle_bg.js(G.FanBattleBg).
 G.FanBattleView = G.FanBattleView || {};
 (() => {
   const B = G.FanBattleView, h = G.h;
@@ -9,13 +10,8 @@ G.FanBattleView = G.FanBattleView || {};
   const POP = 950;           // 숫자가 떠 있는 시간(ms)
   const END_SHOW = 1700;     // 승리 · 패배 창(ms)
 
-  // 칸 자리(캔버스 비율). 우리 편은 왼쪽(오른쪽을 본다), 적은 오른쪽. 앞줄 0 · 1, 뒷줄 2 · 3 · 4
-  const SLOT = [[0.37, 0.52], [0.37, 0.86], [0.165, 0.38], [0.165, 0.67], [0.165, 0.96]];
-  const slotXY = (u, W, H) => {
-    const s = SLOT[u.pos] || SLOT[0];
-    const x = u.side === 'a' ? s[0] : 1 - s[0];
-    return [x * W, (0.30 + s[1] * 0.66) * H];
-  };
+  // 칸 자리: 진형 · 원근은 battle_bg.js(G.FanBattleBg.slot) — 앞줄 0 · 1, 뒷줄 2 · 3 · 4가 엇갈려 땅 위에 선다
+  const slotXY = (u, W, H) => { const p = G.FanBattleBg.slot(u.pos, u.side, W, H); return [p.x, p.y]; };
 
   // ── 상태 ──
   // 장면 상태(연출 큐)는 장면마다 따로: 캠페인 전투 탭(S)과 첨탑 화면(view_spire.js)이 각자 만들어 쓴다.
@@ -38,7 +34,7 @@ G.FanBattleView = G.FanBattleView || {};
         if (d) {
           anim(S, d).hit = at;
           const dot = { burn: '#ff8a3a', poison: '#9be15d', bleed: '#ff5a6e', reflect: '#c9b6ff' }[e.fx];
-          pop(S, d, at, e.dmg ? V.fmt(e.dmg) + (e.crit ? '!' : '') : '0', e.crit ? '#ffe14a' : dot || (d.side === 'a' ? '#ff7070' : '#ffffff'), e.crit ? 1.45 : dot ? 0.8 : 1);
+          pop(S, d, at, e.dmg ? V.fmt(e.dmg) + (e.crit ? '!' : '') : '0', e.crit ? '#ffb020' : dot || (d.side === 'a' ? '#ff6a6a' : '#ffffff'), e.crit ? 1.5 : dot ? 0.8 : 1, e.crit);
           if (!e.fx) S.fx.push({ k: 'slash', key: d.key, at, crit: e.crit });
         }
       } else if (e.t === 'heal') {
@@ -81,7 +77,13 @@ G.FanBattleView = G.FanBattleView || {};
     return !G.WM.isMobile() || G.WM.top(w.wm) === 'fantasy';
   };
   const anim = (S, u) => S.anim[u.key] || (S.anim[u.key] = { atk: -1e9, hit: -1e9 });
-  const pop = (S, u, at, text, color, size) => S.pops.push({ key: u.key, at, text, color, size, dx: (Math.random() - 0.5) * 26 });
+  // 떠오르는 숫자: 같은 유닛에 0.45초 안에 겹치면 빈 줄(lane)을 골라 위 · 옆으로 비킨다(최대 5줄)
+  const LANES = [[0, 0], [1, 0.6], [-1, 0.6], [0, 1.2], [1, 1.8]];   // 줄마다 [옆(글자 폭 단위), 위(글자 크기 단위)]
+  const pop = (S, u, at, text, color, size, crit) => {
+    const near = S.pops.filter(p => p.key === u.key && Math.abs(p.at - at) < 450);
+    let lane = 0; while (lane < 4 && near.some(p => p.lane === lane)) lane++;
+    S.pops.push({ key: u.key, at, text, color, size, crit: !!crit, lane, dx: (Math.random() - 0.5) * 8 });
+  };
   const resetFor = (S, bt) => { S.bt = bt; S.anim = {}; S.pops = []; S.fx = []; S.cut = null; S.ptSig = null; S.mfx = null; };
 
   // 시계에서 온 결과(클리어 보상)
@@ -95,76 +97,61 @@ G.FanBattleView = G.FanBattleView || {};
     if (ev && G.FanShopView) setTimeout(() => G.FanShopView.offer(V, ev), END_SHOW + 150);
   };
 
-  // ── 배경(장마다 색만 바꿔 캐시) ──
-  const SKY = [['#7fd3ff', '#d9f4ff', '#8fdc6a', '#5fb84a'], ['#86e0c8', '#e6fff5', '#6cc46a', '#3f9a4e'], ['#ffc48a', '#fff0d6', '#c9a46a', '#a07a46'], ['#9aa8ff', '#e2e6ff', '#7f8fb0', '#5b6890']];
-  const bgCache = new Map();   // 장면이 둘(캠페인 · 첨탑)이라 크기 · 장별로 몇 개 둔다
-  const background = (W, H, ch) => {
-    const key = W + 'x' + H + ':' + ch;
-    if (bgCache.has(key)) return bgCache.get(key);
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), p = SKY[(ch - 1) % SKY.length], hz = H * 0.42;
-    let gr = g.createLinearGradient(0, 0, 0, hz); gr.addColorStop(0, p[0]); gr.addColorStop(1, p[1]);
-    g.fillStyle = gr; g.fillRect(0, 0, W, hz);
-    // 구름
-    g.fillStyle = 'rgba(255,255,255,.85)';
-    for (let i = 0; i < 4; i++) { const x = ((i * 0.31 + ch * 0.17) % 1) * W, y = H * (0.08 + (i % 2) * 0.1); for (const [dx, r] of [[0, 14], [16, 18], [34, 13]]) { g.beginPath(); g.arc(x + dx, y, r * W / 420, 0, 7); g.fill(); } }
-    // 먼 언덕
-    g.fillStyle = p[3]; g.globalAlpha = 0.55;
-    g.beginPath(); g.moveTo(0, hz); for (let x = 0; x <= W; x += 8) g.lineTo(x, hz - 18 - Math.sin(x / 50 + ch) * 12 - Math.sin(x / 23) * 5); g.lineTo(W, hz); g.fill();
-    g.globalAlpha = 1;
-    gr = g.createLinearGradient(0, hz, 0, H); gr.addColorStop(0, p[2]); gr.addColorStop(1, p[3]);
-    g.fillStyle = gr; g.fillRect(0, hz, W, H - hz);
-    // 풀 점
-    g.fillStyle = 'rgba(255,255,255,.18)';
-    for (let i = 0; i < 40; i++) { const x = (i * 97.3 % W), y = hz + 10 + (i * 53.1 % (H - hz - 10)); g.fillRect(x, y, 6, 2); }
-    if (bgCache.size > 6) bgCache.delete(bgCache.keys().next().value);
-    bgCache.set(key, cv);
-    return cv;
-  };
-
   // ── 그리기 ──
   // 장면 그리기: Sc = 장면 상태, cv = 캔버스, bt = 전투(없으면 배경만), ch = 배경 색(장)
   B.paint = (Sc, cv, bt, ch, now) => {
-    const S = Sc;
+    const S = Sc, Bg = G.FanBattleBg;
     const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(cv.clientWidth * dpr), H = Math.round(cv.clientHeight * dpr);
     if (!W || !H) return;
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     const g = cv.getContext('2d');
     if (bt && bt !== S.bt) resetFor(S, bt);
-    g.drawImage(background(W, H, ch), 0, 0);
+    Bg.paintBack(g, W, H, ch, now);   // 하늘 · 구름 · 먼 층 · 중간 층 · 땅(장마다 테마)
     if (G.FanModFx) G.FanModFx.paintBg(g, W, H, dpr, now);   // ModPal 배속: 빨리 흐르는 구름
-    if (!bt) return;
-    const size = Math.round(Math.min(H * 0.32, W * 0.22)), t = now / 1000;
-    // 그림자 → 유닛(아래쪽이 앞)
-    const list = bt.units.slice().sort((a, b) => slotXY(a, W, H)[1] - slotXY(b, W, H)[1]);
-    for (const u of list) {
-      const [x, y] = slotXY(u, W, H), a = anim(S, u), dir = u.side === 'a' ? 1 : -1;
+    if (!bt) { Bg.paintFront(g, W, H, ch, now); return; }
+    const size = Bg.unitSize(W, H), t = now / 1000;
+    S.top = S.top || {};
+    // 그림자 → 유닛(발이 아래쪽인 쪽이 앞). 위쪽(먼) 칸일수록 조금 작게
+    const list = bt.units.map(u => ({ u, p: Bg.slot(u.pos, u.side, W, H) })).sort((a, b) => a.p.y - b.p.y);
+    for (const { u, p } of list) {
+      const x = p.x, y = p.y, a = anim(S, u), dir = u.side === 'a' ? 1 : -1;
+      const sz = Math.round(size * p.d / 2) * 2;
       const atkK = Math.max(0, 1 - (now - a.atk) / 260), hitK = Math.max(0, 1 - (now - a.hit) / 220);
-      const lunge = (now >= a.atk ? Math.sin(Math.min(1, (now - a.atk) / 260) * Math.PI) : 0) * size * 0.22 * dir;
+      const lunge = (now >= a.atk ? Math.sin(Math.min(1, (now - a.atk) / 260) * Math.PI) : 0) * sz * 0.22 * dir;
       const shake = now >= a.hit && hitK > 0 ? Math.sin(now / 18) * 3 * dpr * hitK : 0;
       const pose = !u.alive ? 'dead' : (now >= a.hit && hitK > 0.3) ? 'hit' : (now >= a.atk && atkK > 0) ? 'attack' : 'idle';
-      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(x, y, size * 0.28, size * 0.07, 0, 0, 7); g.fill();
-      let img = null, sc = 1;
+      // 부드러운 그림자(공격으로 나서면 같이 움직인다)
+      const sx = x + lunge * 0.8;
+      g.fillStyle = 'rgba(10,15,40,.16)'; g.beginPath(); g.ellipse(sx, y, sz * 0.34, sz * 0.095, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(10,15,40,.2)'; g.beginPath(); g.ellipse(sx, y, sz * 0.22, sz * 0.06, 0, 0, 7); g.fill();
+      let img = null;
       // 영웅 모양: 아군 + 결투장의 적 영웅(왼쪽을 보게 뒤집는다)
       const heroish = u.side === 'a' || (!FD.MONSTERS[u.ref] && !FD.BOSSES[u.ref] && !!FD.HERO[u.ref]);
-      if (heroish) img = G.FanArt.hero(u.ref, pose, pose === 'attack' ? 1 - atkK : t + u.i * 0.37, size * 1.25);
-      else { img = G.FanArt.monster(u.ref, pose, t + u.i * 0.29, Math.round(size * 1.1)); sc = 1; }
+      if (heroish) img = G.FanArt.hero(u.ref, pose, pose === 'attack' ? 1 - atkK : t + u.i * 0.37, sz * 1.25);
+      else img = G.FanArt.monster(u.ref, pose, t + u.i * 0.29, Math.round(sz * 1.1));
+      let top = y - sz;
       if (img) {
-        const iw = img.width * sc, ih = img.height * sc, top = y - ih * (heroish ? 0.88 : 0.95);
-        if (G.FanModFx && G.FanModFx.drawUnit(g, img, u, x + lunge + shake, top, iw, ih, heroish && u.side !== 'a', dir, size, dpr, now, lunge)) { /* ModPal 잔상 · RGB 갈라짐 */ }
+        const iw = img.width, ih = img.height;
+        top = y - ih * (heroish ? 0.88 : 0.95);
+        if (G.FanModFx && G.FanModFx.drawUnit(g, img, u, x + lunge + shake, top, iw, ih, heroish && u.side !== 'a', dir, sz, dpr, now, lunge)) { /* ModPal 잔상 · RGB 갈라짐 */ }
         else if (heroish && u.side !== 'a') {
           g.save(); g.translate(x + lunge + shake, 0); g.scale(-1, 1);
           g.drawImage(img, -iw / 2, top, iw, ih); g.restore();
         } else g.drawImage(img, x - iw / 2 + lunge + shake, top, iw, ih);
       }
+      // 머리 위(막대 · 숫자 자리): 영웅은 그림 안 여백이 커서 몸 크기로
+      const head = heroish ? y - sz * 0.98 : (img ? top + img.height * 0.06 : y - sz);
+      S.top[u.key] = head;
       if (u.alive) {
-        const by = y - (heroish ? size * 0.98 : (img ? img.height * 0.95 : size)) - 4 * dpr;
-        bars(g, u, x, by, size, dpr);
-        if (G.FanModFx) G.FanModFx.paintBar(g, u, x, by, size, dpr, now);
+        const by = head - 4 * dpr;
+        bars(g, u, x, by, sz, dpr);
+        if (G.FanModFx) G.FanModFx.paintBar(g, u, x, by, sz, dpr, now);
       }
     }
+    Bg.paintFront(g, W, H, ch, now);   // 구석 소품 · 떠다니는 입자(유닛 앞)
     if (G.FanModFx) G.FanModFx.paint(g, bt, W, H, size, dpr, now, slotXY);
     if (G.FanModFx) G.FanModFx.paintFx(S, cv, g, bt, W, H, size, dpr, now, slotXY);   // ModPal 파티클 · 흐름선
+    const headOf = (u, y) => (S.top[u.key] != null ? S.top[u.key] : y - size);
     // 효과: 베기 · 사라짐 · 스킬 이름
     S.fx = S.fx.filter(f => now - f.at < 600);
     for (const f of S.fx) {
@@ -179,17 +166,22 @@ G.FanBattleView = G.FanBattleView || {};
         g.fillStyle = 'rgba(255,255,255,' + (0.7 * (1 - k)) + ')';
         for (let i = 0; i < 6; i++) { const an = i * 1.05; g.beginPath(); g.arc(x + Math.cos(an) * size * 0.4 * k, y - size * 0.3 + Math.sin(an) * size * 0.25 * k, size * 0.1 * (1 - k * 0.5), 0, 7); g.fill(); }
       } else if (f.k === 'name') {
-        text(g, f.text, x, y - size * 1.2 - k * 10 * dpr, 12 * dpr, '#fff7b0', 1 - k);
+        text(g, f.text, x, headOf(u, y) - 14 * dpr - k * 10 * dpr, 12 * dpr, '#fff7b0', 1 - k);
       }
     }
-    // 피해 숫자
+    // 피해 숫자: 한 유닛에 겹쳐 뜨면 줄(lane)을 나눠 위 · 옆으로 비킨다
     S.pops = S.pops.filter(p => now - p.at < POP);
     for (const p of S.pops) {
       if (now < p.at) continue;
       const u = unitOf(bt, p.key); if (!u) continue;
       const [x, y] = slotXY(u, W, H), k = (now - p.at) / POP;
-      const sc = (k < 0.12 ? 1.6 - k * 5 : 1) * p.size;
-      text(g, p.text, x + p.dx * dpr, y - size * 0.75 - k * 34 * dpr, Math.round(17 * dpr * sc), p.color, k > 0.7 ? (1 - k) / 0.3 : 1);
+      const px = Math.round(16 * dpr * p.size * Math.min(1.25, Math.max(0.85, size / (78 * dpr))));
+      const sc = k < 0.1 ? 1 + (p.crit ? 0.9 : 0.5) * (1 - k / 0.1) : 1;
+      const rise = (1 - Math.pow(1 - Math.min(1, k / 0.6), 3)) * 26 * dpr;
+      const tw = String(p.text).length * px * 0.55, ln = LANES[p.lane || 0];
+      const tx = Math.min(W - tw / 2 - 2 * dpr, Math.max(tw / 2 + 2 * dpr, x + p.dx * dpr + ln[0] * (tw + 6 * dpr)));   // 옆 줄은 글자 폭만큼 비킨다(화면 안에서)
+      const py = Math.max(H * 0.2 + px, headOf(u, y) - 10 * dpr - rise - ln[1] * px * 0.85);   // 위 HUD(스테이지 이름표)에 닿지 않게
+      popText(g, p.text, tx, py, Math.round(px * sc), p.color, k > 0.72 ? (1 - k) / 0.28 : 1, p.crit, k);
     }
     // 궁극기 번쩍임 · 컷인
     if (S.flash > 0) { g.fillStyle = 'rgba(255,255,255,' + S.flash * 0.35 + ')'; g.fillRect(0, 0, W, H); S.flash = Math.max(0, S.flash - 0.06); }
@@ -203,6 +195,24 @@ G.FanBattleView = G.FanBattleView || {};
     g.save(); g.globalAlpha = Math.max(0, alpha); g.font = (hasJua() ? '' : '900 ') + px + 'px Jua, NanumSquare, "Malgun Gothic", system-ui, sans-serif';   // 둥근 제목 글꼴(css --fd). 못 받았으면(file:// 오프라인) 굵은 기본 글꼴
     g.textAlign = 'center'; g.lineJoin = 'round'; g.lineWidth = Math.max(3, px / 4); g.strokeStyle = '#1c2b5e';
     g.strokeText(s, x, y); g.fillStyle = color; g.fillText(s, x, y); g.restore();
+  };
+  // 피해 숫자(모바일 게임풍): 진한 테두리 + 아래 그림자 + 위가 밝은 그라데이션. 치명타는 뒤에 터지는 별
+  const lite = c => { if (c[0] !== '#' || c.length !== 7) return '#ffffff'; const n = parseInt(c.slice(1), 16), m = v => Math.round(v + (255 - v) * 0.65); return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`; };
+  const popText = (g, s, x, y, px, color, alpha, crit, k) => {
+    if (alpha <= 0) return;
+    g.save(); g.globalAlpha = Math.min(1, alpha);
+    if (crit && k < 0.45) {   // 치명타 별
+      const r = px * (0.9 + k * 1.2), n = 10;
+      g.fillStyle = 'rgba(255,170,40,' + (0.55 * (1 - k / 0.45)) + ')'; g.beginPath();
+      for (let i = 0; i < n * 2; i++) { const an = i * Math.PI / n + k * 2, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(an) * rr, y - px * 0.35 + Math.sin(an) * rr * 0.75); }
+      g.closePath(); g.fill();
+    }
+    g.font = (hasJua() ? '' : '900 ') + px + 'px Jua, NanumSquare, "Malgun Gothic", system-ui, sans-serif';
+    g.textAlign = 'center'; g.lineJoin = 'round';
+    g.lineWidth = Math.max(3, px * 0.3); g.strokeStyle = 'rgba(16,14,40,.55)'; g.strokeText(s, x, y + Math.max(2, px * 0.09));   // 아래 그림자
+    g.strokeStyle = crit ? '#5a1600' : '#1c1a3e'; g.strokeText(s, x, y);
+    const gr = g.createLinearGradient(0, y - px * 0.8, 0, y); gr.addColorStop(0, lite(color)); gr.addColorStop(0.55, color); gr.addColorStop(1, color);
+    g.fillStyle = gr; g.fillText(s, x, y); g.restore();
   };
 
   const bars = (g, u, x, y, size, dpr) => {
