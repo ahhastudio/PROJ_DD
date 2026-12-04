@@ -128,8 +128,7 @@ G.Desktop = G.Desktop || {};
     const w = DK.world, Dev = G.Dev, nx = Dev && Dev.partNext ? Dev.partNext(w) : null;
     if (!w || !w.dev || !Dev.partNext) return [];
     const fx = n => (n < 1e4 ? Math.round(n).toLocaleString('en-US') : G.fmtS(n));   // ×1,000 · ×100만 · $3990만
-    const mulRow = h('div.de-mul', null, h('span', { text: G.t('dev.part.speed', { x: fx(Dev.devMul(w.dev)) }) }),
-      Dev.partsBehind(w.dev) > 0 ? h('em', { text: G.t('dev.part.behind', { x: '1/' + fx(Math.pow(Dev.PART_MUL, Dev.partsBehind(w.dev))) }) }) : null);
+    const mulRow = h('div.de-mul', null, h('span', { text: G.t('dev.part.speed', { x: fx(Dev.devMul(w.dev)) }) }));
     if (!nx) return [mulRow, h('div.de-buy.done', null, h('span.de-bt', null, h('b', { text: G.t('dev.part.done') })))];
     const sub = nx.open ? G.t('dev.part.mul', { x: nx.mul }) + ' · $' + fx(nx.price) : G.t('dev.part.soon', { n: '$' + fx(nx.at) });
     const btn = h('button.de-bb', { type: 'button', disabled: !nx.ok, onclick: e => { e.stopPropagation(); DK.buyPart(); } }, G.t('dev.part.buy'));

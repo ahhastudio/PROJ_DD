@@ -26,12 +26,11 @@ test('part_buy_needs_release_money_and_order', () => {
   w.dev.money = 1e15;
   assert.strictEqual(Dev.buyPart(w).ok, false, '아직 안 나옴');
   assert.strictEqual(Dev.buyPart(w).why.key, 'dev.why.partSoon');
-  // 매출로 LCD가 나오면(개발량 ×10) 살 수 있다 → 개발 속도 ×10
+  // 매출로 LCD가 나오면 살 수 있다(나오기만 해서는 아무것도 바뀌지 않는다) → 사면 개발 속도 ×10
   w.dev.stats.earned = Dev.ENV[PART('lcd')].at;
   const ev = Dev.envTick(w);
   assert.ok(ev.some(e => e.type === 'devPartOpen' && e.id === 'lcd'));
-  assert.strictEqual(Dev.needMul(w.dev), 10);
-  assert.strictEqual(Dev.partsBehind(w.dev), 1);
+  assert.strictEqual(Dev.devMul(w.dev), 1);
   w.dev.money = Dev.PARTS[0].price - 1;
   assert.strictEqual(Dev.buyPart(w).why.key, 'dev.why.poor');
   w.dev.money = Dev.PARTS[0].price + 5;
@@ -49,26 +48,42 @@ test('part_buy_needs_release_money_and_order', () => {
   assert.strictEqual(Dev.devMul(w.dev), 1e8);
 });
 
-test('part_mul_scales_dev_rate_and_release_scales_need', () => {
+test('part_release_never_slows_and_buy_speeds_up', () => {
   const w = world();
   G.MP.unlock(w.mp2, 'gameSpeed', 'dev');
-  const r0 = Dev.slotRate(w, 0, 'gold'), n0 = Dev.next(w, 'gold').need;
-  // 나오기만 하고 안 사면: 개발량 ×10, 속도 그대로 → 10배 느리다. 진행 중 개발량은 막대 비율 그대로
-  w.dev.slots[0].p = 'gold'; w.dev.prog['gold:1'] = n0 / 2;
-  w.dev.stats.earned = Dev.ENV[PART('lcd')].at; Dev.envTick(w);
-  assert.strictEqual(Dev.next(w, 'gold').need, n0 * 10);
-  assert.strictEqual(w.dev.prog['gold:1'], n0 * 5, '비율 유지');
+  w.dev.slots[0].p = 'gold';
+  Dev.tick(w, 1, NOW, true);   // 진행이 들어가는 순간 개발량 배율이 고정된다
+  const n0 = Dev.next(w, 'gold').need, r0 = Dev.slotRate(w, 0, 'gold'), p0 = w.dev.prog['gold:1'];
+  assert.ok(p0 > 0 && w.dev.nlock['gold:1'] > 0);
+  // 부품이 나와도(매출이 크게 늘어도) 진행 중 카드 개발량 · 속도 · 진행은 그대로 — 느려지는 것은 없다
+  w.dev.stats.earned = Dev.ENV[PART('ram')].at * 10; Dev.envTick(w);
+  assert.ok(Dev.partNext(w).open);
+  assert.strictEqual(Dev.next(w, 'gold').need, n0);
   assert.strictEqual(Dev.slotRate(w, 0, 'gold'), r0);
-  // 사면 속도 ×10
-  w.dev.money = 1e9; Dev.buyPart(w);
+  assert.strictEqual(w.dev.prog['gold:1'], p0);
+  // 새로 시작하는 카드만 곡선만큼 크다(누적 매출 — 부품과 상관없다)
+  assert.ok(Dev.next(w, 'xp').need > Dev.needOf('xp', 1) * 1.5);
+  assert.strictEqual(Dev.next(w, 'xp').need, Math.round(Dev.needOf('xp', 1) * Dev.needCurve(w.dev.stats.earned)));
+  // 사면 지금 카드부터 바로 ×10 — 남은 시간이 1/10
+  const eta0 = Dev.etaOf(w, 'gold');
+  w.dev.money = 1e9; assert.ok(Dev.buyPart(w).ok);
   assert.ok(Math.abs(Dev.slotRate(w, 0, 'gold') - r0 * 10) < 1e-9);
+  assert.ok(Math.abs(Dev.etaOf(w, 'gold') - eta0 / 10) < 1e-6, '남은 시간 1/10');
   assert.ok(Math.abs(Dev.statsLine(w).dev.speed - Dev.CFG.devRate * Dev.fam(w.dev, 'dev.speed') * 10) < 1e-9, '통계 줄 개발 속도도');
   // 두드리기 ×2와 곱으로 겹친다(tick 진행량)
-  const p0 = w.dev.prog['gold:1'];
+  const p1 = w.dev.prog['gold:1'];
   Dev.tap(w, NOW); Dev.tick(w, 1, NOW + 100, true);
-  assert.ok(Math.abs(w.dev.prog['gold:1'] - p0 - Dev.slotRate(w, 0, 'gold') * 2) < 1e-6, 'tap ×2 × 부품 ×10');
-  // 수리 개발량 · 저절로 수리도 같은 배율
-  assert.strictEqual(Dev.fixNeed(w, 'gold', 1), Math.max(1, Math.round(Dev.needOf('gold', 1) * 10 * Dev.CFG.fixMul * Dev.fam(w.dev, 'need.fix'))));
+  assert.ok(Math.abs(w.dev.prog['gold:1'] - p1 - Dev.slotRate(w, 0, 'gold') * 2) < 1e-6, 'tap ×2 × 부품 ×10');
+  // 다 되면 고정이 풀린다
+  w.dev.prog['gold:1'] = n0 - 1e-6; Dev.tick(w, 1, NOW + 200, true);
+  assert.ok(!('gold:1' in w.dev.nlock));
+});
+
+test('need_curve_monotone_from_one', () => {
+  assert.strictEqual(Dev.needCurve(0), 1);
+  let prev = 1;
+  for (let e = 1; e < 1e10; e *= 3) { const m = Dev.needCurve(e); assert.ok(m >= prev - 1e-9, 'monotone at ' + e); prev = m; }
+  assert.ok(Dev.needCurve(1e12) >= 1e7, '끝에는 수천만 배(개발 속도 수억/초와 짝)');
 });
 
 test('player_base_stage_scales_users_and_keeps_usage', () => {
@@ -101,7 +116,7 @@ test('player_base_stage_scales_users_and_keeps_usage', () => {
     }
     const p = Dev.novText(w, { kind: 'part', id: 'gpu' }), b = Dev.novText(w, { kind: 'env', id: 'gpu', big: true });
     assert.ok(p.title && p.hint && b.hint && !/\{|dev\./.test(p.title + p.hint + b.title + b.hint), lang + ' part');
-    for (const k2 of ['dev.part.next', 'dev.part.buy', 'dev.part.mul', 'dev.part.soon', 'dev.part.behind', 'dev.part.done', 'dev.part.speed', 'dev.why.partSoon']) assert.ok(G.LANG[lang][k2], lang + ' ' + k2);
+    for (const k2 of ['dev.part.next', 'dev.part.buy', 'dev.part.mul', 'dev.part.soon', 'dev.part.done', 'dev.part.speed', 'dev.why.partSoon']) assert.ok(G.LANG[lang][k2], lang + ' ' + k2);
   }
   G.setLang('ko');
 });
@@ -124,17 +139,17 @@ test('old_save_reached_bigs_count_as_bought', () => {
   G.MP.unlock(w.mp2, 'gameSpeed', 'dev');
   const o = JSON.parse(G.Save.serialize(w));
   const gpu = PART('gpu');
-  o.dev.env = gpu + 1; delete o.dev.parts; delete o.dev.pb;
+  o.dev.env = gpu + 1; delete o.dev.parts; delete o.dev.pb; delete o.dev.nlock;
   o.dev.stats.earned = 5000; o.dev.prog = { 'gold:1': 100 };
   const w2 = G.Save.deserialize(JSON.stringify(o), NOW);
   assert.strictEqual(w2.dev.env, gpu + 1);
   assert.strictEqual(w2.dev.parts, 4, '닿은 큰 단계(lcd · ram · cpu · gpu) = 산 것');
-  assert.strictEqual(Dev.partsBehind(w2.dev), 0);
-  assert.strictEqual(w2.dev.prog['gold:1'], 100 * 1e4, '진행은 그 단계 크기로(비율 그대로)');
+  assert.strictEqual(w2.dev.prog['gold:1'], 100, '진행은 그대로');
+  assert.strictEqual(w2.dev.nlock['gold:1'], 1, '옛 진행 카드는 배율 1로 고정(막대 비율 그대로)');
   assert.strictEqual(w2.dev.pb, Dev.pbOf(5000));
   // 새 저장은 그대로 오간다
   const w3 = G.Save.deserialize(G.Save.serialize(w2), NOW);
-  assert.strictEqual(w3.dev.parts, 4); assert.strictEqual(w3.dev.prog['gold:1'], 1e6); assert.strictEqual(w3.dev.pb, w2.dev.pb);
+  assert.strictEqual(w3.dev.parts, 4); assert.strictEqual(w3.dev.prog['gold:1'], 100); assert.strictEqual(w3.dev.nlock['gold:1'], 1); assert.strictEqual(w3.dev.pb, w2.dev.pb);
   // 깨진 값: 산 수가 나온 수보다 크면 자른다
   const o2 = JSON.parse(G.Save.serialize(w2)); o2.dev.parts = 8; o2.dev.pb = 'x';
   const w4 = G.Save.deserialize(JSON.stringify(o2), NOW);

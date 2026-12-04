@@ -126,7 +126,7 @@ G.Dev = G.Dev || {};
         const nx = s && s.p != null && Dev.PROJ[s.p] && Dev.next(w, s.p);
         if (!nx || Dev.gated(w, s.p, nx.step)) continue;
         const cur = num(dev.prog[nx.key], 0), nv = Math.max(0, Math.min(nx.need, cur + nx.need * eff.pts));
-        dev.prog[nx.key] = nv; sum += nv - cur;
+        Dev.setProg(dev, nx.key, nv); sum += nv - cur;
       }
       out.pts = sum;
     }

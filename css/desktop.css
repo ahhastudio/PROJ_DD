@@ -261,7 +261,6 @@
 @keyframes deIn { from { transform: scale(.2); opacity: 0; } }
 /* 개발 속도 배율 · 다음 큰 부품(돈으로 산다 — 2026-12-04 설계서). 살 수 있으면 줄이 빛난다(칩 펼침 .dv-pc도 같은 조각) */
 .de-mul { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 6px; font: 700 11.5px var(--mono); }
-.de-mul em { font: 600 10.5px var(--ui); font-style: normal; color: #ffb3b3; }
 .de-buy { display: flex; align-items: center; gap: 7px; margin-top: 5px; padding: 5px 6px; border-radius: 7px; background: rgba(0,0,0,.25); }
 .de-bg { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; font-size: 14px; background: rgba(255,255,255,.18); font-family: 'DejaVu Sans', 'Segoe UI Symbol', var(--ui); }
 .de-bt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }

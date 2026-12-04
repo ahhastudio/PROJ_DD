@@ -12,7 +12,7 @@ G.Dev = G.Dev || {};
     v: 2, money: 0, users: 0, rating: 4, slots: [{ p: null }], prog: {}, queue: [], ready: [], fresh: [], nodes: { 'core.laptop': 1 },
     seen: { crash: 0, patch: 0 }, flags: {}, inbox: [], stats: { earned: 0, dev: 0, done: 0, peak: 0 }, t: { online: 0 }, patch: { nextAt: 0, n: 0, warned: false }, seed: 1,
     ev: { cur: null, nextAt: 0, last: {}, n: 0, at: 0 },
-    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, env: 0, parts: 0, pb: 0, ui: { tab: 'board', sel: null, hl: null },
+    stage: 0, ended: false, career: { ch: 1, knowhow: 0 }, nov: {}, env: 0, parts: 0, pb: 0, nlock: {}, ui: { tab: 'board', sel: null, hl: null },
   });
 
   // 배율 가족 — tree.js가 노드 효과로 채운다. 여기서는 노드 없음 = 기본값(mul · cut 1, add 0, flag 거짓).
@@ -25,11 +25,40 @@ G.Dev = G.Dev || {};
   const readyOf = dev => (dev && Array.isArray(dev.ready) ? dev.ready : []);
 
   // 다음 개발 단계: step 1 = 해금, value 기능은 단계마다 하나씩(caps + 2). 끝이면 null.
-  //   dev를 주면 본편 플레이어 단계만큼 커진다(Dev.needMul — env.js: 단계마다 ×10, 부품이 갚는다)
-  Dev.needOf = (id, step, dev) => {
+  //   dev를 주면 개발량 곡선(Dev.needAt)만큼 커진다 — key(진행 칸 이름)를 주면 그 카드를 시작할 때 고정한 배율
+  Dev.needOf = (id, step, dev, key) => {
     const P = Dev.PROJ[id];
-    return Math.round(CFG().need[P.need] * Math.pow(CFG().needStep, step - 1) * (dev && Dev.needMul ? Dev.needMul(dev) : 1));
+    return Math.round(CFG().need[P.need] * Math.pow(CFG().needStep, step - 1) * (dev ? Dev.needAt(dev, key) : 1));
   };
+  // ── 개발량 곡선(2026-12-04 부품 구매 설계서 2차) ── 누적 매출이 늘수록 요청 기능이 커진다(CFG.needCurve: [누적 매출, 배율], log-log 사이 보간).
+  //   부품이 나오거나 사는 것과는 상관없다. 카드는 처음 진행이 들어가는 순간의 배율로 고정(dev.nlock)되어 진행 중엔 절대 커지지 않는다 —
+  //   그래서 아무것도 느려지지 않고, 부품을 사면(개발 속도 ×10) 지금 카드부터 바로 빨라진다
+  const num0 = v => (typeof v === 'number' && isFinite(v) && v > 0 ? v : 0);
+  Dev.needCurve = earned => {
+    const A = CFG().needCurve;
+    if (!Array.isArray(A) || !A.length) return 1;
+    const e = num0(earned), p = CFG().needShape || 1;
+    let prev = [0, 1];
+    for (const a of A) {
+      // 두 문턱 사이: 매출 비율(선형) ^ needShape 만큼 배율이 (로그로) 오른다 — 매출은 시간에 따라 기하급수라, 문턱 바로 뒤엔 천천히 · 다음 문턱 가까이서 빨리
+      if (e <= a[0]) { const k = a[0] > prev[0] ? Math.pow((e - prev[0]) / (a[0] - prev[0]), p) : 1; return Math.pow(10, Math.log10(prev[1]) + k * (Math.log10(a[1]) - Math.log10(prev[1]))); }
+      prev = a;
+    }
+    return prev[1];
+  };
+  const locks = dev => (dev.nlock && typeof dev.nlock === 'object' && !Array.isArray(dev.nlock) ? dev.nlock : (dev.nlock = {}));
+  // 그 카드의 개발량 배율: 고정된 값, 없으면 지금 곡선 값
+  Dev.needAt = (dev, key) => {
+    const l = key && dev && dev.nlock && dev.nlock[key];
+    return typeof l === 'number' && isFinite(l) && l > 0 ? l : Dev.needCurve(dev && dev.stats && dev.stats.earned);
+  };
+  // 진행 쓰기 · 지우기(배율 고정 · 풀기를 함께) — dev.js · patch.js · story.js가 쓴다
+  Dev.setProg = (dev, key, v) => {
+    const L = locks(dev);
+    if (!(key in L)) L[key] = Dev.needCurve(dev.stats && dev.stats.earned);
+    dev.prog[key] = v;
+  };
+  Dev.dropProg = (dev, key) => { delete dev.prog[key]; if (dev.nlock) delete dev.nlock[key]; };
   Dev.next = (w, id) => {
     const f = feat(id), P = Dev.PROJ[id];
     if (!f || !P) return null;
@@ -51,7 +80,7 @@ G.Dev = G.Dev || {};
       cut = fam(w.dev, step === 1 ? 'need.new' : 'need.step');
       if (step === 1 && Dev.reused(w, id)) cut *= fam(w.dev, 'need.reuse');
     }
-    return { key: id + ':' + step, step, need: Math.round(Dev.needOf(id, step, w && w.dev) * cut) };
+    return { key: id + ':' + step, step, need: Math.round(Dev.needOf(id, step, w && w.dev, id + ':' + step) * cut) };
   };
   // 같은 묶음의 다른 기능을 이미 배포했나(코드 재사용 노드가 줄여 주는 카드)
   Dev.reused = (w, id) => {
@@ -234,7 +263,7 @@ G.Dev = G.Dev || {};
   // 완성 한 칸: 수리는 바로, 새 단계는 배포 대기(자동 배포면 바로 배포). 칸은 대기열 → 같은 기능 다음 단계 → 비움
   const finish = (w, s, id, nx, now, ev) => {
     const dev = w.dev;
-    delete dev.prog[nx.key];   // 넘친 진행은 버린다
+    Dev.dropProg(dev, nx.key);   // 넘친 진행은 버린다
     if (nx.fix) {
       if (w.mp2 && G.MP) G.MP.fixFeat(w.mp2, id);
       ev.push({ type: 'devFixed', id });
@@ -262,7 +291,7 @@ G.Dev = G.Dev || {};
       if (!(add > 0)) continue;
       const cur = (dev.prog[nx.key] || 0) + add;
       sum += Math.min(add, Math.max(0, nx.need - (dev.prog[nx.key] || 0)));
-      if (cur + 1e-9 < nx.need) { dev.prog[nx.key] = cur; continue; }
+      if (cur + 1e-9 < nx.need) { Dev.setProg(dev, nx.key, cur); continue; }
       finish(w, s, id, nx, now, ev);
     }
     dev.stats.dev = (typeof dev.stats.dev === 'number' && isFinite(dev.stats.dev) ? dev.stats.dev : 0) + sum;

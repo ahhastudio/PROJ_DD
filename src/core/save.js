@@ -388,6 +388,9 @@ G.Save = G.Save || {};
     if (isObj(d.ev) && d.ev.cur != null && !(typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur])) d.ev.cur = null;
     if (isObj(d.career) && !(fin(d.career.knowhow) && d.career.knowhow >= 0)) d.career.knowhow = 0;
     if (!isObj(d.nov) || Array.isArray(d.nov)) d.nov = {};   // 템포: 이미 본 「새로운 것」(깨지면 비운다 — 카드가 한 번 더 뜰 뿐)
+    // 개발량 고정 배율(카드마다): 깨진 값 · 진행이 없는 칸은 버린다. 이 칸이 없던 옛 저장은 진행 중 카드를 배율 1로 고정(막대 비율 그대로)
+    if (!isObj(d.nlock) || Array.isArray(d.nlock)) { d.nlock = {}; for (const k in d.prog) d.nlock[k] = 1; }
+    for (const k of Object.keys(d.nlock)) if (!(k in d.prog) || !(fin(d.nlock[k]) && d.nlock[k] > 0)) delete d.nlock[k];
     if (Dev.envFix && isObj(d.stats)) Dev.envFix(d);   // 내 PC 걸음 · 산 부품 · 플레이어 단계 — 없거나 깨지면 누적 매출로(카드는 다시 안 뜬다)
   };
   // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
@@ -399,7 +402,7 @@ G.Save = G.Save || {};
       if (isObj(got)) {
         d = withDefaults(Dev.newState(), clone(got));
         if (!('env' in got)) delete d.env;   // 옛 저장: 작업 환경은 0이 아니라 누적 매출로 정한다(normalizeDev)
-        for (const k of ['parts', 'pb']) if (!(k in got)) delete d[k];   // 2026-12-04 부품 구매 전 저장: 닿은 큰 단계 = 산 것, 플레이어 단계는 매출로(env.js envFix)
+        for (const k of ['parts', 'pb', 'nlock']) if (!(k in got)) delete d[k];   // 2026-12-04 부품 구매 전 저장: 닿은 큰 단계 = 산 것, 플레이어 단계는 매출로(env.js envFix), 진행 중 카드 개발량은 배율 1로 고정
         if (d.v === 1 && Dev.migrate) Dev.migrate(d, w && w.mp2);   // 옛 저장(분석 = 판타지 행동) → v2: 지운 노드는 돈으로, 진행은 비율로
         if (isObj(d.nodes) && isObj(d.prog)) normalizeDev(d);
         if (validDev(d)) {
