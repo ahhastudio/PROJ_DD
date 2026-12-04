@@ -281,8 +281,9 @@ G.FanBattleView = G.FanBattleView || {};
     G.Clock.fanBattleHook = onBattle;
     const step = now => {
       const w = V.world, win = w.wm.wins.fantasy;
-      // 사양 업그레이드: 낡은 PC는 그림만 띄엄띄엄(G.Lag — 전투 계산은 시계가 하므로 그대로)
-      if (win && win.open && !win.min && !document.hidden && V.tab === 'battle' && (!G.Lag || G.Lag.frame('battle', now))) {
+      // 화면 주사율 그대로(requestAnimationFrame). 핸드폰 · 바탕화면 창 모두 사양 단계로 프레임을 거르지 않는다(2026-12-04)
+      const vis = G.Desk && G.Desk.on && V.shown ? V.shown() : !!(win && win.open && !win.min && !document.hidden);   // 책상 장면: 핸드폰 화면이 보이면
+      if (vis && V.tab === 'battle') {
         draw(V, now);
         frameDom(V, w, now);
       }

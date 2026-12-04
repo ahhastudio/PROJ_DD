@@ -581,6 +581,18 @@
   .dvc-pt.dim { display: none; }
   .dvc-tl { font-size: 10.5px; line-height: 14px; min-height: 14px; }
 }
+/* 최대화(책상 장면 모니터의 주 화면 — 2026-12-04): 화면 높이가 작은 모니터(낡은 PC ≈ 660px)에서도 편집기가 25줄 넘게 보이게
+   줄 높이 14px · 아래 패널 낮게 · KPI 한 단 얇게 · 읽기 전용 띠는 경로 칩(.ro)이 대신한다 */
+.win.max .dvk { padding: 2px 12px 3px; }
+.win.max .dvk-v { font-size: 16px; }
+.win.max .dvk.big .dvk-v { font-size: 18px; }
+.win.max .dvc-ro { display: none; }
+.win.max .dvc-lines { top: 3px; }
+.win.max .dvc-l { height: 14px; font-size: 11.5px; line-height: 14px; }
+.win.max .dvc-caret { height: 12px; vertical-align: -2px; }
+.win.max .dvc-panel { height: 70px; }
+.win.max .dvc-ph { height: 22px; }
+.win.max .dvc-tl { font-size: 11px; line-height: 14px; min-height: 14px; }
 
 /* ── 도구 트리 목록(휴대폰 · 좁은 칸): 가지별 묶음, 또렷한 노드만 줄로, 먼 노드는 「?」 개수 한 줄 ── */
 .dvr-list { padding: 6px 10px 14px; display: flex; flex-direction: column; gap: 10px; }

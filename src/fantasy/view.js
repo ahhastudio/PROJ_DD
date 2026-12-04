@@ -251,8 +251,10 @@ G.FanView = G.FanView || {};
 
   V.render = w => {
     if (!V.root) return;
-    // 꾸밈 움직임(반짝 띠 · 배지 맥박): 「화면 효과 끄기」면 멈춘다(사양 fx · 움직임 줄이기는 CSS가 본다)
+    // 꾸밈 움직임(반짝 띠 · 배지 맥박): 「화면 효과 끄기」면 멈춘다(움직임 줄이기는 CSS도 본다)
     V.root.classList.toggle('calm', !!(G.Desktop && G.Desktop.fxOff && G.Desktop.fxOff()));
+    // 반짝 띠 · 배지 맥박이 켜질 수 있나(fan-fx): 핸드폰 연출 단계(G.Desk.phoneFx — 책상 장면이면 PC 단계와 상관없이 켜짐, ?nodesk면 PC fx 1 이상)
+    V.root.classList.toggle('fan-fx', !G.Desk || !G.Desk.phoneFx || G.Desk.phoneFx() >= 1);
     if (G.FanModFx) G.FanModFx.frame(V, w);   // ModPal 주입 연출(켜진 기능 → class · 값)
     // 자동 관리(ModPal 자동 기능): 창이 (다시) 보이는 순간 한 번 돈다(10분 시계와 따로)
     const shownNow = V.shown();

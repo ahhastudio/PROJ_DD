@@ -13,7 +13,7 @@ G.Save = G.Save || {};
   };
 
   S.THEMES = ['tile', 'dock'];   // 바탕화면 테마: 타일(윈도우풍) · 도크(맥풍)
-  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true, theme: 'tile', fxOff: false });   // fxOff: 화면 효과 끄기(CRT · 끊김 · 작은 화면 — 사양 업그레이드)
+  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true, theme: 'tile', fxOff: false });   // fxOff: 화면 효과 끄기(움직임 · 작은 화면 — 사양 업그레이드)
   S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev, fanTut: w.fanTut, usb: w.usb });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)

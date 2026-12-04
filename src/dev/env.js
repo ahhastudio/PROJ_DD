@@ -1,10 +1,10 @@
 'use strict';
 // 내 PC · 본편 규모(2026-12-04 「뻥튀기 경제 · PC 부품 구매」 설계서). DOM 없음.
-//   단계 → 화면 효과(CRT · 화면 크기 · 끊김)는 src/desktop/spec.js, 그림은 desktop.js · lag.js · css/desktop.css.
+//   단계 → 화면 연출(화면 크기 · 창 연출)은 src/desktop/spec.js, 그림은 desktop.js · css/desktop.css.
 //   Dev.ENV           걸음 목록(누적 매출 at 순서). big = 큰 부품 8개, 나머지 = 소품(주변기기 · 화면만, 닿으면 저절로 놓인다)
 //                     큰 부품은 at에 「나오고」(살 수 있게 될 뿐 — 아무것도 느려지지 않는다) price로 산다(개발 속도 ×PART_MUL, 진짜로 빨라진다). 순서 고정 · 다음 것 하나만
 //                     개발량이 커지는 건 부품과 상관없이 누적 매출 곡선(dev.js Dev.needCurve, 카드를 시작할 때 고정)이다
-//   Dev.ENV_STAGES    단계 이름 0~8: 낡은 PC + 브라운관 → LCD 모니터 → 메모리 → CPU → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 메모리 32GB → 최고 사양
+//   Dev.ENV_STAGES    단계 이름 0~8: 낡은 PC · 작은 모니터 → 와이드 LCD → 메모리 → CPU → 그래픽카드 → 27″ QHD → 빠른 저장 장치 → 메모리 32GB → 최고 사양
 //   dev.env           닿은 걸음 수(저장) — 나온 큰 부품 수(Dev.partsOpen)
 //   dev.parts         산 큰 부품 수(저장) — 화면 단계(spec.js) · 개발 속도 배율(Dev.devMul)
 //   Dev.PB · dev.pb   본편(방치 용사단) 플레이어 수 단계: 누적 매출 at를 넘으면 플레이어 n명 — 입소문 → … → 글로벌 히트(1억).

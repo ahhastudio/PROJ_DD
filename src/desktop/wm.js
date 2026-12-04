@@ -5,12 +5,27 @@ G.WM = G.WM || {};
   const W = G.WM;
   const DEF = { x: 80, y: 60, w: 520, h: 420 };
 
-  // ── 상태 모델 ── wins: { id: {x, y, w, h, open, min, z} }
+  // ── 상태 모델 ── wins: { id: {x, y, w, h, open, min, z, max?} } — max = 최대화(창 영역을 꽉 채움, x · y · w · h는 되돌릴 자리로 남는다)
   W.newState = () => ({ wins: {}, topZ: 0 });
+  // 처음 여는 창을 최대화로 열까(main.js가 정한다 — 책상 장면의 개발 도구 IDE). 기본은 아니오
+  W.maxDefault = () => false;
   W.open = (s, id, rect) => {
+    const fresh = !s.wins[id];
     const w = s.wins[id] || (s.wins[id] = Object.assign({ open: false, min: false, z: 0 }, DEF, rect || {}));
+    if (fresh && W.maxDefault(id)) w.max = true;
     w.open = true; w.min = false; w.z = ++s.topZ;
     return w;
+  };
+  W.maximize = (s, id, on) => {
+    const w = s.wins[id]; if (!w) return;
+    if (on == null ? !w.max : on) w.max = true; else delete w.max;
+  };
+  // 책상 장면 첫 실행(새 게임 · 옛 저장 모두 한 번): 개발 도구가 모니터의 큰 화면 — 최대화로 바꿔 둔다. 그 뒤 되돌리면 그대로
+  W.deskMaxOnce = s => {
+    if (!s || !s.wins || s.deskMax) return false;
+    s.deskMax = true;
+    if (s.wins.devtools) s.wins.devtools.max = true;
+    return true;
   };
   W.close = (s, id) => { if (s.wins[id]) s.wins[id].open = false; };
   W.minimize = (s, id) => { if (s.wins[id]) s.wins[id].min = true; };
@@ -26,7 +41,7 @@ G.WM = G.WM || {};
   //   넓으면(오른쪽 영역 ≥ 1360) 둘을 나란히. 좁으면 계단식: ModPal은 오른쪽 위, 개발 도구는 한 줄(38px) 아래 왼쪽에 —
   //   어느 창이 앞에 와도 두 제목줄과 몸통 일부가 보인다(ModPal 제목줄은 개발 도구 위, 개발 도구 제목줄 왼쪽은 ModPal 왼쪽).
   W.LEFT = 104; W.GAP = 8; W.TITLE = 30;
-  //   작은 화면(가로 1100 아래 — 사양 업그레이드 첫 단계의 브라운관 안): 개발 도구를 줄이지 않고 게임 창 오른쪽 일부를 덮는다(눌러서 앞으로).
+  //   작은 화면(가로 1100 아래 — 사양 업그레이드 첫 단계의 작은 모니터 안): 개발 도구를 줄이지 않고 게임 창 오른쪽 일부를 덮는다(눌러서 앞으로).
   W.layout = (vw, vh) => {
     vw = Math.max(640, vw || 1280); vh = Math.max(500, vh || 676);
     const g = W.GAP, H = vh - g * 2;
@@ -117,23 +132,35 @@ G.WM = G.WM || {};
     const el = document.createElement('section');
     el.className = 'win win-' + id;
     el.innerHTML = `<header class="win-title"><span class="win-icon"></span><span class="win-name"></span>
-      <span class="win-btns"><button class="wb-min" aria-label="minimize">_</button><button class="wb-max" aria-label="maximize" disabled>□</button><button class="wb-x" aria-label="close">×</button></span></header>
+      <span class="win-btns"><button class="wb-min" aria-label="minimize">_</button><button class="wb-max" aria-label="maximize">□</button><button class="wb-x" aria-label="close">×</button></span></header>
       <div class="win-body"></div>`;
     W.root.appendChild(el);
     W.els[id] = el;
     const head = el.querySelector('.win-title');
     el.addEventListener('pointerdown', () => { W.focus(st, id); W.sync(); }, true);
     el.querySelector('.wb-min').onclick = e => { e.stopPropagation(); W.minimize(st, id); W.sync(); W.onChange(); };
+    const toggleMax = () => { W.maximize(st, id); W.focus(st, id); W.sync(); W.onChange(); };
+    el.querySelector('.wb-max').onclick = e => { e.stopPropagation(); toggleMax(); };
+    head.addEventListener('dblclick', e => { if (!e.target.closest('button') && !W.isMobile()) toggleMax(); });
     el.querySelector('.wb-x').onclick = e => { e.stopPropagation(); W.close(st, id); if (app.onClose) app.onClose(W.world); W.sync(); W.onChange(); };
     // 제목줄 끌기
     head.addEventListener('pointerdown', e => {
       if (e.target.closest('button') || W.isMobile()) return;
       // 화면 배율(책상 장면 앉은 시점의 3D 모니터 안): 손가락이 움직인 만큼 창이 따라오게 나눈다(평평하면 1)
       const k = G.uiScale ? G.uiScale(W.root) : 1;
-      const w = st.wins[id], sx = e.clientX / k - w.x, sy = e.clientY / k - w.y;
+      const w = st.wins[id];
+      let sx = e.clientX / k - w.x, sy = e.clientY / k - w.y, maxed = !!w.max;
       head.setPointerCapture(e.pointerId);
-      // 자리(상태)는 바로 바뀌고, 그림만 사양 따라 끊긴다(G.Lag.drag — 낡은 PC는 초당 몇 번만 다시 그림). 놓으면 제자리
-      const mv = ev => { W.move(st, id, ev.clientX / k - sx, ev.clientY / k - sy, W.root.clientWidth, W.root.clientHeight); if (!G.Lag || G.Lag.drag(ev.timeStamp)) W.place(id); };
+      // 자리(상태)와 그림이 함께 바로 바뀐다(사양 단계로 끊지 않음, 2026-12-04)
+      const mv = ev => {
+        if (maxed) {   // 최대화된 창을 끌면 되돌린 크기로 손가락 아래에 붙어 따라온다(보통 바탕화면처럼)
+          if (Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 6 * k) return;
+          const vw = W.root.clientWidth || w.w, px = e.clientX / k;
+          sx = Math.round(w.w * G.clamp(px / vw, 0, 1)); sy = Math.min(sy, 20);
+          W.maximize(st, id, false); maxed = false; W.place(id);
+        }
+        W.move(st, id, ev.clientX / k - sx, ev.clientY / k - sy, W.root.clientWidth, W.root.clientHeight); W.place(id);
+      };
       const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); W.place(id); W.onChange(); };
       head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
@@ -144,7 +171,12 @@ G.WM = G.WM || {};
   W.place = id => {
     const el = W.els[id], w = W.world.wm.wins[id];
     if (!el || !w) return;
-    el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; el.style.zIndex = 10 + w.z;
+    const mx = !!w.max && !W.isMobile();
+    if (mx) { el.style.left = el.style.top = '0px'; el.style.width = el.style.height = '100%'; }
+    else { el.style.left = w.x + 'px'; el.style.top = w.y + 'px'; el.style.width = w.w + 'px'; el.style.height = w.h + 'px'; }
+    el.style.zIndex = 10 + w.z;
+    el.classList.toggle('max', mx);
+    const mb = el.querySelector('.wb-max'); if (mb) mb.setAttribute('aria-label', mx ? 'restore' : 'maximize');
     el.hidden = !w.open || w.min || (W.isMobile() && W.top(W.world.wm) !== id);
     el.classList.toggle('active', W.top(W.world.wm) === id);
   };
@@ -163,7 +195,7 @@ G.WM = G.WM || {};
     W.ensureEl(id); W.sync(); W.onChange();
     W.popIn(W.els[id]);
   };
-  // 창 열림 연출(.win-in, css/desktop.css): 사양이 낮으면 계단식으로 끊기고(lag-steps), 높으면 빠르고 화려하다(fx-2 · fx-3)
+  // 창 열림 연출(.win-in, css/desktop.css): 사양이 낮으면 수수하고, 높으면 빠르고 화려하다(fx-2 · fx-3)
   W.popIn = el => {
     if (!el || el.hidden) return;
     el.classList.remove('win-in'); void el.offsetWidth; el.classList.add('win-in');

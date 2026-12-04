@@ -16,6 +16,8 @@
   const desk = !!G.Desk && !q.get('nodesk');
   if (desk) world.wm.wins.fantasy = Object.assign({ x: 0, y: 0, w: 360, h: 640, z: 0 }, world.wm.wins.fantasy || {}, { open: true, min: false, ext: true });
   else if (world.wm.wins.fantasy) delete world.wm.wins.fantasy.ext;
+  // 책상 장면: 모니터의 주 화면 = 개발 도구 IDE — 최대화로 연다(새 게임 · 옛 저장 한 번씩). 창 단추로 되돌리기 · 끌기는 그대로
+  if (desk) { G.WM.maxDefault = id => id === 'devtools'; G.WM.deskMaxOnce(world.wm); }
   G.Desktop.legacy = !!q.get('legacy');   // 숨긴 앱(수선 · 풍령야영 · 디펜스)을 다시 본다
   G.setLang(world.lang);
   document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[G.lang];

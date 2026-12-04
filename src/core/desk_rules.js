@@ -2,7 +2,7 @@
 // 책상 장면(2026-12-04 책상 구도 설계서)의 DOM 없는 규칙 — 시험 대상. 그림은 src/desktop/desk.js · css/desk.css.
 //   G.Usb   핸드폰 USB 연결: 새 게임은 빠져 있고(main.js가 Usb.newGame), 칸이 없는 옛 저장 · 봇 세계는 꽂혀 있다고 본다.
 //           트레이너가 「붙어 있음」 = USB 연결 AND 게임이 돎(G.Clock.fanRunning) → G.Usb.attached(w).
-//   G.DeskRule.look(stage)        개발 도구 사양 단계 0~8(Dev.ENV_STAGES) → 책상 위 물건 모양 4가지(crt · lcd · wide · top)
+//   G.DeskRule.look(stage)        개발 도구 사양 단계 0~8(Dev.ENV_STAGES) → 책상 위 물건 모양 4가지(old · lcd · wide · top)
 //   G.DeskRule.switchesOpen(dev)  열린 키보드 축(G.Keys.SWITCHES 순서) — 소품 걸음 · 사양 단계로 하나씩. 보이는 것 · 소리만(경제 영향 없음)
 G.Usb = G.Usb || {};
 G.DeskRule = G.DeskRule || {};
@@ -18,8 +18,8 @@ G.DeskRule = G.DeskRule || {};
   U.unplug = w => { if (!w || !U.on(w)) return false; w.usb = w.usb && w.usb.ever === true ? { on: false, ever: true } : { on: false }; return true; };
   U.attached = w => U.on(w) && !!(G.Clock && G.Clock.fanRunning ? G.Clock.fanRunning(w) : true);
 
-  // 사양 단계 → 물리 모양: 0 낡은 PC(CRT · 베이지 멤브레인) · 1~4 LCD · 5~7 와이드 + 기계식 · 8 최고 사양(RGB)
-  R.LOOKS = ['crt', 'lcd', 'wide', 'top'];
+  // 사양 단계 → 물리 모양: 0 낡은 PC(작은 4:3 LCD · 베이지 멤브레인) · 1~4 와이드 LCD · 5~7 와이드 + 기계식 · 8 최고 사양(RGB)
+  R.LOOKS = ['old', 'lcd', 'wide', 'top'];
   R.LOOK_OF = [0, 1, 1, 1, 1, 2, 2, 2, 3];
   R.lookIdx = stage => {
     const s = typeof stage === 'number' && isFinite(stage) ? Math.max(0, Math.min(R.LOOK_OF.length - 1, Math.floor(stage))) : 0;

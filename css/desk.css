@@ -9,7 +9,7 @@
   --phone:#0e0e10; --phone-hi:#2a2a2e;
   --kbd-case:#2b2724; --kbd-case-hi:#3a3531; --key:#3b3632; --key-top:#4a4440; --key-ink:#d9cfc3; --key-sub:#a99a88; --key-down:#ffb347; --key-down-ink:#2a1a08;
   --cable:#e9e4dc; --cable-sh:rgba(0,0,0,.35); --plug:#d8d4cc; --plug-metal:#a9aeb5; --port:#0b0b0c; --led-off:#3b3b3b; --led-on:#5bd17a;
-  --crt-a:#e6dcc3; --crt-b:#cfc3a2; --crt-d:#a99c78; --crt-ink:#6e6448;
+  --oldm-a:#e6dcc3; --oldm-b:#cfc3a2; --oldm-d:#a99c78; --oldm-ink:#6e6448;
   --beige-case:#d9cfb6; --beige-case-d:#bfb393; --beige-key:#ece4cf; --beige-key-d:#cfc4a6; --beige-ink:#5a5240;
   --blk-case:#141416; --blk-key-top:#232327; --blk-ink:#bdbdc2;
   --rgb1:#ff4fd8; --rgb2:#4fc3ff; --rgb3:#7dff6a; --mat:#16161a; --mat-edge:#2a2a33; --mouse:#1e1e22; --mouse-hi:#2c2c31; --bar:#26262a; --bar-hi:#3a3a40; --bar-light:rgba(255,236,200,.28);
@@ -130,20 +130,19 @@
 .dk-portled { fill: var(--led-off); } .dk-conn .dk-portled { fill: var(--led-on); }
 
 /* ===== 사양 → 모양(data-look) ===== */
-/* crt: 낡은 PC — 베이지 CRT + 멤브레인 */
-[data-look="crt"] .dk-monitor { left: 340px; top: -34px; width: 900px; height: 664px; }
-[data-look="crt"] .dk-bezel { background: linear-gradient(180deg, var(--crt-a), var(--crt-b) 70%, var(--crt-d)); border-radius: 26px 26px 19px 19px; padding: 36px 42px 70px; box-shadow: 0 25.6px 48px var(--shadow), inset 0 -6.4px 0 var(--crt-d), inset 0 3.2px 0 rgba(255,255,255,.5); }
-[data-look="crt"] .dk-screen { border-radius: 30px / 36px; box-shadow: 0 0 0 8px var(--crt-d), 0 0 32px rgba(120,255,170,.18); }
-[data-look="crt"] .dk-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 9000; border-radius: inherit; box-shadow: inset 0 0 40px 8px rgba(0,0,0,.7); }
-[data-look="crt"] .dk-chinled { right: 7%; bottom: 26px; width: 10px; height: 10px; }
-[data-look="crt"] .dk-knobs { display: flex; position: absolute; left: 6%; bottom: 22px; gap: 13px; }
-[data-look="crt"] .dk-knobs i { width: 18px; height: 18px; border-radius: 50%; background: var(--crt-d); box-shadow: inset 0 1.6px 0 rgba(255,255,255,.4); }
-[data-look="crt"] .dk-neck { left: 560px; top: 622px; width: 460px; height: 109px; border-radius: 6px 6px 14px 14px; background: linear-gradient(180deg, var(--crt-b), var(--crt-d)); }
-[data-look="crt"] .dk-foot { display: none; }
-[data-look="crt"] .dk-kbd { left: 360px; top: 407px; width: 860px; height: 324px; transform: translateZ(380px) rotateX(72deg); border-radius: 10px; background: linear-gradient(180deg, var(--beige-case), var(--beige-case-d)); }
-[data-look="crt"] .dk-key i { background: linear-gradient(180deg, var(--beige-key), var(--beige-key-d)); color: var(--beige-ink); border-radius: 2.4px; box-shadow: 0 1.6px 0 var(--crt-d); }
-[data-look="crt"] .dk-key i em { color: var(--crt-ink); }
-/* lcd: 19″ LCD + 기본 검정 키보드 */
+/* old: 낡은 PC — 작은 4:3 사무용 LCD(17″ · 두꺼운 베이지 회색 베젤 · 평평한 화면) + 베이지 멤브레인. 화면은 또렷하다(CRT 없음, 2026-12-04) */
+[data-look="old"] .dk-monitor { left: 350px; top: -40px; width: 840px; height: 670px; }
+[data-look="old"] .dk-bezel { background: linear-gradient(180deg, var(--oldm-a), var(--oldm-b) 80%, var(--oldm-d)); border-radius: 9px; padding: 30px 30px 56px; box-shadow: 0 25.6px 48px var(--shadow), inset 0 -4px 0 var(--oldm-d), inset 0 2.4px 0 rgba(255,255,255,.5); }
+[data-look="old"] .dk-screen { border-radius: 2px; box-shadow: 0 0 0 4px var(--oldm-d); }
+[data-look="old"] .dk-chinled { right: 6%; bottom: 22px; width: 8px; height: 8px; }
+[data-look="old"] .dk-knobs { display: flex; position: absolute; right: 11%; bottom: 21px; gap: 9px; }
+[data-look="old"] .dk-knobs i { width: 14px; height: 9px; border-radius: 3px; background: var(--oldm-d); box-shadow: inset 0 1.6px 0 rgba(255,255,255,.4); }
+[data-look="old"] .dk-neck { left: 745px; top: 624px; width: 50px; height: 107px; background: linear-gradient(90deg, var(--oldm-d), var(--oldm-b) 50%, var(--oldm-d)); }
+[data-look="old"] .dk-foot { left: 670px; width: 200px; background: radial-gradient(closest-side, var(--oldm-b), var(--oldm-d)); }
+[data-look="old"] .dk-kbd { left: 360px; top: 407px; width: 860px; height: 324px; transform: translateZ(380px) rotateX(72deg); border-radius: 10px; background: linear-gradient(180deg, var(--beige-case), var(--beige-case-d)); }
+[data-look="old"] .dk-key i { background: linear-gradient(180deg, var(--beige-key), var(--beige-key-d)); color: var(--beige-ink); border-radius: 2.4px; box-shadow: 0 1.6px 0 var(--oldm-d); }
+[data-look="old"] .dk-key i em { color: var(--oldm-ink); }
+/* lcd: 22″ 와이드 LCD + 기본 검정 키보드 */
 [data-look="lcd"] .dk-monitor { left: 330px; top: -14px; width: 1000px; height: 640px; }
 [data-look="lcd"] .dk-bezel { border-radius: 10px; padding: 22px 22px 38px; }
 [data-look="lcd"] .dk-neck { left: 805px; top: 620px; width: 50px; height: 111px; }
@@ -151,7 +150,7 @@
 [data-look="lcd"] .dk-kbd { left: 380px; top: 411px; width: 900px; height: 320px; transform: translateZ(380px) rotateX(72deg); border-radius: 8px; background: var(--blk-case); }
 [data-look="lcd"] .dk-key { padding: 2.5px; }
 [data-look="lcd"] .dk-key i { background: var(--blk-key-top); color: var(--blk-ink); border-radius: 2px; box-shadow: 0 1px 0 rgba(0,0,0,.6); }
-/* wide: 27″ 와이드 + 기계식(기본 모양) */
+/* wide: 27″ QHD + 기계식(기본 모양) */
 /* top: 최고 사양 — 얇은 베젤 · RGB · 매트 · 마우스 · 조명 막대 */
 [data-look="top"] .dk-monitor { left: 316px; top: -10px; width: 1268px; height: 620px; }
 [data-look="top"] .dk-bezel { padding: 5.6px 5.6px 14px; border-radius: 8px; box-shadow: 0 22.4px 48px var(--shadow), 0 0 96px var(--screen-glow); }
@@ -169,7 +168,7 @@
 [data-look="top"] .dk-lightbar { display: block; left: 820px; top: -26px; width: 290px; height: 18px; transform: translateZ(14px); background: linear-gradient(180deg, var(--bar-hi), var(--bar)); border-radius: 999px; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
 [data-look="top"] .dk-lightbar::after { content: ""; position: absolute; left: -60%; right: -60%; top: 100%; height: 35px; background: radial-gradient(50% 100% at 50% 0, var(--bar-light), transparent); pointer-events: none; }
 [data-look="top"] .dk-deskglow { background: radial-gradient(closest-side, rgba(255,226,180,.18), transparent); }
-[data-look="crt"] .dk-mnote.a, [data-look="lcd"] .dk-mnote.a { right: -40px; } [data-look="crt"] .dk-mnote.b, [data-look="lcd"] .dk-mnote.b { right: -30px; }
+[data-look="old"] .dk-mnote.a, [data-look="lcd"] .dk-mnote.a { right: -40px; } [data-look="old"] .dk-mnote.b, [data-look="lcd"] .dk-mnote.b { right: -30px; }
 /* 바뀌는 순간: 새 기기를 짧게 밀어 올린다(desk.js swap) */
 
 /* ── 평평한 초점(카메라가 닿으면 3D를 내려놓는다 — 글이 또렷하고 누르기가 정확하게) ── */

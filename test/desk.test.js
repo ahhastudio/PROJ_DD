@@ -54,9 +54,9 @@ test('붙어 있음 = USB 연결 AND 게임이 돎: 빠지면 ModPal 조작이 �
   assert.ok(((w.dev.prog && w.dev.prog[k]) || 0) > p0 || (w.dev.ready || []).includes('payBypass') || w.mp2.owned.payBypass, '꽂으면 개발이 돈다');
 });
 
-test('사양 단계 0~8 → 물리 모양 4가지(CRT · LCD · 와이드 · 최고 사양)', () => {
+test('사양 단계 0~8 → 물리 모양 4가지(작은 LCD · 와이드 LCD · 27″ · 최고 사양)', () => {
   const L = G.Dev.ENV_STAGES.map((_, i) => G.DeskRule.look(i));
-  same(L, ['crt', 'lcd', 'lcd', 'lcd', 'lcd', 'wide', 'wide', 'wide', 'top']);
+  same(L, ['old', 'lcd', 'lcd', 'lcd', 'lcd', 'wide', 'wide', 'wide', 'top']);
   assert.strictEqual(G.DeskRule.LOOK_OF.length, G.Dev.ENV_STAGES.length);
   // 모니터가 바뀌는 단계(Spec.MONITOR)에서만 모양이 바뀐다
   for (let i = 1; i < L.length; i++) assert.strictEqual(L[i] !== L[i - 1], !!G.Spec.MONITOR[i], 'stage ' + i);

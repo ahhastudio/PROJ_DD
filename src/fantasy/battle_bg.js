@@ -50,13 +50,11 @@ G.FanBattleBg = G.FanBattleBg || {};
   // ch: 장 번호(1~20, 넘으면 돈다) 또는 테마 이름
   Bg.themeId = ch => (typeof ch === 'string' && T[ch] ? ch : Bg.CH[((Math.max(1, Math.floor(+ch) || 1) - 1) % 20) + 1]);
 
-  // 움직임 단계: 사양 fx(0~3) · 「화면 효과 끄기」 · 움직임 줄이기
+  // 움직임 단계: 핸드폰 연출(G.Desk.phoneFx 0~3 — 책상 장면이면 PC 단계와 상관없이 최상, ?nodesk면 PC 단계) · 「화면 효과 끄기」 · 움직임 줄이기
   const calm = () => (G.Desktop && G.Desktop.fxOff && G.Desktop.fxOff()) || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   Bg.level = () => {
-    if (calm()) return 0;
-    const lk = G.Lag && G.Lag.look;
-    if (!lk) return 2;
-    return lk.fx >= 2 ? 2 : lk.fx >= 1 ? 1 : 0;
+    const fx = G.Desk && G.Desk.phoneFx ? G.Desk.phoneFx() : (calm() ? 0 : 3);
+    return fx >= 2 ? 2 : fx >= 1 ? 1 : 0;
   };
 
   // ── 작은 도구 ──

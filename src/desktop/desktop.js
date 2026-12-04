@@ -32,7 +32,6 @@ G.Desktop = G.Desktop || {};
     root.replaceChildren();
     const wall = h('div.wallpaper', null, h('div.wall-deco'));
     const envEl = h('div.desk-env');   // 내 PC(사양 업그레이드): 지금 사양 · 가짜 FPS · 다음 부품(구매) · 주변기기
-    const crt = h('div.crt', { 'aria-hidden': 'true' });            // 브라운관 겹(주사선 · 둥근 가장자리 · 색 번짐) — 맨 위, 누르기는 통과
     const bg = G.Assets.img('bg_desktop'); if (bg) wall.style.backgroundImage = `url(${bg.src})`;
     const icons = h('div.desk-icons');
     const wins = h('div.desk-wins');
@@ -50,8 +49,8 @@ G.Desktop = G.Desktop || {};
       h('b.mb-app'), h('span.mb-menus'), h('span.mb-right'));
     const start = h('div.startmenu', { hidden: true, onclick: e => e.stopPropagation() });
     document.addEventListener('click', () => { if (!start.hidden) DK.toggleStart(false); });
-    root.append(wall, envEl, icons, wins, toasts, menubar, bar, start, crt);
-    DK.el = { root, env: envEl, crt, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
+    root.append(wall, envEl, icons, wins, toasts, menubar, bar, start);
+    DK.el = { root, env: envEl, icons, wins, toasts, bar, menubar, start, tray, tasks: bar.querySelector('.tasks'), mp: tray.querySelector('.mp'), clock: tray.querySelector('.clock'), lang: tray.querySelector('.lang'),
       mbApp: menubar.querySelector('.mb-app'), mbMenus: menubar.querySelector('.mb-menus'), mbRight: menubar.querySelector('.mb-right') };
     DK.el.lang.value = G.lang;
     G.WM.mountDOM(wins, world, () => { DK.renderTasks(); save(); });
@@ -75,8 +74,8 @@ G.Desktop = G.Desktop || {};
   };
 
   // 사양 업그레이드(2026-12-03 템포 설계서 「작업 환경 → 사양 업그레이드로 변경」): 번 돈으로 가짜 PC 사양이 오른다.
-  //   단계 → 효과는 G.Spec(spec.js), 끊김은 G.Lag(lag.js), 그림은 css/desktop.css(env-0~6 · crt-on · lag-* · fx-0~3 · body.framed).
-  //   DK.specShown = 지금 보이는 단계. 게임 중 단계가 오르면 큰 카드(G.DevBig)가 뜰 때 바뀐다(DK.specReveal — 화면이 커지거나 CRT가 꺼지는 걸 보게).
+  //   단계 → 연출은 G.Spec(spec.js), 그림은 css/desktop.css(env-0~8 · fx-0~3 · body.framed). CRT · 프레임 제한 · 멈칫은 없다(2026-12-04).
+  //   DK.specShown = 지금 보이는 단계. 게임 중 단계가 오르면 큰 카드(G.DevBig)가 뜰 때 바뀐다(DK.specReveal — 화면이 커지는 걸 보게).
   //   불러오기 · 오프라인 정산 뒤는 바로. 내 PC 패널은 dev.env가 바뀌면 render가 다시 그린다.
   DK.envKey = null;
   DK.envNow = () => {
@@ -170,27 +169,17 @@ G.Desktop = G.Desktop || {};
           title: ok ? G.t('keys.snd.' + id) : G.t('desk.kbd.locked'), onclick: e => { e.stopPropagation(); pick(id); } }, G.t('keys.sw.' + id));
       })))];
   };
-  // 단계 적용: 클래스 · 끊김 · 화면 틀(넓은 화면만 작게) · 창 다시 맞추기. anim = 업그레이드 순간(CRT 꺼짐 → 화면 커짐)
+  // 단계 적용: 클래스 · 화면 틀(?nodesk 넓은 화면만 작게) · 창 다시 맞추기. anim = 업그레이드 순간(화면 커짐)
   DK.specScreen = null;
   DK.applySpec = (stage, anim) => {
     if (!DK.el || !G.Spec) return;
     const root = DK.el.root, off = DK.fxOff();
     stage = G.Spec.clampStage(stage == null ? (DK.envNow() || { stage: 0 }).stage : stage);
-    const prev = DK.specShown, lk = G.Spec.look(stage, off), was = prev == null ? null : G.Spec.look(prev, off);
+    const lk = G.Spec.look(stage, off);
     DK.specShown = stage;
     for (let i = 0; i < G.Spec.N; i++) root.classList.toggle('env-' + i, i === stage);
     for (let i = 0; i <= 3; i++) root.classList.toggle('fx-' + i, i === lk.fx);
-    if (G.Lag) G.Lag.set(lk, root);
-    const crtOff = anim && was && was.crt && !lk.crt;
-    clearTimeout(DK.crtTm);
-    root.classList.remove('crt-off');
-    if (crtOff) {   // 브라운관이 꺼지고(0.6초) 그 뒤에 화면이 커진다
-      root.classList.add('crt-off');
-      DK.crtTm = setTimeout(() => { root.classList.remove('crt-off', 'crt-on'); DK.setFrame(stage, true); }, 600);
-    } else {
-      root.classList.toggle('crt-on', lk.crt);
-      DK.setFrame(stage, anim);
-    }
+    DK.setFrame(stage, anim);
     if (G.Desk && G.Desk.on) G.Desk.setLook(stage, anim);   // 책상 장면: 모니터 · 키보드 모양이 단계를 따른다
     DK.renderShelf();
   };

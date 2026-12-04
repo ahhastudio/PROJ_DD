@@ -30,7 +30,16 @@ G.Desk = G.Desk || {};
     return s > 0.01 && isFinite(s) ? s : 1;
   };
   D.narrow = () => VW < 700;
-  D.calm = () => RM() || !!(G.Desktop && G.Desktop.fxOff && G.Desktop.fxOff()) || !!(G.Lag && G.Lag.look && G.Lag.look.fps > 0);
+  D.calm = () => RM() || !!(G.Desktop && G.Desktop.fxOff && G.Desktop.fxOff());
+  // 핸드폰(방치 용사단) 연출 단계 0~3 — 방치 용사단 화면 코드는 사양 단계를 직접 읽지 않고 이것만 본다(규칙은 G.Spec.phoneFx).
+  //   책상 장면: 핸드폰은 PC와 다른 기기 → 처음부터 최상. ?nodesk: 게임이 PC 창이라 PC 단계 fx를 따른다.
+  //   움직임 줄이기 · 「화면 효과 끄기」는 사용자 선택이라 어디서든 0.
+  D.isPhone = () => !!D.on;
+  D.phoneFx = () => {
+    const S = G.Spec, st = G.Desktop && G.Desktop.specShown != null ? G.Desktop.specShown : 0;
+    const pc = S && G.Desktop && G.Desktop.el ? S.look(st).fx : 3;   // 바탕화면이 없으면(봇 · 시험) 최상
+    return S ? S.phoneFx(D.isPhone(), pc, D.calm()) : (D.calm() ? 0 : 3);
+  };
 
   const ROOM = `
 <div class="dk-cam"><div class="dk-world">
@@ -128,7 +137,7 @@ G.Desk = G.Desk || {};
   // 카메라 목표: { x, y, z, yaw, pitch } (z = P / 배율)
   const target = mode => {
     if (mode === 'phone' || mode === 'monitor') {
-      // 모니터는 화면(베젤 안)을 맞춘다 — 두꺼운 CRT 베젤 때문에 바탕화면이 작아지지 않게. 핸드폰은 몸체째
+      // 모니터는 화면(베젤 안)을 맞춘다 — 두꺼운 베젤 때문에 바탕화면이 작아지지 않게. 핸드폰은 몸체째
       const b = mode === 'phone' ? box(E.phone) : screenBox(), top = safeTop(), H = CAMH - top - (mode === 'phone' ? 10 / K : 12 / K);
       const s = mode === 'phone' ? Math.min(0.97 * H / b.h, 0.92 * 1600 / b.w) : Math.min(H / b.h, 0.97 * 1600 / b.w);
       const yc = top + H / 2;
