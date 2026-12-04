@@ -9,6 +9,7 @@ G.Desktop = G.Desktop || {};
     { id: 'trainer', img: 'desk_trainer', glyph: '月', labelKey: 'app.trainer', ready: true, hidden: true },
     { id: 'fantasy', img: 'desk_fantasy', glyph: '⚔', labelKey: 'app.fantasy', ready: true },
     { id: 'modpal', img: 'desk_modpal', glyph: '◆', labelKey: 'app.modpal', ready: true },
+    { id: 'browser', img: 'desk_browser', glyph: '◎', labelKey: 'app.browser', ready: true, when: w => !G.Flow || G.Flow.webOpen(w) },   // 새 게임은 첫 작업(결제 우회) 배포 뒤에 나온다   // 브라우저 「누리창」: 요청 게시판(커뮤니티 「꼼수마당」)
     { id: 'devtools', img: 'desk_devtools', glyph: '⌨', labelKey: 'app.devtools', ready: true },
     { id: 'defense', img: 'desk_defense', glyph: '塔', labelKey: 'app.defense', ready: false, hidden: true },
   ];
@@ -16,7 +17,7 @@ G.Desktop = G.Desktop || {};
   // 이번 출시에서 숨긴 앱(줄 · 코드 · 저장은 그대로). ?legacy=1이면 보인다.
   DK.legacy = false;
   DK.isHidden = id => { const ic = DK.ICONS.find(i => i.id === id); return !!(ic && ic.hidden && !DK.legacy); };
-  DK.visibleIcons = () => DK.ICONS.filter(ic => !DK.isHidden(ic.id));
+  DK.visibleIcons = () => DK.ICONS.filter(ic => !DK.isHidden(ic.id) && !(ic.when && DK.world && !ic.when(DK.world)));
   // 옛 저장에서 숨긴 앱의 창이 열려 있으면 시작 때 닫는다(창 위치 · 상태는 남김). 닫힌 수선 창은 시계가 안 돈다.
   DK.closeHidden = world => {
     const wins = world && world.wm && world.wm.wins; if (!wins) return;
@@ -264,7 +265,9 @@ G.Desktop = G.Desktop || {};
         G.Assets.iconEl(G.WM.apps[id].icon, G.WM.apps[id].glyph), h('span', { text: appTitle(id) }));
     };
     // 넓은 화면: 고정 앱(늘 보임) + 고정 밖 실행 중 앱. 휴대폰: 지금처럼 열린 창만(글자 단추)
-    const ids = G.WM.isMobile() ? solo : [...pinned().map(ic => ic.id), ...solo.filter(id => !pinned().some(ic => ic.id === id))];
+    //   휴대폰도 브라우저(요청 게시판)는 늘 — 창이 화면을 꽉 채워 바탕화면 아이콘이 가려지므로
+    const web = pinned().some(ic => ic.id === 'browser') && !solo.includes('browser') ? ['browser'] : [];
+    const ids = G.WM.isMobile() ? [...solo, ...web] : [...pinned().map(ic => ic.id), ...solo.filter(id => !pinned().some(ic => ic.id === id))];
     DK.el.tasks.replaceChildren(...ids.map(btn), ...Object.keys(groups).map(g => groupBtn(g, groups[g])));
     DK.el.mbApp.textContent = top && st.wins[top] && st.wins[top].open && !st.wins[top].min && G.WM.apps[top] ? appTitle(top) : G.t('desk.finder');
     if (G.GuideView && G.GuideView.reflow) G.GuideView.reflow();

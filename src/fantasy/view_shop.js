@@ -77,14 +77,16 @@ G.FanVipView = G.FanVipView || {};
     if (G.FanPayView && G.FanPayView.on(V) && (offerId === 'topup' || offerId === 'journal')) { SV.showOffer(V, offerId); return; }
     SV.failModal(V, G.Fan.fakePurchase(V.world.fan, offerId));
   };
-  // 결제 우회로 이끄는 한 줄: 없으면 개발 도구로 · 꺼졌으면 ModPal에서 켜기 · 패치로 깨졌으면 고치기
+  // 결제 우회로 이끄는 한 줄: 없으면 개발 도구로 · 꺼졌으면 ModPal에서 켜기 · 패치로 깨졌으면 브라우저 요청 글에서 고치기
   const payHint = V => {
     const mp = V.world.mp2;
     if (!mp || !mp.owned || !G.MP) return null;
+    if (G.Flow && !G.Flow.pc(V.world)) return null;   // 첫 실행 흐름: PC로 넘어가기 전엔 PC 안내 없음(창을 닫으면 책상으로)
     const k = !mp.owned.payBypass ? 'fan.pay.hintDev' : G.MP.isBroken(mp, 'payBypass') ? 'fan.pay.hintBroken' : 'fan.pay.hintOn';
-    const app = k === 'fan.pay.hintOn' ? 'modpal' : 'devtools';
+    const web = k === 'fan.pay.hintBroken' && G.WebView && G.WM && G.WM.apps && G.WM.apps.browser;
+    const go = () => (web ? G.WebView.focus('payBypass') : G.WM.openApp(k === 'fan.pay.hintOn' ? 'modpal' : 'devtools'));
     return h('div.fan-payhint', null, h('i', null, '◆'), h('span', null, G.t(k)),
-      G.WM && G.WM.openApp ? h('button', { onclick: () => G.WM.openApp(app) }, (k === 'fan.pay.hintOn' ? G.t('app.modpal') : G.t('fan.pay.goDev')) + ' →') : null);
+      G.WM && G.WM.openApp ? h('button', { onclick: go }, (k === 'fan.pay.hintOn' ? G.t('app.modpal') : web ? G.t('web.open') : G.t('fan.pay.goDev')) + ' →') : null);
   };
   SV.failModal = (V, r) => {
     G.Desktop.save();
@@ -145,9 +147,17 @@ G.FanVipView = G.FanVipView || {};
       o.on.length ? h('div.mute', null,
         h('button', { onclick: () => { G.Fan.offerMute(fan, id); G.Desktop.save(); close(); V.toast(G.t('fan.pay.mutedOne')); } }, G.t('fan.pay.muteOne')),
         h('button', { onclick: () => { G.Fan.offerMute(fan, null); G.Desktop.save(); close(); V.toast(G.t('fan.pay.mutedAll')); } }, G.t('fan.pay.muteAll'))) : null);
-    let stop = () => {};
-    const close = V.modal(el.box, { cls: 'offer', onClose: () => { clearInterval(t); stop(); } });
+    let stop = () => {}, armed = on, watch = null;
+    const close = V.modal(el.box, { cls: 'offer', onClose: () => { clearInterval(t); clearInterval(watch); stop(); } });
     if (on) stop = PV.arm(V, el, o);
+    // 열어 둔 팝업: 결제 우회가 배포돼 켜지면 그 자리에서 ₩0 연출(핸드폰이 보일 때 — 모니터만 보고 있으면 돌아올 때까지 기다린다)
+    if (!on && PV) watch = setInterval(() => {
+      if (armed || !el.box.isConnected) { clearInterval(watch); return; }
+      if (PV.on(V) && !(G.Desk && G.Desk.on && G.Desk.mode === 'monitor')) { armed = true; clearInterval(watch); stop = PV.arm(V, el, o); }
+    }, 1000);
+    // 첫 실행 흐름(G.Flow): 핸드폰 단계에서 구매 팝업이 처음 뜨면 바로 카메라가 책상으로(누를 필요 없음 · 대사 없음).
+    //   팝업은 핸드폰에 그대로 열어 둔다 — 결제 우회를 배포하면 이 팝업이 ₩0으로 바뀐다
+    if (G.Flow && G.Flow.onOffer(V.world)) { G.Desktop.save(); if (G.Desk && G.Desk.on && G.Desk.wake) setTimeout(() => G.Desk.wake(), 1100); }
   };
 
   // ───────── VIP ─────────

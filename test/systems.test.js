@@ -84,9 +84,10 @@ test('codex records items once owned', () => {
 test('tutorial advances step by step as conditions are met', () => {
   const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 }; G.Usb.newGame(w);
   assert.equal(G.Guide.step(w).id, 'plugUsb');   // 책상 장면: 새 게임은 핸드폰이 빠져 있다
-  G.Usb.plug(w); G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openDev');
-  w.wm.wins.devtools = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'assignPay');   // 결제 우회(첫 카드)
-  w.dev.slots[0].p = 'payBypass'; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'buyClock');
+  G.Usb.plug(w); G.Flow.firstJob(w); G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'shipPay');   // 첫 작업: 결제 우회가 IDE 칸 1에 저절로 → 배포
+  assert.equal(w.dev.slots[0].p, 'payBypass');
+  w.mp2.owned.payBypass = 1; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openWeb');   // 그다음 작업부터 브라우저(요청 게시판)
+  w.wm.wins.browser = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'buyClock');
   w.dev.nodes['spd.clock'] = 1; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'assignSpeed');
   w.dev.slots[0].p = 'gameSpeed'; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'turnOnSpeed');
   w.mp2.on.gameSpeed = true; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'firstLayer');   // 수선이 안 숨겨진 시험 세계

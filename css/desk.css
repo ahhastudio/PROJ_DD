@@ -171,6 +171,16 @@
 [data-look="old"] .dk-mnote.a, [data-look="lcd"] .dk-mnote.a { right: -40px; } [data-look="old"] .dk-mnote.b, [data-look="lcd"] .dk-mnote.b { right: -30px; }
 /* 바뀌는 순간: 새 기기를 짧게 밀어 올린다(desk.js swap) */
 
+/* 첫 실행 흐름(G.Flow): 핸드폰 단계 — 모니터는 꺼져 있고(검은 화면) 카메라 · USB 단추는 숨긴다. 결제 실패 뒤 책상으로 돌아앉으면 화면이 켜진다(dk-waking) */
+.dk-pre .dk-hud-cam, .dk-pre .dk-hud-usb { display: none !important; }
+.dk-pre .dk-screen { box-shadow: none; }
+.dk-pre .dk-screen > * { visibility: hidden; }
+.dk-pre .dk-chinled { opacity: .15; }
+.dk-waking .dk-screen > * { animation: dkWake 1.6s ease-out .5s both; }
+@keyframes dkWake { 0% { opacity: 0; filter: brightness(3) saturate(0); } 30% { opacity: 1; filter: brightness(2) saturate(.3); } 100% { opacity: 1; filter: none; } }
+.dk-calm.dk-waking .dk-screen > * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .dk-waking .dk-screen > * { animation: none; } }
+
 /* ── 평평한 초점(카메라가 닿으면 3D를 내려놓는다 — 글이 또렷하고 누르기가 정확하게) ── */
 .dk-flat .dk-cam { transform: none !important; perspective: none; }
 .dk-flat .dk-world { transform: none !important; transform-style: flat; }

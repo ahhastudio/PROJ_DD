@@ -63,10 +63,10 @@ test('mini game windows dock in a strip right of the game window, inside the des
 const GD = load(['src/core/ns.js', 'src/desktop/wm.js', 'src/desktop/desktop.js', 'src/core/guide.js']);
 test('desk_release_icons', () => {
   const DK = GD.Desktop;
-  assert.deepEqual([...DK.visibleIcons().map(i => i.id)], ['fantasy', 'modpal', 'devtools']);
+  assert.deepEqual([...DK.visibleIcons().map(i => i.id)], ['fantasy', 'modpal', 'browser', 'devtools']);
   for (const id of ['xiuxian', 'trainer', 'defense']) assert.ok(DK.ICONS.some(i => i.id === id && i.hidden), id + ' stays in ICONS');
   DK.legacy = true;
-  assert.equal(DK.visibleIcons().length, 6); DK.legacy = false;
+  assert.equal(DK.visibleIcons().length, 7); DK.legacy = false;
 });
 test('hidden app windows from an old save are closed at start, state kept', () => {
   const DK = GD.Desktop, s = GD.WM.newState();

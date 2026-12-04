@@ -145,15 +145,17 @@ test('pay_patch_solo', () => {
   assert.deepStrictEqual(b.ids.filter(id => id !== 'payBypass'), a.ids);
 });
 
-test('pay_guide_waits_for_fail', () => {
+test('pay_guide_waits_for_offer', () => {
   const w = G.Save.newWorld(1, NOW);
   w.wm = { wins: { fantasy: { open: true } }, topZ: 0 };
-  assert.strictEqual(G.Guide.update(w).id, 'openDev');
-  assert.strictEqual(G.Guide.waiting(w), true, '첫 결제 실패 전에는 숨는다');
-  Fan.purchase(w.fan, 'monthly', Fan.NO_MODS, NOW);
+  // 첫 실행 흐름(G.Flow): 구매 팝업이 뜨기 전(핸드폰 단계)에는 USB 안내가 숨는다 → 팝업이 뜨면 PC로
+  G.Usb.newGame(w); G.Flow.newGame(w);
+  assert.strictEqual(G.Guide.update(w).id, 'plugUsb');
+  assert.strictEqual(G.Guide.waiting(w), true, '구매 팝업 전에는 숨는다');
+  G.Flow.onOffer(w); G.Flow.toPc(w);
   assert.strictEqual(G.Guide.waiting(w), false);
-  w.wm.wins.devtools = { open: true };
-  assert.strictEqual(G.Guide.update(w).id, 'assignPay');
-  w.dev.slots[0].p = 'payBypass';
-  assert.strictEqual(G.Guide.update(w).id, 'buyClock');
+  G.Usb.plug(w); G.Flow.firstJob(w);
+  assert.strictEqual(G.Guide.update(w).id, 'shipPay');
+  w.mp2.owned.payBypass = 1;
+  assert.strictEqual(G.Guide.update(w).id, 'openWeb');
 });

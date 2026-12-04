@@ -106,7 +106,10 @@ G.Desk = G.Desk || {};
     D.layout();
     setCable(G.Usb.on(world) ? 'in' : 'dangle');
     D.syncUsb();
-    if (opts && opts.intro && !RM()) startIntro();
+    D.syncFlow();
+    // 첫 실행 흐름 핸드폰 단계: 핸드폰 초점에서 시작(걸어 들어오는 장면 없음 · 모니터는 꺼짐 · 카메라 단추 숨김)
+    if (D.pre()) { cam = Object.assign({}, target('seated')); D.focus('phone', true); if (G.Flow.stage(world) === 'offer') setTimeout(() => D.wake(true), 0); }   // 팝업이 뜬 직후 껐다 켰으면 바로 책상으로
+    else if (opts && opts.intro && !RM()) startIntro();
     else { cam = Object.assign({}, target('seated')); if (D.narrow()) D.focus('phone', true); }
     addEventListener('resize', () => { clearTimeout(D.rt); D.rt = setTimeout(() => D.layout(), 60); });
     requestAnimationFrame(frame);
@@ -248,8 +251,30 @@ G.Desk = G.Desk || {};
     camFrom = Object.assign({}, cam); camTo = Object.assign({}, to); camT0 = performance.now(); camDur = dur;
   };
   const arrived = () => { if (D.mode !== 'seated' && !intro) setFlat(true); };
-  D.focus = (mode, instant) => {
+  // 첫 실행 흐름(G.Flow): pc 단계 전에는 핸드폰만 — 모니터 · 자리로 초점은 막는다
+  D.pre = () => !!(G.Flow && D.world && !G.Flow.pc(D.world));
+  D.syncFlow = () => {
+    if (!D.root || !D.world) return;
+    D.root.classList.toggle('dk-pre', D.pre());
+  };
+  // offer → pc(구매 팝업이 뜨면 저절로, 대사 없음): 핸드폰에서 책상으로 돌아앉는 짧은 이동 → 모니터가 켜진다
+  //   (바탕화면 + 최대화된 개발 도구의 「기기를 연결하세요」 덮개). 움직임 줄이기 · 화면 효과 끄기면 바로
+  D.wake = instant => {
+    const w = D.world;
+    if (!w || !G.Flow || !G.Flow.toPc(w)) return false;
+    D.save();
+    const fast = instant || D.calm();
+    D.syncFlow();
+    D.root.classList.toggle('dk-waking', !fast);
+    clearTimeout(D.wakeT); D.wakeT = setTimeout(() => D.root.classList.remove('dk-waking'), fast ? 0 : 2400);
+    D.focus('monitor', fast, 1500);
+    if (G.WM && G.WM.apps && G.WM.apps.devtools) setTimeout(() => { G.WM.openApp('devtools'); if (G.GuideView) G.GuideView.render(w); }, fast ? 0 : 400);
+    if (G.GuideView) G.GuideView.render(w);
+    return true;
+  };
+  D.focus = (mode, instant, dur) => {
     if (!D.on) return;
+    if (mode !== 'phone' && D.pre()) mode = 'phone';
     if (intro) endIntro(true);
     if (D.flat) setFlat(false);
     D.mode = mode;
@@ -257,7 +282,7 @@ G.Desk = G.Desk || {};
     E.world.classList.toggle('dk-focus-monitor', mode === 'monitor');
     D.root.classList.toggle('dk-focus-any', mode !== 'seated');
     for (const b of E.hudCam.children) b.classList.toggle('on', b.dataset.cam === mode);
-    moveCam(target(mode), instant ? 0 : D.calm() ? 260 : 680);
+    moveCam(target(mode), instant ? 0 : dur != null ? dur : D.calm() ? 260 : 680);
     if (G.FanView && G.FanView.render && D.world) setTimeout(() => G.FanView.render(D.world), 0);
   };
   const OCC = () => [['.dk-floor.near', 2400], ['.dk-floor.mid', 1300], ['.dk-floor', 300], ['.dk-rug', 1250], ['.dk-desk.front', 1000], ['.dk-apron', 1000], ['.dk-leg.l', 950], ['.dk-leg.r', 950],
@@ -277,16 +302,16 @@ G.Desk = G.Desk || {};
       for (const k in cam) cam[k] = camFrom[k] + (camTo[k] - camFrom[k]) * e;
       if (p >= 1) { camTo = null; arrived(); }
     }
+    // 의자: 서 있을 땐 등받이, 앉으면 팔걸이(평평한 초점에서도 — 첫 실행 핸드폰 단계는 처음부터 평평하다)
+    const sz = target('seated').z, s = Math.max(0, Math.min(1, (cam.z - sz) / (START.z - sz)));
+    const cb = `translateX(-50%) translateY(${(1 - s) * 105}%) scale(${0.8 + s * 0.35})`;
+    if (E.chairBack.style.transform !== cb) { E.chairBack.style.transform = cb; E.chairBack.style.opacity = String(Math.min(1, s * 3)); }
+    const armOff = D.mode === 'seated' && !D.narrow() ? Math.min(1, s * 4) * 100 : 100;
+    E.armL.style.transform = `translateY(${armOff}%)`; E.armR.style.transform = `translateY(${armOff}%) scaleX(-1)`;
     if (D.flat) return;
     const tf = `translateZ(${P}px) rotateX(${cam.pitch}deg) rotateY(${cam.yaw}deg) translate3d(${-(cam.x - 800)}px,${-(cam.y - 450)}px,${-cam.z}px)`;
     if (tf !== lastTf) { E.world.style.transform = tf; lastTf = tf; }
     occlude();
-    // 의자: 서 있을 땐 등받이, 앉으면 팔걸이
-    const sz = target('seated').z, s = Math.max(0, Math.min(1, (cam.z - sz) / (START.z - sz)));
-    E.chairBack.style.transform = `translateX(-50%) translateY(${(1 - s) * 105}%) scale(${0.8 + s * 0.35})`;
-    E.chairBack.style.opacity = String(Math.min(1, s * 3));
-    const armOff = D.mode === 'seated' && !D.narrow() ? Math.min(1, s * 4) * 100 : 100;
-    E.armL.style.transform = `translateY(${armOff}%)`; E.armR.style.transform = `translateY(${armOff}%) scaleX(-1)`;
   };
   const startIntro = () => {
     D.mode = 'seated';
@@ -316,6 +341,7 @@ G.Desk = G.Desk || {};
     D.root.classList.toggle('dk-calm', D.calm());
     const sw = G.Keys && G.DeskRule ? G.DeskRule.switchNow(w.dev, G.Keys.current()) : 'membrane';
     if (E.kbd.dataset.sw !== sw) E.kbd.dataset.sw = sw;
+    D.syncFlow();
   };
   D.phoneShown = () => !(typeof document !== 'undefined' && document.hidden) && !(D.mode === 'monitor' && D.narrow() && (D.flat || camTo));
 
@@ -337,7 +363,7 @@ G.Desk = G.Desk || {};
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const a = document.activeElement;
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
-      if (intro) D.skipIntro(); else if (D.mode !== 'seated' && !document.querySelector('.fan-modal, .fan-mask, .dv-modal')) D.focus(D.narrow() ? 'phone' : 'seated');
+      if (intro) D.skipIntro(); else if (D.pre()) return; else if (D.mode !== 'seated' && !document.querySelector('.fan-modal, .fan-mask, .dv-modal')) D.focus(D.narrow() ? 'phone' : 'seated');
     });
     // 케이블 끌기
     let drag = false;
@@ -394,9 +420,11 @@ G.Desk = G.Desk || {};
   // 꽂기(끌어다 꽂기 · 단추 · 플러그에서 Enter): 연결 순간 — 찰칵 · 핸드폰 알림 · 트레이너가 게임에 붙는다
   D.connect = dragged => {
     const w = D.world;
-    if (!w || G.Usb.on(w) || anim) return false;
+    if (!w || G.Usb.on(w) || anim || D.pre()) return false;
     const fin = () => {
       if (!G.Usb.plug(w)) return;
+      // 첫 작업: 결제 우회를 IDE 칸 1에 바로 올린다(첫 실행 흐름 — 브라우저는 배포 뒤에)
+      if (G.Flow) G.Flow.firstJob(w);
       if (G.Sfx) G.Sfx.play('buy');
       if (G.Keys && G.Keys.press) G.Keys.press('Enter');
       toast(t('desk.toast.usb'), t('desk.toast.usbD'));
