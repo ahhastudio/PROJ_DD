@@ -35,7 +35,7 @@ G.FanRecruitView = G.FanRecruitView || {};
     const R_ = G.Fan.RATES;
     return h('div.fan-banner' + (locked ? '.locked' : ''), null,
       h('div.faces', null, ...faces(fan).map((id, i) => V.heroCv(id, i === 1 ? 112 : 88, 'face' + (i === 1 ? '.mid' : '')))),
-      h('div.bt', null, h('b', null, G.t('fan.ui.recruit')), h('span', null, G.t('fan.ui.recruitD'))),
+      h('div.bt', { title: G.t('fan.ui.recruitD') }, h('b', null, G.t('fan.ui.recruit'))),
       h('div.rates', null, G.t('fan.ui.rates', { r: (R_.r * 100).toFixed(1), sr: (R_.sr * 100).toFixed(1), ssr: (R_.ssr * 100).toFixed(2) })));
   };
 
@@ -83,8 +83,7 @@ G.FanRecruitView = G.FanRecruitView || {};
       G.Fan.setFocus(fan, f, next); V.dirty();
     };
     return h('div.fan-card', null,
-      h('div.fan-h', null, V.icon('star'), G.t('fan.ui.focus'), h('span.grow'), h('span.fan-sub', null, cur.length + ' / ' + max)),
-      h('div.fan-sub', null, G.t('fan.ui.focusD')),
+      h('div.fan-h', { title: G.t('fan.ui.focusD') }, V.icon('star'), G.t('fan.ui.focus'), h('span.grow'), h('span.fan-num', null, cur.length + ' / ' + max)),
       h('div.fan-chips', null, ...FD.BASE_FACTIONS.map(x => h('button.fan-chip' + (x === f ? '.on' : ''), { style: { '--cc': FD.FACTION_META[x].color }, onclick: () => { R.st.fac = x; V.dirty(); } },
         V.facName(x) + ' ' + (fan.focus[x] || []).length))),
       h('div.fan-hgrid.sm', null, ...list.map(x => h('button.fan-hcard' + (cur.includes(x.id) ? '.on' : '.dim'), { style: { '--fc': FD.FACTION_META[x.faction].color, '--rc': V.RAR_COLOR.ssr }, onclick: () => toggle(x.id) },

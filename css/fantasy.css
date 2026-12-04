@@ -210,13 +210,19 @@
 .fan-pt.ready .en i { background: linear-gradient(#fff3a0, #ffc21f); }
 .fan-pt.dead { filter: grayscale(1) brightness(.6); }
 .fan-pt.fire { animation: fanFire .35s; }
-.fan-binfo { position: absolute; left: 8px; right: 56px; bottom: 8px; z-index: 3; animation: fanPop .25s cubic-bezier(.2,1.5,.4,1); }
+/* 강해지는 법(졌을 때): 장면을 가리지 않게 한 줄 알약 — [↑] 첫 조언 [가기] [⋯] [×] */
+.fan-binfo { position: absolute; left: 8px; bottom: 8px; max-width: min(330px, calc(100% - 64px)); z-index: 3; animation: fanPop .25s cubic-bezier(.2,1.5,.4,1); }
 .fan-binfo[hidden] { display: none; }
-.fan-binfo .fan-card.tips { margin: 0; padding: 7px 8px; box-shadow: 0 4px 0 var(--navy), 0 8px 18px rgba(10,20,60,.35); }
-.fan-binfo .fan-h { font-size: 14px; margin-bottom: 0; }
-.fan-binfo .fan-tip { margin-top: 5px; padding: 5px 7px; }
+.fan-binfo .fan-card.tips { margin: 0; padding: 3px 4px 3px 7px; display: flex; align-items: center; gap: 5px; border-radius: 14px; box-shadow: 0 3px 0 var(--navy), 0 6px 14px rgba(10,20,60,.3); }
+.fan-binfo .fan-h { display: contents; font-size: 0; }
+.fan-binfo .fan-h > .fan-ico { order: 0; flex: none; width: 18px; height: 18px; }
+.fan-binfo .fan-tip { margin: 0; padding: 2px 3px 2px 8px; order: 1; flex: 1; min-width: 0; gap: 5px; border-radius: 10px; font-size: 12.5px; }
+.fan-binfo .fan-tip > div { min-width: 0; }
+.fan-binfo .fan-tip b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fan-binfo .fan-tip .fan-btn.sm { padding: 3px 9px; font-size: 12px; }
 .fan-binfo .fan-tip:not(.first) { display: none; }
 .fan-binfo .fan-tip .fan-sub { display: none; }
+.fan-binfo .fan-tipx { order: 2; flex: none; width: 24px; height: 24px; margin-left: 0; font-size: 14px; }
 .fan-tipx { margin-left: auto; width: 26px; height: 26px; border: 2px solid var(--navy); border-radius: 9px; background: #fff; color: var(--navy); font-size: 15px; line-height: 1; padding: 0; box-shadow: 0 2px 0 var(--navy); }
 .fan-tipx + .fan-tipx { margin-left: 4px; }
 .fan-statbtn { position: absolute; right: 8px; bottom: 8px; width: 40px; height: 40px; display: grid; place-items: center; border: 2px solid var(--navy); border-radius: 12px; background: linear-gradient(#ffffff, #d6ecff); color: var(--navy2); box-shadow: 0 3px 0 var(--navy); }
