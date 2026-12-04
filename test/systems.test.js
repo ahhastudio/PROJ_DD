@@ -66,37 +66,39 @@ test('offline: progresses only if the game was running, capped at 8h, trainer of
 });
 
 // ── 업적 · 도감 ──
-test('achievements unlock once, grant MP, and are listed in all languages', () => {
+test('legacy cultivation achievements (hidden mode) unlock once, grant MP, and are listed in all languages', () => {
   const w = G.Save.newWorld(1); w.xiu.realm = 1;
-  const got = G.Ach.check(w); assert.ok(got.some(a => a.id === 'realm1'));
-  const mp = w.tr.mp; assert.ok(mp > 0); assert.equal(G.Ach.check(w).length, 0); assert.equal(w.tr.mp, mp);
-  for (const l of ['zh', 'ko', 'en']) for (const a of G.Ach.LIST) assert.ok(G.LANG[l][a.key] && G.LANG[l][a.key + '.d'], `${l}:${a.key}`);
-  assert.ok(G.Ach.LIST.length >= 20);
+  const got = G.Ach.checkXiu(w); assert.ok(got.some(a => a.id === 'realm1'));
+  const mp = w.tr.mp; assert.ok(mp > 0); assert.equal(G.Ach.checkXiu(w).length, 0); assert.equal(w.tr.mp, mp);
+  for (const l of ['zh', 'ko', 'en']) for (const a of G.Ach.XIU) assert.ok(G.LANG[l][a.key] && G.LANG[l][a.key + '.d'], `${l}:${a.key}`);
+  assert.ok(G.Ach.XIU.length >= 20);
+  assert.equal(G.Ach.check(w, 1).some(a => a.id === 'realm1'), false);   // 출시판 확인은 수선 업적을 주지 않는다
 });
 test('codex records items once owned', () => {
-  const w = G.Save.newWorld(1); w.xiu.pills.juqi = 1; G.Ach.check(w);
+  const w = G.Save.newWorld(1); w.xiu.pills.juqi = 1; G.Ach.checkXiu(w);
   assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true); assert.equal(G.Codex.seen(w, 'pill', 'zhujidan'), false);
-  w.xiu.pills.juqi = 0; G.Ach.check(w); assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true);
+  w.xiu.pills.juqi = 0; G.Ach.checkXiu(w); assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true);
 });
 
 // ── 튜토리얼 조건 ──
 test('tutorial advances step by step as conditions are met', () => {
-  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
-  assert.equal(G.Guide.step(w).id, 'openGame');
-  w.wm.wins.xiuxian = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openDev');
-  w.wm.wins.devtools = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'buyClock');
+  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 }; G.Usb.newGame(w);
+  assert.equal(G.Guide.step(w).id, 'plugUsb');   // 책상 장면: 새 게임은 핸드폰이 빠져 있다
+  G.Usb.plug(w); G.Flow.firstJob(w); G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'shipPay');   // 첫 작업: 결제 우회가 IDE 칸 1에 저절로 → 배포
+  assert.equal(w.dev.slots[0].p, 'payBypass');
+  w.mp2.owned.payBypass = 1; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openWeb');   // 그다음 작업부터 브라우저(요청 게시판)
+  w.wm.wins.browser = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'buyClock');
   w.dev.nodes['spd.clock'] = 1; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'assignSpeed');
   w.dev.slots[0].p = 'gameSpeed'; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'turnOnSpeed');
   w.mp2.on.gameSpeed = true; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'firstLayer');   // 수선이 안 숨겨진 시험 세계
   w.xiu.minor = 1; G.Guide.update(w); assert.notEqual(G.Guide.step(w).id, 'firstLayer');
   for (const s of G.Guide.STEPS) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][s.key], `${l}:${s.key}`);
 });
-test('tutorial openGame also completes when only the fantasy window is opened', () => {
-  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
-  w.wm.wins.fantasy = { open: true }; G.Guide.update(w);
-  assert.notEqual(G.Guide.step(w).id, 'openGame');
-  const w2 = G.Save.newWorld(1); w2.wm = { wins: { fantasy: { open: false } }, topZ: 0 }; G.Guide.update(w2);
-  assert.equal(G.Guide.step(w2).id, 'openGame');   // 닫힌 창은 세지 않는다
+test('tutorial plugUsb: old saves (no usb field) count as connected, a new game waits for the cable', () => {
+  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 }; G.Guide.update(w);
+  assert.notEqual(G.Guide.step(w).id, 'plugUsb');
+  const w2 = G.Save.newWorld(1); w2.wm = { wins: {}, topZ: 0 }; G.Usb.newGame(w2); G.Guide.update(w2);
+  assert.equal(G.Guide.step(w2).id, 'plugUsb');
 });
 test('choice result log line renders as text, not an object', () => {
   // view_panel.logText는 화면 모듈이라 여기선 같은 변환 규칙만 확인: sum 객체 → effectText

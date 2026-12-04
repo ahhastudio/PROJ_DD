@@ -246,7 +246,7 @@ test('바탕화면 안내: 판타지 튜토리얼이 판타지 창에서 도는 
   w.wm.wins.fantasy.open = true;
   T.skip(w.fanTut, w.fan);
   assert.strictEqual(G.Guide.paused(w), false);
-  assert.strictEqual(G.Guide.update(w).id, 'openDev');
+  assert.strictEqual(G.Guide.update(w).id, 'shipPay');   // USB 다음 = IDE 칸 1의 첫 작업(결제 우회) 배포
 });
 
 test('봇 경로는 그대로: 판타지 상태에 튜토리얼 칸이 없다', () => {

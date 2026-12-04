@@ -90,7 +90,7 @@ G.Dev = G.Dev || {};
   };
   // 사용자 문턱으로 본 단계: 단계 5(사용률 100% = 99.5% 이상)는 us.thatapp을 가진 때만
   Dev.stageOf = w => {
-    const dev = w && w.dev, U = CFG().stageUsers, u = Dev.usage(w) >= 1 ? CFG().basePlayers : num(dev && dev.users, 0);
+    const dev = w && w.dev, k = Dev.pbMul ? Dev.pbMul(dev) : 1, U = CFG().stageUsers.map(x => x * k), u = Dev.usage(w) >= 1 ? U[U.length - 1] : num(dev && dev.users, 0);
     let i = 0;
     for (let k = 0; k < U.length; k++) if (u >= U[k]) i = k;
     return fam(dev, 'thatapp') ? i : Math.min(i, U.length - 2);
@@ -110,7 +110,7 @@ G.Dev = G.Dev || {};
     }
     if (users) {
       const u0 = Math.max(0, num(dev.users, 0));
-      dev.users = Dev.capUsers(Math.max(0, u0 * (1 + users)));
+      dev.users = Dev.capUsers(Math.max(0, u0 * (1 + users)), w);
       out.users = dev.users - u0;
     }
     if (rating) {
@@ -126,7 +126,7 @@ G.Dev = G.Dev || {};
         const nx = s && s.p != null && Dev.PROJ[s.p] && Dev.next(w, s.p);
         if (!nx || Dev.gated(w, s.p, nx.step)) continue;
         const cur = num(dev.prog[nx.key], 0), nv = Math.max(0, Math.min(nx.need, cur + nx.need * eff.pts));
-        dev.prog[nx.key] = nv; sum += nv - cur;
+        Dev.setProg(dev, nx.key, nv); sum += nv - cur;
       }
       out.pts = sum;
     }
@@ -199,6 +199,9 @@ G.Dev = G.Dev || {};
       return ev;
     }
     if (!(num(dev.stats && dev.stats.done, 0) >= 1)) return ev;   // 첫 배포 전에는 사건이 없다
+    // 사용자를 끌지 않는 기능(결제 우회)만 배포했으면 아직 — 사건은 트레이너 사용자들 이야기다
+    const own = w && w.mp2 && w.mp2.owned ? Object.keys(w.mp2.owned).filter(id => Dev.PROJ[id]) : [];
+    if (own.length && own.every(id => !(Dev.PROJ[id].users > 0))) return ev;
     // 첫 사건은 eventFirst분 뒤(템포: 첫 배포 뒤 빈 구간을 메운다), 그 뒤는 eventMin 사이 무작위
     if (!(s.nextAt > 0)) { s.nextAt = t + (s.n === 0 && CFG().eventFirst > 0 ? CFG().eventFirst * 60 : roll(dev)); return ev; }
     if (t >= s.nextAt) show(dev, pickEvent(dev).id, ev);

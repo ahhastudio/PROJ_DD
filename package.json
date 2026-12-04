@@ -1,5 +1,9 @@
 {
   "private": true,
   "name": "trainer-idle",
-  "scripts": { "test": "node --test test/*.test.js" }
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:fast": "node tools/test_split.js fast",
+    "test:balance": "node tools/test_split.js balance"
+  }
 }

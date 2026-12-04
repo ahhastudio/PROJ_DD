@@ -7,6 +7,8 @@ const G = loadAll();
 const Dev = G.Dev, MP = G.MP;
 const NOW = new Date(2026, 11, 3, 12).getTime();
 
+// 2026-12-04: 이 파일은 시간 개발 규칙만 본다 — 시험 중 매출로 큰 부품이 나와 개발량이 ×10 되지 않게 걸음 문턱을 멀리 둔다(이 G에서만)
+for (const e of G.Dev.ENV) e.at *= 1e12;
 const world = () => { const w = G.Save.newWorld(1, NOW); w.wm = { wins: { fantasy: { open: true } } }; return w; };
 const give = (w, nodes) => { for (const k in nodes) w.dev.nodes[k] = nodes[k]; };
 const run = (w, sec, running) => { const ev = []; for (let i = 0; i < sec; i++) ev.push(...Dev.tick(w, 1, NOW + i * 1000, running)); return ev; };
@@ -128,7 +130,7 @@ test('v2_node_effects_focus_high_reuse', () => {
 test('v2_tree_about_100_nodes_no_fantasy_action_nodes', () => {
   assert.ok(Dev.NODES.length >= 95 && Dev.NODES.length <= 115, 'nodes ' + Dev.NODES.length);
   const by = br => Dev.NODES.filter(n => n.br === br).length;
-  assert.strictEqual([by('C'), by('S'), by('A'), by('Q'), by('P'), by('U')].join(','), '2,8,24,20,16,30');
+  assert.strictEqual([by('C'), by('S'), by('A'), by('Q'), by('P'), by('U')].join(','), '2,8,27,20,16,30');   // A +3: 두드리기 가속 노드(2026-12-04 polish)
   for (const id of ['spd.auto', 'spd.stable', 'ana.night', 'ana.focus', 'ana.reuse', 'ana.deploy']) assert.ok(Dev.NODE[id], id);
   assert.ok(!Dev.NODES.some(n => /^ana\.m\./.test(n.id)), '매크로 노드 없음');
   for (const k in Dev.FAMS) assert.ok(!/^ana\.(hand|idle|wall|macro)/.test(k), '판타지 행동 가족 없음: ' + k);

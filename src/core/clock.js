@@ -13,7 +13,10 @@ G.Clock = G.Clock || {};
   // 판타지도 같은 규칙: 창이 열려 있을 때만 전투가 돈다(보급함은 시계와 무관하게 시각 차이로 쌓인다)
   C.fanRunning = w => { const wins = w.wm && w.wm.wins; return !wins || !!(wins.fantasy && wins.fantasy.open); };
   // 판타지 mods: ModPal(world.mp2)이 돌려준다. ModPal이 없거나 꺼져 있으면 NO_MODS
-  C.fanMods = (w, now) => (G.MP && w.mp2 ? G.MP.mods(w.mp2, now) : G.Fan.NO_MODS);
+  //   책상 장면: USB가 빠져 있으면(G.Usb) 트레이너가 게임에 안 붙어 있다 → NO_MODS. 칸이 없는 세계(옛 저장 · 봇)는 꽂힘
+  C.fanMods = (w, now) => (G.MP && w.mp2 && (!G.Usb || G.Usb.on(w)) ? G.MP.mods(w.mp2, now) : G.Fan.NO_MODS);
+  // 트레이너가 「붙어 있음」 = USB 연결 AND 게임이 돎(개발 진행 · ModPal 조작 · 게이지)
+  C.attached = w => C.fanRunning(w) && (!G.Usb || G.Usb.on(w));
   // 게임 시계: 판타지 함수에 넘길 시각(실제 + fan.clockOff) · 게임 배속(gameSpeed, 1 미만은 1)
   C.fanNow = (w, realNow) => (w && w.fan ? G.Fan.gameNow(w.fan, realNow) : realNow);
   C.gameMul = (w, now) => { const v = C.fanMods(w, now).mul('gameSpeed'); return v > 1 ? v : 1; };
@@ -70,7 +73,7 @@ G.Clock = G.Clock || {};
         // 자동 관리: 판타지 게임 시각 10분마다(ModPal 자동 기능이 꺼져 있으면 아무것도 안 한다)
         if (G.FanAuto) C.fanAuto(w, now, mods, events);
       }
-      if (G.MP && w.mp2) for (const e of G.MP.tick(w, sec, now, fanRunNow)) events.push(e);
+      if (G.MP && w.mp2) for (const e of G.MP.tick(w, sec, now, fanRunNow && (!G.Usb || G.Usb.on(w)))) events.push(e);
       // now는 벽시계 — 배속(TIME_MUL)으로 부풀린 조각이어도 실제 시각만큼만 전진 (튕김 haltUntil이 배속에 안 늘어난다)
       left -= ms; now += ms / (C.TIME_MUL > 0 ? C.TIME_MUL : 1);
     }

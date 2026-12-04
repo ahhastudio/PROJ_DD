@@ -136,7 +136,7 @@ G.FanMisc = G.FanMisc || {};
       worn ? h('div.fan-sub', null, G.t('fan.ui.wornBy', { name: V.heroName(worn) })) : null,
       h('div.fan-btns', null,
         ...(opts.actions || []).map(a => h('button.fan-btn.' + (a.cls || 'g'), { onclick: () => { a.fn(); close(); } }, a.label)),
-        cost ? h('button.fan-btn.b', { disabled: fan.cur.stone < cost.stone || fan.cur.gold < cost.gold, onclick: () => { if (G.Fan.starUp(fan, it.uid)) { close(); V.dirty(); M.gearInfo(V, it, opts); } } },
+        cost ? h('button.fan-btn.b', { disabled: fan.cur.stone < cost.stone || fan.cur.gold < cost.gold, onclick: () => { if (G.Fan.starRise(fan, it.uid)) { close(); V.dirty(); M.gearInfo(V, it, opts); } } },
           '★+1 ', V.cost(fan, 'stone', cost.stone), V.cost(fan, 'gold', cost.gold)) : null,
         !worn ? h('button.fan-btn.r', { onclick: () => { const r = G.Fan.dismantle(fan, [it.uid]); V.toast(G.t('fan.ui.dismantled', { n: r.stone })); close(); V.dirty(); } }, G.t('fan.ui.dismantle')) : null)));
   };
@@ -211,7 +211,9 @@ G.FanMisc = G.FanMisc || {};
     const gain = G.Fan.dismantle(JSON.parse(JSON.stringify(fan)), [...BG.sel]).stone;
     return [
       h('div.fan-card', null, h('div.fan-h', null, V.icon('bag'), G.t('fan.ui.currencies')),
-        h('div.fan-curgrid', null, ...FD.CURRENCIES.map(c => h('div.fan-curcell', { title: G.t('fan.ui.cur.' + c) }, V.icon(V.CUR_ICON[c], 'big'), h('div', null, h('b', null, V.fmt(fan.cur[c] || 0)), h('span', null, G.t('fan.cur.' + c))))))),
+        // 아이템 칸: 아이콘 + 수(이름 · 설명은 눌러서)
+        h('div.fan-curgrid', null, ...FD.CURRENCIES.map(c => h('button.fan-curcell', { title: G.t('fan.cur.' + c) + ' — ' + G.t('fan.ui.cur.' + c), onclick: () => V.toast(G.t('fan.cur.' + c) + ' — ' + G.t('fan.ui.cur.' + c)) },
+          V.icon(V.CUR_ICON[c], 'big'), h('b', null, V.fmt(fan.cur[c] || 0)))))),
       charmBag(V, fan),
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('weapon'), G.t('fan.ui.gearInv') + ' (' + inv.length + ')', h('span.grow'),

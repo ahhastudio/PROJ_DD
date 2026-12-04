@@ -7,9 +7,9 @@ G.Fan = G.Fan || {};
   const Fan = G.Fan;
 
   // 집계 키: win(전투 승리) · farm(반복 승리) · clear(첫 클리어) · claimSupply · rush · recruit(회수) · levelUp · awaken
-  //   · starUp · dismantle(점 수) · quest(의뢰 완료) · spire(첨탑 층) · shopBuy(상점, Task 5) · checkin
+  //   · starRise · dismantle(점 수) · quest(의뢰 완료) · spire(첨탑 층) · shopBuy(상점, Task 5) · checkin
   //   · delve(탐사 전투 승리) · puzzle(전술 시험 첫 클리어만 — 다시 풀기는 세지 않는다) · hunt(사냥 한 판 끝낼 때)
-  Fan.COUNT_KEYS = ['win', 'farm', 'clear', 'claimSupply', 'rush', 'recruit', 'levelUp', 'awaken', 'starUp', 'dismantle', 'quest', 'spire', 'shopBuy', 'checkin', 'delve', 'puzzle', 'hunt', 'duel'];
+  Fan.COUNT_KEYS = ['win', 'farm', 'clear', 'claimSupply', 'rush', 'recruit', 'levelUp', 'awaken', 'starRise', 'dismantle', 'quest', 'spire', 'shopBuy', 'checkin', 'delve', 'puzzle', 'hunt', 'duel'];
 
   // 임무 — 시작값(Task 9에서 맞춤). 일일 점수 합 120(첨탑 · 의뢰 · 긴급 보급이 안 열린 초반엔 80까지), 주간 120
   Fan.TASKS = {
@@ -49,10 +49,15 @@ G.Fan = G.Fan || {};
     return Fan.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - back).getTime());
   };
 
-  Fan.newTasks = () => ({ day: '', week: '', d: {}, w: {}, claimed: {}, chest: {} });
+  const OLD_STAR = 'starUp';
+  Fan.newTasks = () =>({ day: '', week: '', d: {}, w: {}, claimed: {}, chest: {} });
   const ensure = fan => {
     if (!fan.tasks || typeof fan.tasks !== 'object') fan.tasks = Fan.newTasks();
     if (!fan.total || typeof fan.total !== 'object') fan.total = {};
+    // 옛 저장의 카운터 이름(별 강화) → starRise로 옮긴다(2026-12-04)
+    for (const c of [fan.total, fan.tasks.d, fan.tasks.w]) {
+      if (c && typeof c === 'object' && OLD_STAR in c) { c.starRise = (c.starRise || 0) + (Number(c[OLD_STAR]) || 0); delete c[OLD_STAR]; }
+    }
     return fan.tasks;
   };
   // 날 · 주가 앞으로 바뀌었으면 그 칸(카운터 · 받은 임무 · 상자)을 비운다. 열쇠(YYYY-MM-DD)는 글자 비교로 앞뒤를 가린다 →

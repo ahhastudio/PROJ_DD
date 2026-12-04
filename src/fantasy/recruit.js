@@ -3,8 +3,10 @@
 G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
-  Fan.RATES = { r: 0.5169, sr: 0.4370, ssr: 0.0461 };
-  Fan.RECRUIT = { dia: 300, wanderer: 0.002, focusMax: 5, badgeNeed: 100 };
+  // 확률: 일반 56% · 희귀 40% · ssr 4%(떠돌이 0.25% 포함). 1회 250 다이아, 10회는 그 10배(묶음 할인 없음)
+  // 증표: 일반이 나오면 2개 · 희귀 1개 · ssr · 떠돌이 0개(꽝일수록 많이) → 120개로 기본 4진영 ssr 1명 지명
+  Fan.RATES = { r: 0.56, sr: 0.40, ssr: 0.04 };
+  Fan.RECRUIT = { dia: 250, wanderer: 0.0025, focusMax: 4, badgeNeed: 120, badgeGain: { r: 2, sr: 1, ssr: 0, wanderer: 0 } };
 
   const byRar = r => FD.HEROES.filter(h => h.rarity === r);
 
@@ -25,13 +27,13 @@ G.Fan = G.Fan || {};
     return rng.pick(pool);
   };
 
-  // n회 모집이 낼 값: 전단 먼저, 모자란 회차는 회당 300 다이아
+  // n회 모집이 낼 값: 전단 먼저, 모자란 회차는 회당 RECRUIT.dia
   Fan.recruitCost = (fan, n) => {
     const flyer = Math.min(Math.max(0, fan.cur.flyer), n);
     return { flyer, dia: (n - flyer) * Fan.RECRUIT.dia };
   };
 
-  // 전단을 먼저 쓰고 모자란 회차는 회당 300 다이아. 부족하면 실패하고 상태는 그대로
+  // 전단을 먼저 쓰고 모자란 회차는 회당 RECRUIT.dia. 부족하면 실패하고 상태는 그대로
   Fan.recruit = (fan, n, rng, mods = Fan.NO_MODS) => {
     if (!fan.unlocked.recruit || (n !== 1 && n !== 10)) return { ok: false, got: [] };
     const { flyer: useFlyer, dia } = Fan.recruitCost(fan, n);
@@ -41,14 +43,14 @@ G.Fan = G.Fan || {};
     for (let i = 0; i < n; i++) {
       const h = rollOne(fan, rng, mods), isNew = !fan.heroes[h.id];
       Fan.addCopy(fan, h.id, 1);
-      fan.cur.badge += 1;
+      fan.cur.badge += Fan.RECRUIT.badgeGain[h.rarity] || 0;
       got.push({ id: h.id, rarity: h.rarity, isNew });
     }
     if (Fan.count) Fan.count(fan, 'recruit', n);
     return { ok: true, got };
   };
 
-  // 진영당 ssr 5명. 그 진영의 ssr만, 중복 없이
+  // 진영당 ssr 4명(focusMax). 그 진영의 ssr만, 중복 없이
   Fan.setFocus = (fan, faction, ids) => {
     if (!fan.unlocked.focus || !FD.BASE_FACTIONS.includes(faction) || !Array.isArray(ids)) return false;
     if (ids.length > Fan.RECRUIT.focusMax || new Set(ids).size !== ids.length) return false;
@@ -57,7 +59,7 @@ G.Fan = G.Fan || {};
     return true;
   };
 
-  // 증표 100개 → 기본 4진영 ssr 1명
+  // 증표 120개(badgeNeed) → 기본 4진영 ssr 1명
   Fan.badgePick = (fan, heroId) => {
     const h = FD.HERO[heroId];
     if (!h || h.rarity !== 'ssr' || !FD.BASE_FACTIONS.includes(h.faction)) return false;

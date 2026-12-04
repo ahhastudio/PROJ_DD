@@ -15,6 +15,7 @@
 //   cap    대장 노드(장 끝을 이끄는 노드)
 //   cost0  첫 레벨 값(단계 값 대신). 로거만: 첫 자동화를 0:07쯤으로
 //   costGrow  레벨마다 값이 오르는 배수(없으면 CFG.nodeCostMul 1.15). 깊은 레벨 노드만: 레벨이 많은 대신 값이 천천히 오른다
+//   era    값 시대(CFG.nodeInf 배율) 직접 지정 — 없으면 tree.js Dev.nodeEra가 단계 · 선행에서 정한다
 G.Dev = G.Dev || {};
 {
   const N = (id, br, x, y, max, tier, pre, eff, o) => Object.assign({ id, br, x, y, pre, cond: null, max, tier, eff }, o || {});
@@ -35,7 +36,7 @@ G.Dev = G.Dev || {};
     N('spd.avr', 'S', 19, 5, 3, 2, ['spd.stable'], [{ fam: 'spd.halt', add: 0.05 }]),
     // ── A 개발(v2: 시간으로 진행. 판타지 행동과 상관없다) ──
     N('ana.postit', 'A', 15, 11, 15, 0, ['core.laptop'], [{ fam: 'dev.speed', add: [0.2, 0.2, 0.2, ...Array(12).fill(0.05)] }], { costGrow: 1.06 }),   // 깊은 레벨: 앞 3레벨은 옛 값, 뒤는 +5%씩
-    N('ana.logger', 'A', 12, 11, 1, 1, ['ana.postit'], [{ flag: 'logger' }], { cost0: 30 }),   // 첫 자동화: 게임 창을 꺼도 개발이 돈다. 값 30(T1 150 대신) → 첫 배포 직후 0:07쯤
+    N('ana.logger', 'A', 12, 11, 1, 1, ['ana.postit'], [{ flag: 'logger' }], { cost0: 30, era: 0 }),   // 첫 자동화: 게임 창을 꺼도 개발이 돈다. 값 30(T1 150 대신) → 첫 배포 직후 0:07쯤
     N('ana.logbuf', 'A', 9, 11, 5, 1, ['ana.logger'], [{ fam: 'dev.speed', add: 0.05 }]),
     N('ana.ssd', 'A', 9, 10, 3, 0, ['ana.logbuf'], [{ fam: 'dev.speed', add: 0.05 }]),
     N('ana.queue', 'A', 6, 11, 3, 2, ['ana.logbuf'], [{ fam: 'queue', add: 1 }]),
@@ -53,6 +54,11 @@ G.Dev = G.Dev || {};
     N('ana.focus', 'A', 12, 7, 3, 2, ['ana.logger'], [{ fam: 'dev.focus', add: 0.3 }]),   // 칸 1(첫 칸)만
     N('ana.chair', 'A', 13, 7, 3, 0, ['ana.focus'], [{ fam: 'dev.focus', add: 0.2 }]),
     N('ana.deploy', 'A', 12, 3, 1, 4, ['ana.focus'], [{ flag: 'autoDeploy' }]),   // 완성하면 저절로 배포
+    // 두드리기 가속 강화(2026-12-04 polish): 개발 도구를 누르거나 치면 ×2 · 3초 → 손목 받침대 ×3 → 연습용 키캡 ×4, 메트로놈 +1초씩(최대 6초).
+    //   값은 시대 3(1:00 무렵 살 만한 값 — 두드리는 사람은 일찍 산다). 봇은 두드리지 않으니 이 노드들을 사지 않는다(tools/devbot.js TAP_ONLY, 템포 그대로)
+    N('ana.tap', 'A', 15, 15, 2, 2, ['ana.postit'], [{ fam: 'tap.mul', add: 0.5 }], { era: 3 }),
+    N('ana.tapcap', 'A', 16, 15, 4, 0, ['ana.tap'], [{ fam: 'tap.mul', add: 0.25 }], { era: 3 }),
+    N('ana.tapsec', 'A', 12, 15, 3, 1, ['ana.tap'], [{ fam: 'tap.ms', add: 1000 }], { era: 3 }),
     // 다중 실행기 = 동시 개발 칸 1 → 2 · 4 · 8
     N('ana.multi', 'A', 9, 7, 3, 3, ['ana.focus'], [{ fam: 'slots', add: [1, 2, 4] }],
       { lvPre: { 2: ['qa.buffer'], 3: [{ id: 'qa.changelog', lv: 3 }] } }),
@@ -139,7 +145,7 @@ G.Dev = G.Dev || {};
     'gauge.rate': 'cut', 'gauge.lump': 'cut', 'gauge.decay': 'mul', 'halt.ms': 'add', 'rating.hit': 'cut', 'rating.rec': 'mul', 'event.hit': 'cut',
     'patch.break': 'cut', 'patch.loss': 'cut', 'patch.rating': 'cut', 'fix.idle': 'add',
     'users.mul': 'mul', 'users.top': 'mul', 'users.cap': 'mul', 'users.grow': 'mul', 'users.burst': 'add', 'users.lump': 'add',
-    price: 'mul', 'price.pro': 'mul', 'offline.h': 'add',
+    price: 'mul', 'price.pro': 'mul', 'offline.h': 'add', 'tap.mul': 'add', 'tap.ms': 'add',
   });
   for (const n of G.Dev.NODES) for (const e of n.eff) if (e.flag) G.Dev.FAMS[e.flag] = 'flag';
 }

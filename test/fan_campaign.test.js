@@ -9,8 +9,8 @@ const H = 3600;
 const MODS = (o = {}, flags = []) => ({ mul: k => (k in o ? o[k] : 1), flag: k => flags.includes(k) });
 
 test('next_stage_boundaries', () => {
-  assert.equal(Fan.nextStage('1-12'), '2-1');
-  assert.equal(Fan.nextStage('20-40'), null);
+  assert.equal(Fan.nextStage('1-15'), '2-1');
+  assert.equal(Fan.nextStage('20-45'), null);
   assert.equal(Fan.nextStage('1-1'), '1-2');
   assert.equal(Fan.nextStage('9-99'), null);
 });
@@ -25,28 +25,28 @@ test('first_clear_only', () => {
   const b = Fan.clearStage(f, '1-1');
   assert.equal(b.rewards, null); assert.deepEqual(P(b.unlocks), []);
   assert.equal(f.cur.gold, g);
-  const boss = Fan.clearStage(f, '1-12');
+  const boss = Fan.clearStage(f, '1-15');
   assert.ok(boss.rewards.dia > 0);
 });
 
 test('unlock_on_clear', () => {
   const f = Fan.newState(1);
   assert.ok(!f.unlocked.recruit);
-  Fan.clearStage(f, '1-11');
+  Fan.clearStage(f, '1-14');
   assert.ok(!f.unlocked.recruit);
-  const r = Fan.clearStage(f, '1-12');
+  const r = Fan.clearStage(f, '1-15');
   assert.ok(f.unlocked.recruit && f.unlocked.awaken);
   assert.ok(r.unlocks.includes('recruit'));
   assert.deepEqual(P(Fan.UNLOCK), P(Object.assign({}, Fan.UNLOCK)));
-  assert.equal(Fan.UNLOCK.rush, '3-36'); assert.equal(Fan.UNLOCK.focus, '4-4'); assert.equal(Fan.UNLOCK.autoUlt, '2-1');
+  assert.equal(Fan.UNLOCK.rush, '3-25'); assert.equal(Fan.UNLOCK.focus, '4-10'); assert.equal(Fan.UNLOCK.autoUlt, '2-1');
   assert.equal(Fan.chapterOf(f), 1);
 });
 
-test('supply_cap_12h', () => {
+test('supply_cap_16h', () => {
   const f = Fan.newState(1); f.best = '1-12'; f.supplyAt = 1000;
   const p = Fan.supplyPending(f, 1000 + 20 * H * 1000, Fan.NO_MODS);
-  assert.equal(p.sec, 12 * H);
-  const q = Fan.supplyPending(f, 1000 + 12 * H * 1000, Fan.NO_MODS);
+  assert.equal(p.sec, 16 * H);
+  const q = Fan.supplyPending(f, 1000 + 16 * H * 1000, Fan.NO_MODS);
   assert.equal(p.gold, q.gold);
 });
 
@@ -54,6 +54,7 @@ test('supply_uncap_flag', () => {
   const f = Fan.newState(1); f.best = '1-12'; f.supplyAt = 1000;
   const p = Fan.supplyPending(f, 1000 + 20 * H * 1000, MODS({}, ['idleUncap']));
   assert.equal(p.sec, 20 * H);
+  assert.equal(Fan.supplyPending(f, 1000 + 20 * H * 1000, Fan.NO_MODS).sec, 16 * H);
   const base = Fan.supplyPending(f, 1000 + 20 * H * 1000, Fan.NO_MODS);
   assert.ok(p.gold > base.gold);
   const m = Fan.supplyPending(f, 1000 + 2 * H * 1000, MODS({ idle: 2, gold: 1.5 }));
@@ -83,33 +84,33 @@ test('supply_claim_pays', () => {
 });
 
 test('rush_costs', () => {
-  const f = Fan.newState(1); f.best = '3-35'; f.supplyAt = 1; f.cur.dia = 1000;
+  const f = Fan.newState(1); f.best = '3-24'; f.supplyAt = 1; f.cur.dia = 1000;
   const t = new Date(2026, 5, 1, 12).getTime();
   assert.equal(Fan.rush(f, t).ok, false);
-  f.best = '3-36'; f.unlocked.rush = true;
+  f.best = '3-25'; f.unlocked.rush = true;
   const costs = [];
-  for (let i = 0; i < 4; i++) { const r = Fan.rush(f, t); assert.ok(r.ok); costs.push(r.cost); }
-  assert.deepEqual(costs, [0, 50, 80, 100]);
-  assert.equal(f.cur.dia, 1000 - 230);
-  // 하루 1 무료 + 3 유료가 끝: 5번째는 실패, 다이아 그대로, rushCost는 null
-  const gold = f.cur.gold, fifth = Fan.rush(f, t);
-  assert.equal(fifth.ok, false); assert.equal(fifth.exhausted, true);
+  for (let i = 0; i < 3; i++) { const r = Fan.rush(f, t); assert.ok(r.ok); costs.push(r.cost); }
+  assert.deepEqual(costs, [0, 60, 120]);
+  assert.equal(f.cur.dia, 1000 - 180);
+  // 하루 1 무료 + 2 유료가 끝: 4번째는 실패, 다이아 그대로, rushCost는 null
+  const gold = f.cur.gold, fourth = Fan.rush(f, t);
+  assert.equal(fourth.ok, false); assert.equal(fourth.exhausted, true);
   assert.equal(Fan.rushCost(f, t), null);
-  assert.equal(f.cur.dia, 1000 - 230); assert.equal(f.cur.gold, gold);
+  assert.equal(f.cur.dia, 1000 - 180); assert.equal(f.cur.gold, gold);
   assert.equal(Fan.rushCost(f, t + 24 * 3600 * 1000), 0);   // 다음 날 다시 무료
   assert.ok(f.cur.gold > 0);
-  const poor = Fan.newState(1); poor.best = '3-36'; poor.unlocked.rush = true; poor.cur.dia = 0;
+  const poor = Fan.newState(1); poor.best = '3-25'; poor.unlocked.rush = true; poor.cur.dia = 0;
   Fan.rush(poor, t);
   const bad = Fan.rush(poor, t);
-  assert.equal(bad.ok, false); assert.equal(bad.cost, 50); assert.equal(poor.cur.dia, 0);
+  assert.equal(bad.ok, false); assert.equal(bad.cost, 60); assert.equal(poor.cur.dia, 0);
 });
 
 test('daily_reset_midnight', () => {
-  const f = Fan.newState(1); f.best = '3-36'; f.unlocked.rush = true; f.cur.dia = 1000;
+  const f = Fan.newState(1); f.best = '3-25'; f.unlocked.rush = true; f.cur.dia = 1000;
   const late = new Date(2026, 5, 1, 23, 59).getTime(), early = new Date(2026, 5, 2, 0, 1).getTime();
   assert.equal(Fan.dayKey(late), '2026-06-01'); assert.equal(Fan.dayKey(early), '2026-06-02');
   assert.equal(Fan.rush(f, late).cost, 0);
-  assert.equal(Fan.rush(f, late).cost, 50);
+  assert.equal(Fan.rush(f, late).cost, 60);
   assert.equal(Fan.rush(f, early).cost, 0);
   assert.equal(Fan.rollDay(f, early), false);
   assert.equal(f.day, '2026-06-02');
@@ -117,19 +118,19 @@ test('daily_reset_midnight', () => {
 
 test('rush_applies_mods', () => {
   const t = new Date(2026, 5, 1, 12).getTime();
-  const mk = () => { const f = Fan.newState(1); f.best = '3-36'; f.unlocked.rush = true; return f; };
+  const mk = () => { const f = Fan.newState(1); f.best = '3-25'; f.unlocked.rush = true; return f; };
   const a = mk(), b = mk();
   const base = Fan.rush(a, t).gain, m = Fan.rush(b, t, MODS({ idle: 2, gold: 1.5, xp: 2 })).gain;
   assert.ok(Math.abs(m.gold - base.gold * 3) <= 2);
   assert.ok(Math.abs(m.xp - base.xp * 4) <= 2);
-  assert.equal(m.sec, 2 * H);
+  assert.equal(m.sec, 3 * H);
 });
 
 test('rush_cost_rolls_day', () => {
-  const f = Fan.newState(1); f.best = '3-36'; f.unlocked.rush = true; f.cur.dia = 1000;
+  const f = Fan.newState(1); f.best = '3-25'; f.unlocked.rush = true; f.cur.dia = 1000;
   const late = new Date(2026, 5, 1, 23, 59).getTime(), early = new Date(2026, 5, 2, 0, 1).getTime();
   Fan.rush(f, late);
-  assert.equal(Fan.rushCost(f, late), 50);
+  assert.equal(Fan.rushCost(f, late), 60);
   assert.equal(Fan.rushCost(f, early), 0);
 });
 

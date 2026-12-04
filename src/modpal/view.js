@@ -129,12 +129,12 @@ G.MPView = G.MPView || {};
       const dc = G.Dev && w.dev && G.Dev.card(w, f.id);
       if (dc && dc.need > 0) foot.push(h('small.mp-devprog', { text: G.t('mp.devProg', { pts: G.fmt(Math.floor(dc.pts)), need: G.fmt(dc.need) }) }));
     }
-    foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
+    if (f.hotkey) foot.push(h('kbd.mp-key', { text: f.hotkey }));
     const fresh = own && !!(w.dev && Array.isArray(w.dev.fresh) && w.dev.fresh.includes(f.id));
     return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : '') + (fresh ? '.fresh' : '') + (autoOpen ? '.wide' : ''), { 'data-id': f.id },
       h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl),
         autoOpen ? G.MPAuto.panel(w, f, () => { G.Desktop.save(); redraw(); }) : null),
-      h('div.mp-card-foot', null, ...foot));
+      foot.length ? h('div.mp-card-foot', null, ...foot) : null);
   };
 
   // ── 틀 ──
@@ -194,7 +194,7 @@ G.MPView = G.MPView || {};
     if (!V.el) return;
     const mp = w.mp2;
     if (!mp) return;
-    const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
+    const t = now(), halted = MP.halted(mp, t), run = !!w.fan && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w)), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
     const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll, w.dev && w.dev.fresh, G.MPAuto ? G.MPAuto.sig(w) : '']);
@@ -215,7 +215,7 @@ G.MPView = G.MPView || {};
     }
     // 프레임마다: 연결 · 잔고 · 게이지
     V.el.conn.className = 'mp-conn ' + (run ? 'ok' : 'bad');
-    V.el.conn.textContent = run ? '● ' + G.t('mp.connected') : '○ ' + G.t('mp.noGame');
+    V.el.conn.textContent = run ? '● ' + G.t('mp.connected') : '○ ' + G.t(G.Usb && !G.Usb.on(w) ? 'mp.noUsb' : 'mp.noGame');
     V.el.dot.className = 'mp-dot' + (run ? ' ok' : '');
     V.el.wallet.replaceChildren(
       h('small', { text: G.t('mp.src') + ' · ' + (src ? G.t(src.labelKey) : '—') }),

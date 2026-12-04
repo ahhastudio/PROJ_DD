@@ -1,6 +1,7 @@
 'use strict';
 // 개발 도구 창 — 우리식 개발 프로그램(IDE 패러디): 판매 대시보드(돈 · 수익 · 사용자 · 별점) · 왼쪽 활동 막대 · 탐색기(개발 칸 · 대기열) ·
-// 가운데 편집기 탭(요청 게시판 / 도구 트리 맵 — 휴대폰은 가지별 목록) · 안내 한 줄 · 오른쪽 속성 패널 · 아래 통계 줄 · 상태 표시줄(게임 연결 · 개발 속도).
+// 가운데 편집기 탭(코드 / 도구 트리 맵 — 휴대폰은 가지별 목록) · 안내 한 줄 · 오른쪽 속성 패널 · 아래 통계 줄 · 상태 표시줄(게임 연결 · 개발 속도).
+// 요청 게시판은 바탕화면 브라우저 앱(src/web — 「누리창」 속 커뮤니티 「꼼수마당」)으로 옮겼다(2026-12-04). 글의 「개발 시작」이 여기 V.pick을 부른다.
 // 규칙은 G.Dev.*만 부른다(card · assign · enqueue · dequeue · nodeView · buy · statsLine · income · usersTarget).
 // 다시 그리기는 상태 서명이 바뀔 때만, 숫자(진행 막대 · 상태 줄)는 시계 프레임마다 그 자리만 고친다.
 G.DevView = G.DevView || {};
@@ -8,7 +9,7 @@ G.DevView = G.DevView || {};
   const V = G.DevView, h = (...a) => G.h(...a);
   const Dev = () => G.Dev;
   const BR = ['S', 'A', 'Q', 'P', 'U'];
-  const GRPS = ['spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3', 'auto'];
+  const GRPS = ['pay', 'spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3', 'auto'];
 
   // ── DOM 없는 글 도우미(시험 대상) ──
   const F = V.fmt = {};
@@ -163,6 +164,7 @@ G.DevView = G.DevView || {};
     if (!dev.ui || typeof dev.ui !== 'object') dev.ui = {};
     const u = dev.ui;
     if (u.tab !== 'board' && u.tab !== 'tree') u.tab = 'board';
+    u.side = 'files';   // 편집기 옆 사이드바 = 탐색기(칸 · 대기열). 요청 게시판은 브라우저 앱으로 옮겼다
     if (u.sel != null && !Dev().NODE[u.sel]) u.sel = null;
     if (u.hl != null && !BR.includes(u.hl)) u.hl = null;
     if (u.focus != null && !Dev().PROJ[u.focus]) u.focus = null;
@@ -176,10 +178,11 @@ G.DevView = G.DevView || {};
   const toast = (t, c) => G.Desktop && G.Desktop.toast(t, c);
   const changed = () => { save(); V.sig = null; V.render(V.world); };
   const queueCap = dev => Dev().queueCap(dev);
-  const running = w => !!(G.Clock && G.Clock.fanRunning(w));
+  const running = w => !!(G.Clock && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w)));   // 트레이너가 붙어 있음 = USB 연결 AND 게임이 돎
 
   // ── 조작 ──
   V.setTab = tab => { uiOf(V.world.dev).tab = tab; G.Sfx && G.Sfx.play('click'); changed(); };
+  V.setSide = side => { const u = uiOf(V.world.dev); u.tab = 'board'; u.side = side; G.Sfx && G.Sfx.play('click'); changed(); };
   V.setHl = br => { const u = uiOf(V.world.dev); u.hl = u.hl === br ? null : br; changed(); };
   V.toggleStats = () => { const u = uiOf(V.world.dev); u.stats = !u.stats; changed(); };
   // 카드 누르기: 빈 칸이 있으면 배정. 칸이 다 차 있으면 첫 누름은 고르기(속성 패널), 같은 카드를 한 번 더 누르면 대기열(없으면 칸 1 교체)
@@ -260,9 +263,9 @@ G.DevView = G.DevView || {};
     const add = (root, sel) => root && root.querySelectorAll(sel).forEach(el => els.push(el));
     for (const u of ui) {
       if (u.indexOf('node:') === 0) add(E.pane, `.dvm-node[data-id="${u.slice(5)}"]`);
-      else if (u.indexOf('card:') === 0) {
-        add(E.pane, `.dvb-card[data-id="${u.slice(5)}"]`);
-        if (uiOf(w.dev).tab !== 'board') add(E.tabs, '.dv-tab:first-child');
+      else if (u.indexOf('card:') === 0) {   // 새 요청 글: 브라우저 글 · 브라우저 아이콘 · 작업 표시줄 단추
+        add(document, `.wb-post[data-id="${u.slice(5)}"]`);
+        add(document, '.di-browser, .tk-browser');
       }
       else if (u === 'queue') { const q = E.side.querySelectorAll('.dvs-q.free'); if (q.length) els.push(q[q.length - 1]); }
       else if (u === 'slots') E.side.querySelectorAll('.dvs-slot').forEach((el, i) => { if (i >= slots0) els.push(el); });
@@ -292,21 +295,15 @@ G.DevView = G.DevView || {};
     G.Sfx && G.Sfx.play('click');
     changed();
   };
-  // 창 열고 게시판에서 그 카드 강조(ModPal 「개발하기」)
+  // 그 요청 글 보여 주기(ModPal 「개발하기」 · 안내 단추): 브라우저 창을 열고 글을 깜빡인다. 속성 패널은 그 카드를 고른다
   V.focus = featureId => {
     if (!V.world && G.WM.world) V.world = G.WM.world;
     const w = V.world || G.WM.world;
     if (!w || !w.dev) return;
-    G.WM.openApp('devtools');
     const u = uiOf(w.dev);
-    u.tab = 'board';
     if (featureId && Dev().PROJ[featureId]) u.focus = featureId;
-    V.flash = featureId || null;
-    clearTimeout(V.flashT);
-    V.flashT = setTimeout(() => { V.flash = null; V.sig = null; }, 2600);
-    changed();
-    const el = V.el && V.el.pane.querySelector(`.dvb-card[data-id="${featureId}"]`);
-    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
+    if (V.el) changed(); else save();
+    if (G.WebView && G.WM.apps.browser) G.WebView.focus(featureId);
   };
   // 맵 칸 크기 지켜보기: 창을 닫으면 끊고, 다시 열면(render) 다시 잇는다
   V.watch = on => {
@@ -338,7 +335,8 @@ G.DevView = G.DevView || {};
     for (let i = 0; i < n; i++) {
       const g = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
       const el = h('span.dv-tapp' + (g[0] === '+' ? '.plus' : ''), { text: g });
-      el.style.left = (x - r.left) + 'px'; el.style.top = (y - r.top) + 'px';
+      const k = G.uiScale ? G.uiScale(E.root) : 1;
+      el.style.left = ((x - r.left) / k) + 'px'; el.style.top = ((y - r.top) / k) + 'px';
       el.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
       el.style.setProperty('--dy', -Math.round(40 + Math.random() * 70) + 'px');
       el.style.setProperty('--rot', Math.round(Math.random() * 60 - 30) + 'deg');
@@ -364,11 +362,13 @@ G.DevView = G.DevView || {};
     const E = V.el, DK = G.Desktop, v = DK && DK.envNow ? DK.envNow() : null;
     E.chip.hidden = !v;
     if (!v) { E.pc.hidden = true; return; }
-    const st = DK.shownStage(v), c = G.Spec.chip(st, DK.fxOff()), key = [G.lang, st, c.fps, w.dev.env, V.pcOpen].join(':');
+    const st = DK.shownStage(v), c = G.Spec.chip(st, DK.fxOff()), nx = Dev().partNext ? Dev().partNext(w) : null;
+    const key = [G.lang, st, c.fps, DK.envSig ? DK.envSig() : w.dev.env, V.pcOpen].join(':');
     if (E.chip.dataset.key === key) return;
     E.chip.dataset.key = key;
-    E.chip.replaceChildren(ico('pc', 'pc'), h('b', { text: G.t('dev.chip.pc') }), h('small', { text: G.t(c.stageKey) }),
-      c.fps ? h('span.de-fps.' + c.cls, { text: c.fps + ' FPS' }) : null, h('i.dvk-pc-car', { text: V.pcOpen ? '▴' : '▾' }));
+    E.chip.replaceChildren(...[ico('pc', 'pc'), h('b', { text: G.t('dev.chip.pc') }), h('small', { text: G.t(c.stageKey) }),
+      c.fps ? h('span.de-fps.' + c.cls, { text: c.fps + ' FPS' }) : null, nx && nx.ok ? h('span.dvk-pc-buy', { text: '$' }) : null, h('i.dvk-pc-car', { text: V.pcOpen ? '▴' : '▾' })].filter(Boolean));
+    E.chip.classList.toggle('can', !!(nx && nx.ok));   // 다음 부품을 살 수 있으면 칩이 빛난다
     E.chip.setAttribute('aria-expanded', V.pcOpen ? 'true' : 'false');
     E.chip.title = G.t('dev.chip.open'); E.chip.setAttribute('aria-label', G.t('dev.chip.open'));
     E.chip.classList.toggle('open', V.pcOpen);
@@ -384,19 +384,23 @@ G.DevView = G.DevView || {};
 
   // ── 아이콘(그림 SVG 글자) ──
   const ICON = {
-    board: '<svg viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h9M5 20h6"/></svg>',
     tree: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></svg>',
     stats: '<svg viewBox="0 0 24 24"><path d="M17 5H7l6 7-6 7h10"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>',
   };
+  ICON.files = '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+  ICON.code = '<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>';
   ICON.lock = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   ICON.mail = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg>';
   ICON.bolt = '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
   ICON.flag = '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
   ICON.pc = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg>';
+  ICON.phone = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10.5 18.5h3M3 12h2M19 12h2"/></svg>';
   ICON.moon = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
   const ico = (k, cls) => { const s = h('span.dv-ico' + (cls ? '.' + cls : '')); s.innerHTML = ICON[k]; return s; };
 
+  // 결제 우회가 아직 손대지 않은 첫 요청인가(배포 · 개발 칸 · 배포 대기 어디에도 없다)
+  const payFirst = w => !!(Dev().PROJ.payBypass && w.mp2 && w.mp2.owned && !w.mp2.owned.payBypass && !(w.dev.slots || []).some(s => s && s.p === 'payBypass') && !(w.dev.ready || []).includes('payBypass'));
   // ── 틀 ──
   V.mount = (body, w) => {
     V.world = w;
@@ -404,7 +408,8 @@ G.DevView = G.DevView || {};
     const u = uiOf(w.dev);
     // 처음: 첫 노드(클럭 조작)를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
     // 맨 처음 한 번만(그 뒤는 저장된 탭 그대로): 첫 노드를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
-    if (!u.seen) { u.seen = true; if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; } }
+    //   결제 우회(2026-12-04 설계서)가 아직이면 먼저 요청 게시판의 그 카드(첫 카드)
+    if (!u.seen) { u.seen = true; if (payFirst(w)) { u.tab = 'board'; u.focus = 'payBypass'; } else if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; } }
     const E = V.el = {};
     E.act = h('nav.dv-actbar');
     E.side = h('aside.dv-side');
@@ -414,7 +419,7 @@ G.DevView = G.DevView || {};
     E.pane = h('div.dv-pane');
     E.term = h('div.dv-term');
     E.code = G.DevCode ? G.DevCode.mount() : h('div');
-    E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.code, E.note, E.pane, E.term);
+    E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.note, E.code, E.pane, E.term);   // 편집기 탭: 코드(칸 1 패치) · 작업실 맵
     // 판매 대시보드(KPI): 돈 · 수익/초 · 사용자(+N/분) · 별점 — 창 맨 위, 늘 보인다
     const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'), k === 'users' ? h('i.dvk-bar', null, h('i')) : null);
     E.chip = h('button.dvk-pc', { type: 'button', title: G.t('dev.chip.open'), 'aria-label': G.t('dev.chip.open'), 'aria-expanded': 'false', onclick: () => V.pcToggle() });
@@ -424,7 +429,10 @@ G.DevView = G.DevView || {};
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
     E.end = h('div.dv-endwrap');
-    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end, E.fx);
+    E.usb = h('div.dv-usb', { hidden: true }, h('div.dv-usb-in', null,
+      ico('phone', 'usb'), h('b', { text: G.t('dev.usb.title') }), h('span', { text: G.t('dev.usb.d') }),
+      h('button.dv-usb-go', { type: 'button', onclick: e => { e.stopPropagation(); if (G.Desk && G.Desk.on) G.Desk.connect(); else if (G.Usb && G.Usb.plug(V.world)) { save(); V.sig = null; V.render(V.world); } } }, G.t('desk.usb.on'))));
+    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end, E.fx, E.usb);
     body.append(E.root);
     E.root.addEventListener('pointerdown', e => V.tapAt(e.clientX, e.clientY));
     V.installTapKeys();
@@ -445,7 +453,7 @@ G.DevView = G.DevView || {};
       const win = i > 0 && G.DevInst ? h('button.dvs-win', { title: G.t('dev.inst.open'), 'aria-label': G.t('dev.inst.open'), onclick: () => G.DevInst.show(i) }, '▣') : null;
       if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('span.dvs-sp'), win), h('p.dvs-empty', { text: G.t(i > 0 ? 'dev.slot.emptyMini' : 'dev.slot.empty') }));
       return h('div.dvs-slot' + (gate ? '.stall' : '') + (i > 0 ? '.mini' : '') + (i === 0 && Dev().fam(dev, 'dev.focus') > 1 ? '.focus' : ''), { 'data-slot': i },
-        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-turbo', { text: G.t('dev.tap.badge') }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
+        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-turbo', { text: G.t('dev.tap.badge', { x: Dev().tapBoost ? Dev().tapBoost(w) : 2 }) }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
           win, h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
         h('div.dv-prog', null, h('i', { 'data-k': 'fill' })),
         h('div.dvs-nums', null, h('span', { 'data-k': 'pts' }), h('span', { 'data-k': 'rate' })),
@@ -474,36 +482,12 @@ G.DevView = G.DevView || {};
     ];
   };
 
-  // ── 가운데: 요청 게시판 ──
   const stateLabel = (c, dev) => {
     const qi = dev.queue.indexOf(c.id);
     if (qi >= 0) return ['queued', G.t('dev.card.st.queued', { n: qi + 1 })];
     if (c.fix && c.state !== 'gated') return ['fix', G.t('dev.card.st.fix')];
     return [c.state, G.t('dev.card.st.' + c.state)];
   };
-  const boardView = (w, cards) => {
-    const dev = w.dev, u = uiOf(dev), out = [];
-    for (const g of GRPS) {
-      const ids = Object.keys(Dev().PROJ).filter(id => Dev().PROJ[id].grp === g);
-      if (!ids.length) continue;
-      out.push(h('div.dvb-grp', null,
-        h('div.dvb-gh', null, h('span.dvb-gname', { text: G.t('dev.board.grp.' + g) })),
-        h('div.dvb-cards', null, ...ids.map(id => {
-          const c = cards[id], nx = Dev().next(w, id), [st, stTxt] = stateLabel(c, dev);
-          const foc = u.focus === id;
-          const fullSlots = !dev.slots.some(s => s && s.p == null);
-          return h('button.dvb-card.st-' + st + (foc ? '.focus' : '') + (V.flash === id ? '.flash' : ''), { 'data-id': id, onclick: () => V.pick(id) },
-            h('div.dvb-top', null, h('b.dvb-name', { text: F.featName(id) }), h('span.dvb-badge.st-' + st, { text: stTxt })),
-            h('div.dvb-mid', null, h('span.dvb-step', { text: nx ? (nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step)) : G.t('dev.card.allDone') }), h('span.dvb-req', { text: G.t('dev.card.req', { n: G.fmt(c.req) }) })),
-            c.state === 'done' ? null : h('div.dv-prog.thin', null, h('i', { 'data-k': 'fill', style: { width: (c.need ? Math.min(100, c.pts / c.need * 100) : 0).toFixed(1) + '%' } })),
-            c.state === 'ready' ? h('p.dvb-ship', { text: '⇪ ' + G.t('dev.card.ship') }) : c.state === 'done' ? null : h('p.dvb-fc', { 'data-k': 'fc', text: F.forecast(Dev().forecast(w, id)) }),
-            c.state === 'gated' ? h('p.dvb-why', null, ico('lock', 'xs'), F.why(c.why)) : null,
-            foc && c.state === 'open' && fullSlots && !dev.queue.includes(id) ? h('p.dvb-again', { text: G.t(queueCap(dev) > 0 ? 'dev.card.againQ' : 'dev.card.againSwap') }) : null);
-        }))));
-    }
-    return out;
-  };
-
   // ── 가운데: 도구 트리 ──
   const treeChips = u => [
     h('div.dvt-chips', null,
@@ -521,9 +505,9 @@ G.DevView = G.DevView || {};
     else {
       const u = uiOf(V.world.dev), el = (u.sel && map.querySelector(`.dvm-node[data-id="${u.sel}"]`)) || map.querySelector('.dvm-node.st-buyable') || map.querySelector('.dvm-node');
       if (el) {
-        const a = map.getBoundingClientRect(), b = el.getBoundingClientRect();
-        map.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
-        map.scrollTop += b.top + b.height / 2 - (a.top + a.height / 2);
+        const a = map.getBoundingClientRect(), b = el.getBoundingClientRect(), k = G.uiScale ? G.uiScale(map) : 1;
+        map.scrollLeft += (b.left + b.width / 2 - (a.left + a.width / 2)) / k;
+        map.scrollTop += (b.top + b.height / 2 - (a.top + a.height / 2)) / k;
       }
     }
     V.mapAt = true;
@@ -675,23 +659,32 @@ G.DevView = G.DevView || {};
       Math.floor(Math.log2(Dev().income(w) * 3600 + 1) * 2)]);   // 1시간 수입(두 번 누르기 문턱)은 굵게만 — 프레임마다 다시 그리지 않게
     if (sig !== V.sig) {
       V.sig = sig;
-      E.root.className = 'dv tab-' + u.tab + (u.stats ? ' stats-on' : '') + (list ? ' tree-list' : '');
+      E.root.className = 'dv tab-' + u.tab + ' side-' + u.side + (u.stats ? ' stats-on' : '') + (list ? ' tree-list' : '');
+      const nReady = (dev.ready || []).filter(id => Dev().PROJ[id]).length;
       E.act.replaceChildren(
-        h('button.dv-ab' + (u.tab === 'board' ? '.on' : ''), { title: G.t('dev.tab.board'), 'aria-label': G.t('dev.tab.board'), onclick: () => V.setTab('board') }, ico('board')),
+        h('button.dv-ab' + (u.tab === 'board' ? '.on' : ''), { title: G.t('dev.side.title'), 'aria-label': G.t('dev.side.title'), onclick: () => V.setSide('files') }, ico('files'),
+          nReady ? h('i.dv-ab-badge', { text: nReady + '' }) : null),
         h('button.dv-ab' + (u.tab === 'tree' ? '.on' : ''), { title: G.t('dev.tab.tree'), 'aria-label': G.t('dev.tab.tree'), onclick: () => V.setTab('tree') }, ico('tree')),
         h('span.dv-ab-sp'),
         h('button.dv-ab' + (u.stats ? '.on' : ''), { title: G.t('dev.stats.btn'), 'aria-label': G.t('dev.stats.btn'), onclick: () => V.toggleStats() }, ico('stats')));
-      E.tabs.replaceChildren(...['board', 'tree'].map(t => h('button.dv-tab' + (u.tab === t ? '.on' : ''), { onclick: () => V.setTab(t) },
-        ico(t === 'board' ? 'board' : 'tree', 'sm'), h('span', { text: G.t('dev.tab.' + t) }), h('em', { text: t === 'board' ? '.req' : '.map' }))),
+      // 편집기 탭: 칸 1이 고치는 파일(개발 중이면 ● 수정됨) · 작업실 맵
+      const busy = !!(dev.slots[0] && dev.slots[0].p);
+      E.tabs.replaceChildren(
+        h('button.dv-tab.code' + (u.tab === 'board' ? '.on' : '') + (busy ? '.dirty' : ''), { onclick: () => V.setTab('board') },
+          ico('code', 'sm'), h('span', { text: G.DevCode ? G.DevCode.tabName(w) : 'sim.js' }), h('em.dv-dot', { text: busy ? '●' : '' })),
+        h('button.dv-tab' + (u.tab === 'tree' ? '.on' : ''), { onclick: () => V.setTab('tree') }, ico('tree', 'sm'), h('span', { text: G.t('dev.tab.tree') }), h('em', { text: '.map' })),
         h('span.dv-tabs-sp'), ...(u.tab === 'tree' ? treeChips(u) : []));
+      const sideKeep = E.side.scrollTop;
       E.side.replaceChildren(...sideView(w));
-      // 안내 한 줄: 첫 노드 안내 > 칸 1 비어 있음(게시판) > 게시판 사용법. 트리 탭은 첫 노드 안내만
-      const first = !((dev.nodes || {})['spd.clock'] > 0), idle = !(dev.slots[0] && dev.slots[0].p);
-      if (first) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
+      E.side.scrollTop = sideKeep;
+      // 안내 한 줄: 결제 우회 첫 작업(칸에 올리기) > 첫 노드 안내. 트리 탭은 첫 노드 안내만
+      const first = !((dev.nodes || {})['spd.clock'] > 0), idle = !(dev.slots[0] && dev.slots[0].p), pay = payFirst(w);
+      if (pay) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.pay', { name: F.featName('payBypass') }) }),
+        h('button.dv-go', { onclick: () => V.pick('payBypass') }, G.t('web.go') + ' →'));   // 첫 작업은 IDE에서 바로(브라우저는 배포 뒤)
+      else if (first) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
         ...(u.tab !== 'tree' ? [h('button.dv-go', { onclick: () => { const x = uiOf(V.world.dev); x.tab = 'tree'; x.sel = 'spd.clock'; changed(); } }, G.t('dev.tab.tree') + ' →')] : []));
-      else if (u.tab === 'board') E.bar.replaceChildren(h('span.dv-tip-t', { text: idle ? G.t('dev.code.idle') : '// ' + G.t('dev.board.hint') }));
       else E.bar.replaceChildren();
-      E.bar.className = 'dv-tip' + (first ? ' hint' : idle && u.tab === 'board' ? ' idle' : '');
+      E.bar.className = 'dv-tip' + (first || pay ? ' hint' : '');
       // 알림 띠: 오프라인 수입
       E.note.replaceChildren();
       if (V.offline) {
@@ -726,11 +719,7 @@ G.DevView = G.DevView || {};
         const map = h('div.dvt-map', null, G.DevTree.render(views, u, hint, V.pickNode, { w: psz[0] - 12, h: psz[1] - 8 }));
         E.pane.replaceChildren(map, legend());
         V.scrollMap(map, keep);
-      } else {
-        const keep = E.pane.scrollTop;
-        E.pane.replaceChildren(h('div.dvb', null, ...boardView(w, cards)));
-        E.pane.scrollTop = keep;
-      }
+      } else E.pane.replaceChildren();   // 게시판은 사이드바로 옮겼다 — 가운데는 코드 편집기(E.code)
       // 속성 패널
       let insp;
       if (u.tab === 'tree') insp = u.sel ? nodeInsp(w, u.sel, views[u.sel]) : [h('p.dvi-none', { text: G.t('dev.insp.none') })];
@@ -743,7 +732,7 @@ G.DevView = G.DevView || {};
       // 상태 표시줄: 게임 연결 · 개발 속도만(돈 · 수익 · 사용자 · 별점은 위 대시보드에만)
       E.status.replaceChildren(
         h('span.dvst.attach', { 'data-k': 'run' }), statusItem('ana'),
-        h('span.dvst-sp'), statusItem('offline', 'dim'),
+        h('span.dvst-sp'), statusItem('pos', 'dim'), statusItem('offline', 'dim'),
         ...(dev.ended ? [h('button.dvst.btn.end', { onclick: () => V.endOpen(true) }, '⚑ ' + G.t('dev.end.reopen'))] : []),
         h('button.dvst.btn' + (u.stats ? '.on' : ''), { onclick: () => V.toggleStats() }, 'Σ ' + G.t('dev.stats.btn')));
       E.end.replaceChildren(...(dev.ended && u.endOpen ? [endView(w)] : []));
@@ -751,6 +740,7 @@ G.DevView = G.DevView || {};
     // ── 프레임마다 ──
     const tapMul = Dev().tapMul ? Dev().tapMul(w, Date.now()) : 1, runMul = Dev().runMul(w, run) * tapMul;
     E.root.classList.toggle('turbo', tapMul > 1 && runMul > 0);
+    if (tapMul > 1) { const bt = G.t('dev.tap.badge', { x: tapMul }); for (const el of E.root.querySelectorAll('.dvs-turbo')) if (el.textContent !== bt) el.textContent = bt; }   // ×2 → ×3 → ×4(두드리기 노드)
     // 처음 한 번: 칸에서 개발이 돌기 시작하면 「두드리면 빨라져요」
     if (!u.tapHint && runMul > 0 && dev.slots.some(s => s && s.p) && (dev.nodes || {})['spd.clock'] > 0 && E.root.offsetParent !== null) {
       u.tapHint = true; save();
@@ -765,17 +755,9 @@ G.DevView = G.DevView || {};
       el.querySelector('[data-k=pts]').textContent = G.fmt(Math.floor(pts)) + ' / ' + G.fmt(nx.need);
       el.querySelector('[data-k=rate]').textContent = r > 0 ? G.t('dev.slot.perSec', { n: F.rate(r) }) + ' · ' + F.eta(Math.max(0, nx.need - pts) / r) : G.t('dev.slot.stop');
     });
-    if (u.tab === 'board') for (const id in cards) {
-      const c = cards[id], el = c.pts > 0 && E.pane.querySelector(`.dvb-card[data-id="${id}"] [data-k=fill]`);
-      if (el) el.style.width = Math.min(100, c.pts / c.need * 100).toFixed(1) + '%';
-    }
-    // 1초마다: 카드 예상 줄(남은 시간이 준다) · 패치 미리 보기 시간
+    // 1초마다: 패치 미리 보기 시간(요청 글의 예상 줄은 브라우저 창이 고친다)
     if (Date.now() - (V.fcAt || 0) > 1000) {
       V.fcAt = Date.now();
-      if (u.tab === 'board') for (const id in cards) {
-        const el = E.pane.querySelector(`.dvb-card[data-id="${id}"] [data-k=fc]`);
-        if (el) el.textContent = F.forecast(Dev().forecast(w, id));
-      }
       const pe = E.note.querySelector('[data-k=pvt]');
       if (pe) pe.textContent = F.preview(Dev().patchPreview(w));
     }
@@ -786,14 +768,14 @@ G.DevView = G.DevView || {};
       if (!el) return;
       const set = (sel, t) => { const x = el.querySelector(sel); if (x.textContent !== t) x.textContent = t; };
       set('.dvk-l', l); set('.dvk-v', v); set('.dvk-s', sub);
-      const pp = V.pops && V.pops[k], c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '') + (pp && Date.now() < pp.until ? ' pop' : '');
+      const pp = V.pops && V.pops[k], c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '') + (pp && Date.now() < pp.until ? ' pop' : '') + (v.length >= 10 ? ' long' : '');   // 긴 수(뻥튀기 경제)는 글자를 줄인다
       if (el.className !== c) el.className = c;
     };
     const ur = Dev().usersRate(w) * 60, tgt = Dev().usersTarget(w);
     kp('money', G.t('dev.kpi.money'), F.money(dev.money || 0), G.t('dev.kpi.earned', { n: F.money((dev.stats && dev.stats.earned) || 0) }));
     kp('income', G.t('dev.kpi.income'), '+' + F.cash(st.money.total) + G.t('dev.top.perSec'), G.t('dev.kpi.price', { n: F.cash(st.money.price) }));
     // 사용률 칸: 본편 플레이어 중 내 트레이너를 쓰는 비율(100% = 엔딩) · 작은 줄 = 사용자 / 본편 · 변화/분 · 얇은 막대
-    const us = F.usage(dev.users || 0, Dev().CFG.basePlayers);
+    const us = F.usage(dev.users || 0, Dev().basePlayersOf ? Dev().basePlayersOf(w) : Dev().CFG.basePlayers);
     kp('users', G.t('dev.kpi.users'), us.v,
       us.sub + (us.pct < 100 && Math.abs(ur) >= 0.5 ? ' · ' + (ur > 0 ? '+' : '−') + G.fmt(Math.round(Math.abs(ur))) + G.t('dev.kpi.perMin') : ''), us.pct < 100 && ur >= 0.5 ? 'up' : ur <= -0.5 ? 'down' : '');
     const ue = E.kpi.querySelector('[data-k=users]'), bar = ue && ue.querySelector('.dvk-bar > i'), tip = G.t('dev.kpi.target', { n: G.fmt(Math.round(tgt)) });
@@ -801,7 +783,14 @@ G.DevView = G.DevView || {};
     if (ue && ue.title !== tip) ue.title = tip;
     kp('rating', G.t('dev.kpi.rating'), '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1), G.t('dev.kpi.crash', { n: G.fmt((w.mp2 && w.mp2.crashes) || 0) }), (dev.rating || 0) < 3 ? 'down' : '');
     if (G.DevCode) G.DevCode.frame(w, typeof document !== 'undefined' && !document.hidden && E.root.offsetParent !== null);
-    const runT = G.t(run ? 'dev.attach.on' : 'dev.attach.off');
+    const usbOff = !!(G.Usb && !G.Usb.on(w));
+    const runT = G.t(run ? 'dev.attach.on' : usbOff ? 'dev.attach.usb' : 'dev.attach.off');
+    // 책상 장면: 핸드폰이 빠져 있으면 「기기를 연결하세요」 덮개(단추 = USB 꽂기)
+    if (E.usb.hidden !== !usbOff) E.usb.hidden = !usbOff;
+    if (usbOff && E.usb.dataset.l !== G.lang) {   // 언어가 바뀌면 덮개 글도
+      E.usb.dataset.l = G.lang;
+      E.usb.querySelector('b').textContent = G.t('dev.usb.title'); E.usb.querySelector('.dv-usb-in > span:not(.dv-ico)').textContent = G.t('dev.usb.d'); E.usb.querySelector('.dv-usb-go').textContent = G.t('desk.usb.on');
+    }
     if (q('run').textContent !== runT) q('run').textContent = runT;
     q('run').classList.toggle('off', !run);
     q('ana').textContent = G.t('dev.top.ana', { r: F.rate(st.dev.total * runMul) });
@@ -811,6 +800,8 @@ G.DevView = G.DevView || {};
       const id = lv.getAttribute('data-id'), x = Dev().NODE[id] && Dev().explain(w, id);
       if (x) { const rows = liveRows(F.explain(x).live), key = rows.map(r => r.textContent).join('|'); if (key !== lv.dataset.key) { lv.dataset.key = key; lv.replaceChildren(...rows); } }
     }
+    const cp = G.DevCode && G.DevCode.st && G.DevCode.st.pos, pt = (cp ? G.t('dev.code.pos', { ln: cp.ln, col: cp.col }) + ' · ' : '') + 'UTF-8 · JavaScript';
+    if (q('pos').textContent !== pt) q('pos').textContent = pt;
     q('offline').textContent = G.t('dev.top.offline', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') });
     // 산 직후: 바뀐 칸은 잠깐 「전 → 후」로 반짝, 터미널에 빌드 줄
     const tn = Date.now();
@@ -843,7 +834,7 @@ G.DevView = G.DevView || {};
     const toastRaw = toast;
     for (const e of events) {
       const toast = nov.has(e) ? () => {} : toastRaw;
-      if ((e.type === 'devReady' || e.type === 'devDone') && G.DevCode) G.DevCode.done(e.id);
+      if ((e.type === 'devReady' || e.type === 'devDone') && G.DevCode) G.DevCode.done(e.id, e);
       if (e.type === 'devReady') {
         toast(G.t('dev.toast.ready', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : '') }), 'unlock');
         G.Sfx && G.Sfx.play('unlock');

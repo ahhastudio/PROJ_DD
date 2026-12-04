@@ -6,7 +6,9 @@
 //          node  새 동작을 여는 노드(flag 효과) 첫 레벨 · 작업 대기열 첫 칸 · 다중 실행기 레벨마다(새 칸 = 옛 「아하」)
 //          ev    사건 처음 뜸(엔딩 사건은 엔딩 화면이 따로)
 //          stage 사용률 단계 1~4(5 · 25 · 50 · 75%) — 모두 큰 순간. 단계 5(100%)는 엔딩 화면
-//          env   사양 걸음(2차, env.js): 사양 업그레이드는 큰 순간, 주변기기 · 부품은 작은 것
+//          env   내 PC(env.js): 큰 부품 구매(사양 업그레이드 · 개발 속도 ×10)는 큰 순간, 소품(누적 매출)은 작은 것
+//          part  큰 부품이 나옴(누적 매출 — 살 수 있게 될 뿐, 느려지는 것 없음) — 작은 것. 사면 위 env 큰 순간
+//          pb    본편 플레이어 수 단계 1~7(누적 매출, env.js Dev.PB) — 큰 순간
 //   Dev.novText(w, it)   → { title, hint } 「무엇이 · 뭘 하면 되는지」 한 줄씩
 //   Dev.novQueue/novPush/novNext  화면 줄: 큰 순간 먼저 하나씩, 작은 것은 카드 하나에 NOV_PER개까지 묶는다
 //   Dev.novGaps(times, from, to)  시각 목록의 공백(봇 · 시험용)
@@ -47,6 +49,10 @@ G.Dev = G.Dev || {};
       it = { k: 'ev:' + e.id, kind: 'ev', id: e.id, big: false };
     } else if (e.type === 'devStage' && e.stage >= 1 && e.stage <= 4) {
       it = { k: 'stage:' + e.stage, kind: 'stage', stage: e.stage, pct: STAGE_PCT[e.stage], big: true };
+    } else if (e.type === 'devPartOpen' && Dev.ENV_BY && Dev.ENV_BY[e.id] && Dev.ENV_BY[e.id].big) {
+      it = { k: 'open:' + e.id, kind: 'part', id: e.id, big: false, glyph: Dev.ENV_BY[e.id].glyph };
+    } else if (e.type === 'devPb' && Dev.PB && e.stage >= 1 && e.stage < Dev.PB.length) {
+      it = { k: 'pb:' + e.stage, kind: 'pb', stage: e.stage, n: Dev.PB[e.stage].n, big: true };
     } else if (e.type === 'devEnv' && Dev.ENV_BY && Dev.ENV_BY[e.id]) {
       const x = Dev.ENV_BY[e.id];
       it = { k: 'env:' + e.id, kind: 'env', id: e.id, big: !!x.big, stage: e.stage | 0, glyph: x.glyph };
@@ -68,6 +74,9 @@ G.Dev = G.Dev || {};
     if (it.kind === 'node') return { title: G.t('dev.nov.node', { name: G.t('dev.n.' + it.id) }), hint: nodeHint(w, it.id, it.lv) };
     if (it.kind === 'ev') return { title: G.t('dev.nov.ev', { name: G.t('dev.ev.' + it.id) }), hint: G.t('dev.nov.ev.h') };
     if (it.kind === 'stage') return { title: G.t('dev.nov.stage', { p: it.pct }), hint: G.t('dev.nov.stage' + it.stage + '.h') };
+    if (it.kind === 'part') { const P = Dev.ENV_BY[it.id]; return { title: G.t('dev.nov.part', { name: G.t('dev.env.' + it.id) }), hint: G.t('dev.nov.part.h', { x: Dev.PART_MUL, price: '$' + (G.fmtS || G.fmt)(P ? P.price : 0) }) }; }
+    if (it.kind === 'pb') return { title: G.t('dev.nov.pb', { n: (G.fmtS || G.fmt)(it.n) }), hint: G.t('dev.nov.pb' + it.stage + '.h') };
+    if (it.kind === 'env' && it.big) return { title: G.t('dev.nov.env', { name: G.t('dev.env.' + it.id) }), hint: G.t('dev.nov.env.h', { x: G.fmt(Dev.devMul ? Dev.devMul(w && w.dev) : 1) }) + ' ' + G.t('dev.env.' + it.id + '.h') };
     if (it.kind === 'env') return { title: G.t(it.big ? 'dev.nov.env' : 'dev.nov.gear', { name: G.t('dev.env.' + it.id) }), hint: G.t('dev.env.' + it.id + '.h') };
     return { title: it.title || '', hint: it.hint || '' };   // 2차(작업 환경) 등: 글을 들고 온다
   };

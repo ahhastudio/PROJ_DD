@@ -1,0 +1,16 @@
+/* 업적 창(src/core/ach_view.js) */
+.achw { position: absolute; inset: 0; display: flex; flex-direction: column; font-family: var(--ui); background: var(--paper); color: var(--ink); }
+.achw-head { padding: 10px 14px 8px; border-bottom: 1px solid rgba(0,0,0,.08); }
+.achw-head b { font-size: 13px; }
+.achw-bar { height: 6px; margin-top: 6px; border-radius: 3px; background: rgba(31,28,24,.1); overflow: hidden; }
+.achw-bar i { display: block; height: 100%; background: linear-gradient(90deg, #e0b25a, #c06a12); }
+.achw-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 12px; }
+.achw-row { display: grid; grid-template-columns: 24px 1fr auto; gap: 8px; align-items: center; padding: 7px 4px; border-bottom: 1px solid rgba(0,0,0,.05); opacity: .55; }
+.achw-row.done { opacity: 1; }
+.achw-row.veil .achw-txt b { font-style: italic; color: var(--ink-3); }
+.achw-ico { text-align: center; color: #c06a12; font-size: 15px; }
+.achw-row.veil .achw-ico { color: var(--ink-3); }
+.achw-txt { min-width: 0; }
+.achw-txt b { display: block; font-size: 13px; }
+.achw-txt small { display: block; color: var(--ink-3); font-size: 11.5px; line-height: 1.35; }
+.achw-at { font-size: 10.5px; color: #2f6e62; white-space: nowrap; }

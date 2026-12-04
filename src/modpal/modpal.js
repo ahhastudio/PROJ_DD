@@ -41,6 +41,8 @@ G.MP = G.MP || {};
     mp.owned[id] = srcName(source);
     if (f.kind === 'value') { mp.caps[id] = 0; mp.values[id] = f.steps[0]; }
     else if (f.kind === 'edit') mp.values[id] = f.min;
+    // startOn(결제 우회): 배포하면 켜진 채로 시작한다 — 마스터도 함께 켠다(꺼 둔 마스터 탓에 「켜졌는데 안 먹는」 일이 없게)
+    if (f.startOn && mp.on) { mp.on[id] = true; mp.on.master = true; }
     return true;
   };
   MP.raise = (mp, id, source, now, w, events) => {
@@ -216,6 +218,7 @@ G.MP = G.MP || {};
     if (!mp.on.master) return no('mp.why.masterOff');
     if (MP.halted(mp, now)) return no('mp.why.halted');
     if (!w.fan || !G.Clock.fanRunning(w)) return no('mp.why.noGame');
+    if (G.Usb && !G.Usb.on(w)) return no('mp.why.noUsb');
     const fan = w.fan, gnow = G.Clock.fanNow(w, now);   // 판타지 규칙엔 게임 시각, 튕김 · 게이지는 실제 시각(now)
     let out = {}, fanEvents = [];
     if (id === 'shards') {
@@ -264,6 +267,7 @@ G.MP = G.MP || {};
     if (!mp) return 'mp.why.unknown';
     if (MP.halted(mp, now)) return 'mp.why.halted';
     if (!w.fan || !G.Clock.fanRunning(w)) return 'mp.why.noGame';
+    if (G.Usb && !G.Usb.on(w)) return 'mp.why.noUsb';   // 책상 장면: 핸드폰이 빠져 있다
     return null;
   };
   MP.haltLeft = (mp, now) => Math.max(0, Math.ceil((((mp && mp.haltUntil) || 0) - now) / 1000));

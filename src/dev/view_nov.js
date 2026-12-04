@@ -4,7 +4,7 @@
 //     · 큰 순간: 늘 화면 전체(잠깐 어두워짐 + 가운데 큰 카드 + 효과음) — 드물어서(30~40분에 하나) 끊어도 된다
 //     · 작은 것: 개발 도구 창이 보이면 화면 위쪽 가운데 카드(3.6초, 눌러 닫기), 아니면 바탕화면 알림
 //   G.DevBig.show({ kicker, title, sub, badge, tone, sfx, reveal }, onDone)  큰 카드 하나(사양 업그레이드도 이것을 쓴다 — sfx 'env',
-//     reveal = 덮개를 옅게 하고 카드를 아래로: 뒤에서 화면이 커지거나 CRT가 꺼지는 게 보이게)
+//     reveal = 덮개를 옅게 하고 카드를 아래로: 뒤에서 화면이 커지는 게 보이게)
 // 불러올 때 DOM을 만지지 않는다(시험 vm에서도 로드된다). 경로 고르기(route)는 DOM 없이 시험한다.
 G.DevNov = G.DevNov || {};
 G.DevBig = G.DevBig || {};
@@ -24,7 +24,7 @@ G.DevBig = G.DevBig || {};
     return !(G.WM && G.WM.isMobile && G.WM.isMobile()) || G.WM.top(w.wm) === 'devtools';
   };
   // 큰 카드 꾸밈: 배지 글자 · 색
-  N.bigLook = it => (it.kind === 'spd' ? { badge: '×' + it.x, tone: 'spd' } : it.kind === 'stage' ? { badge: it.pct + '%', tone: 'stage' } : { badge: it.glyph || it.badge || '★', tone: it.tone || 'env' });
+  N.bigLook = it => (it.kind === 'spd' ? { badge: '×' + it.x, tone: 'spd' } : it.kind === 'stage' ? { badge: it.pct + '%', tone: 'stage' } : it.kind === 'pb' ? { badge: '×' + G.fmtS(it.n / Dev().PB[it.stage - 1].n), tone: 'stage' } : { badge: it.glyph || it.badge || '★', tone: it.tone || 'env' });
 
   N.q = null;
   N.busy = false;
@@ -53,7 +53,7 @@ G.DevBig = G.DevBig || {};
       const it = c.items[0], t = Dev().novText(w, it), lk = N.bigLook(it);
       const spec = it.kind === 'env';
       B.show({ kicker: G.t('dev.nov.bigKicker'), title: t.title, sub: t.hint, badge: lk.badge, tone: lk.tone, sfx: spec ? 'env' : 'big', reveal: spec }, done);
-      // 사양 업그레이드: 카드가 뜬 뒤 화면이 바뀐다(CRT 꺼짐 · 화면 커짐 · 끊김 줄어듦) — 덮개가 옅어서 뒤가 보인다
+      // 사양 업그레이드: 카드가 뜬 뒤 화면이 바뀐다(화면 커짐 · 연출 화려해짐) — 덮개가 옅어서 뒤가 보인다
       if (spec && G.Desktop && G.Desktop.specReveal) setTimeout(() => G.Desktop.specReveal(it.stage), B.REVEAL_MS);
     } else card(c.items, w, done);
   };

@@ -1,40 +1,41 @@
 'use strict';
-// 사양 업그레이드(2026-12-03 템포 설계서 「작업 환경 → 사양 업그레이드로 변경」) — 단계 → 화면 효과. DOM 없음(시험 대상).
-//   단계 0~8 = Dev.ENV_STAGES: 낡은 PC + 브라운관 → LCD 모니터 → 메모리 → CPU → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 메모리 32GB → 최고 사양.
-//   모니터(1 · 5 · 8)는 화면 크기 · CRT를, 사양은 끊김을 줄인다 — 끊김은 메모리(봇 0:20) · CPU(봇 약 0:45)에서 거의 끝나고 그래픽카드에서 0.
-//   보이는 것에만 쓴다(그림 프레임 · 멈칫 · CSS 애니메이션 · 창 연출). 클릭 · 입력은 즉시, 게임 계산은 이 파일을 모른다.
-//   Spec.look(stage, off)        단계의 효과 묶음(off = 설정 「화면 효과 끄기」: CRT · 끊김 · 축소 끔)
-//   Spec.frame(stage, vw, vh, off) 바탕화면이 그려질 자리 { x, y, w, h, full } — 넓은 화면(1200×640 이상)에서만 줄인다
-//   Spec.chip(stage, off)        개발 도구 KPI 줄 「내 PC」 칩 글 { stageKey, fps, cls }
-//   Spec.drawOk(last, now, fps)  프레임 건너뛰기(0 = 제한 없음)
-//   Spec.nextFreeze(now, look, r) 다음 멈칫 { at, until } (r = 0~1 난수) · Spec.frozen(plan, now)
-// 그림은 desktop.js(틀 · CRT) · lag.js(프레임 · 멈칫) · css/desktop.css.
+// 사양 업그레이드(2026-12-03 템포 설계서 「작업 환경 → 사양 업그레이드로 변경」) — 단계 → 화면 연출. DOM 없음(시험 대상).
+//   단계 0~8 = Dev.ENV_STAGES: 낡은 PC · 작은 모니터 → 와이드 LCD → 메모리 → CPU → 그래픽카드 → 27″ QHD → 빠른 저장 장치 → 메모리 32GB → 최고 사양.
+//   2026-12-04: 「핸드폰이 좋은데 PC가 더 나쁜 건 말이 안 된다」 — CRT · 프레임 제한 · 멈칫(렉)은 모든 단계에서 뺐다.
+//   PC는 처음부터 화면 주사율 그대로 돈다. 단계는 「더 좋아 보이는 것」만 늘린다: 화면 크기(모니터 1 · 5 · 8) · 창 연출(fx) · 바탕 화사함 · 가짜 FPS 표시.
+//   보이는 것에만 쓴다. 클릭 · 입력은 즉시, 게임 계산은 이 파일을 모른다.
+//   Spec.look(stage, off)          단계의 연출 묶음(off = 설정 「화면 효과 끄기」: 작은 화면 · FPS 표시 끔)
+//   Spec.frame(stage, vw, vh, off) 바탕화면이 그려질 자리 { x, y, w, h, full } — ?nodesk의 넓은 화면(1200×640 이상)에서만 줄인다
+//   Spec.chip(stage, off)          개발 도구 KPI 줄 「내 PC」 칩 글 { stageKey, fps, cls }
+//   Spec.phoneFx(desk, pcFx, calm) 핸드폰(방치 용사단) 연출 단계 0~3 — 책상 장면이면 PC 단계와 상관없이 최상, ?nodesk면 PC를 따른다. calm이면 0
+// 그림은 desktop.js(틀) · css/desktop.css.
 G.Spec = G.Spec || {};
 (() => {
   const S = G.Spec;
-  // fps: 전투 캔버스 등 그림 프레임 상한 · drag: 창 끌기 그림 상한 · steps: CSS 애니메이션 계단 수(0 = 부드럽게)
-  // freeze: { min, max, ms } 멈칫 간격(ms) · 길이 · label: 가짜 FPS 표시 · fx: 창 연출(0 수수 · 1 그림자 · 2 조명 띠 · 3 최상)
+  // screen: 화면 크기(small 작은 4:3 → lcd 4:3 → wide → full) · label: 가짜 FPS 표시(주사율 맛, 실제 그림은 제한 없음)
+  // fx: 창 연출(0 수수 · 1 그림자 · 2 조명 띠 · 3 최상)
   S.LOOKS = [
-    { crt: true, screen: 'crt', fps: 8, drag: 8, steps: 3, freeze: { min: 8000, max: 16000, ms: 300 }, label: 9, fx: 0 },
-    { crt: false, screen: 'lcd', fps: 8, drag: 8, steps: 3, freeze: { min: 8000, max: 16000, ms: 300 }, label: 9, fx: 0 },
-    { crt: false, screen: 'lcd', fps: 12, drag: 12, steps: 4, freeze: { min: 16000, max: 32000, ms: 150 }, label: 15, fx: 0 },
-    { crt: false, screen: 'lcd', fps: 30, drag: 30, steps: 0, freeze: null, label: 30, fx: 0 },
-    { crt: false, screen: 'lcd', fps: 0, drag: 30, steps: 0, freeze: null, label: 60, fx: 1 },
-    { crt: false, screen: 'wide', fps: 0, drag: 30, steps: 0, freeze: null, label: 60, fx: 1 },
-    { crt: false, screen: 'wide', fps: 0, drag: 0, steps: 0, freeze: null, label: 144, fx: 2 },
-    { crt: false, screen: 'wide', fps: 0, drag: 0, steps: 0, freeze: null, label: 165, fx: 2 },
-    { crt: false, screen: 'full', fps: 0, drag: 0, steps: 0, freeze: null, label: 240, fx: 3 },
+    { screen: 'small', label: 60, fx: 0 },
+    { screen: 'lcd', label: 60, fx: 0 },
+    { screen: 'lcd', label: 60, fx: 0 },
+    { screen: 'lcd', label: 60, fx: 0 },
+    { screen: 'lcd', label: 75, fx: 1 },
+    { screen: 'wide', label: 75, fx: 1 },
+    { screen: 'wide', label: 144, fx: 2 },
+    { screen: 'wide', label: 165, fx: 2 },
+    { screen: 'full', label: 240, fx: 3 },
   ];
+  S.FX_MAX = 3;
   // 내 PC 패널의 부품 표(단계마다 바뀐 칸이 빛난다). gpu · cpu 값은 글 키 dev.spec.gpu.<값> · dev.spec.cpu.<값>
   S.PARTS = [
-    { mon: '15″ CRT', cpu: 'c1', ram: '4GB', gpu: 'on', disk: 'HDD' },
-    { mon: '19″ LCD', cpu: 'c1', ram: '4GB', gpu: 'on', disk: 'HDD' },
-    { mon: '19″ LCD', cpu: 'c1', ram: '8GB', gpu: 'on', disk: 'HDD' },
-    { mon: '19″ LCD', cpu: 'c4', ram: '8GB', gpu: 'on', disk: 'HDD' },
-    { mon: '19″ LCD', cpu: 'c4', ram: '8GB', gpu: 'card', disk: 'HDD' },
-    { mon: '27″ 16:9', cpu: 'c4', ram: '8GB', gpu: 'card', disk: 'HDD' },
-    { mon: '27″ 16:9', cpu: 'c4', ram: '8GB', gpu: 'card', disk: 'SSD' },
-    { mon: '27″ 16:9', cpu: 'c4', ram: '32GB', gpu: 'card', disk: 'SSD' },
+    { mon: '17″ LCD', cpu: 'c1', ram: '4GB', gpu: 'on', disk: 'HDD' },
+    { mon: '22″ LCD', cpu: 'c1', ram: '4GB', gpu: 'on', disk: 'HDD' },
+    { mon: '22″ LCD', cpu: 'c1', ram: '8GB', gpu: 'on', disk: 'HDD' },
+    { mon: '22″ LCD', cpu: 'c4', ram: '8GB', gpu: 'on', disk: 'HDD' },
+    { mon: '22″ LCD', cpu: 'c4', ram: '8GB', gpu: 'card', disk: 'HDD' },
+    { mon: '27″ QHD', cpu: 'c4', ram: '8GB', gpu: 'card', disk: 'HDD' },
+    { mon: '27″ QHD', cpu: 'c4', ram: '8GB', gpu: 'card', disk: 'SSD' },
+    { mon: '27″ QHD', cpu: 'c4', ram: '32GB', gpu: 'card', disk: 'SSD' },
     { mon: '32″ 4K', cpu: 'c16', ram: '32GB', gpu: 'top', disk: 'SSD' },
   ];
   S.PART_KEYS = ['mon', 'cpu', 'ram', 'gpu', 'disk'];
@@ -44,19 +45,18 @@ G.Spec = G.Spec || {};
   S.clampStage = clampStage;
 
   S.look = (stage, off) => {
-    const l = S.LOOKS[clampStage(stage)];
-    const o = Object.assign({}, l, { freeze: l.freeze ? Object.assign({}, l.freeze) : null });
-    if (off) Object.assign(o, { crt: false, screen: 'full', fps: 0, drag: 0, steps: 0, freeze: null, label: 0 });
+    const o = Object.assign({}, S.LOOKS[clampStage(stage)]);
+    if (off) Object.assign(o, { screen: 'full', label: 0 });
     return o;
   };
 
-  // 화면 자리: CRT 4:3(높이 80%) → LCD 4:3(높이 90%) → 와이드(92%) → 전체. 좁은 화면 · 휴대폰은 늘 전체
+  // 화면 자리: 작은 4:3(높이 80%) → LCD 4:3(높이 90%) → 와이드(92%) → 전체. 좁은 화면 · 휴대폰은 늘 전체
   S.WIDE = { w: 1200, h: 640 };
   S.frame = (stage, vw, vh, off) => {
     const l = S.look(stage, off), full = { x: 0, y: 0, w: vw, h: vh, full: true };
     if (l.screen === 'full' || !(vw >= S.WIDE.w && vh >= S.WIDE.h)) return full;
     let w, h;
-    if (l.screen === 'crt') { h = Math.round(vh * 0.8); w = Math.min(Math.round(h * 4 / 3), Math.round(vw * 0.8)); }
+    if (l.screen === 'small') { h = Math.round(vh * 0.8); w = Math.min(Math.round(h * 4 / 3), Math.round(vw * 0.8)); }
     else if (l.screen === 'lcd') { h = Math.round(vh * 0.9); w = Math.min(Math.round(h * 4 / 3), Math.round(vw * 0.9)); }
     else { w = Math.round(vw * 0.92); h = Math.round(vh * 0.92); }
     return { x: Math.round((vw - w) / 2), y: Math.round((vh - h) / 2), w, h, full: false };
@@ -69,13 +69,11 @@ G.Spec = G.Spec || {};
     return { stage: st, stageKey: 'dev.env.' + ((G.Dev && G.Dev.ENV_STAGES) || [])[st], fps: l.label, cls: S.fpsCls(l.label) };
   };
 
-  S.drawOk = (last, now, fps) => !(fps > 0) || typeof last !== 'number' || now - last >= 1000 / fps - 0.5;
-
-  S.nextFreeze = (now, look, r) => {
-    const f = look && look.freeze;
-    if (!f) return null;
-    const at = now + f.min + Math.max(0, Math.min(1, r)) * (f.max - f.min);
-    return { at, until: at + f.ms };
+  // 핸드폰 연출: 핸드폰은 PC와 다른 기기라 PC 단계와 상관없이 처음부터 최상. 움직임 줄이기 · 「화면 효과 끄기」는 사용자 선택이라 지킨다.
+  //   desk = 책상 장면(핸드폰 화면) · pcFx = PC 단계 fx(?nodesk에서 바탕화면 창일 때) · calm = 움직임 줄이기 또는 화면 효과 끄기
+  S.phoneFx = (desk, pcFx, calm) => {
+    if (calm) return 0;
+    if (desk) return S.FX_MAX;
+    return typeof pcFx === 'number' && isFinite(pcFx) ? Math.max(0, Math.min(S.FX_MAX, Math.floor(pcFx))) : S.FX_MAX;
   };
-  S.frozen = (plan, now) => !!plan && now >= plan.at && now < plan.until;
 })();

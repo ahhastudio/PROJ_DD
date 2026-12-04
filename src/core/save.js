@@ -13,8 +13,8 @@ G.Save = G.Save || {};
   };
 
   S.THEMES = ['tile', 'dock'];   // 바탕화면 테마: 타일(윈도우풍) · 도크(맥풍)
-  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true, theme: 'tile', fxOff: false });   // fxOff: 화면 효과 끄기(CRT · 끊김 · 작은 화면 — 사양 업그레이드)
-  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev, fanTut: w.fanTut });
+  S.defaultSettings = () => ({ sound: true, bgm: true, volume: 0.6, particles: true, theme: 'tile', fxOff: false });   // fxOff: 화면 효과 끄기(움직임 · 작은 화면 — 사양 업그레이드)
+  S.serialize = w => JSON.stringify({ v: S.V, savedAt: Date.now(), xiu: w.xiu, tr: w.tr, fan: w.fan, wm: w.wm || {}, lang: w.lang, ach: w.ach || {}, seen: w.seen || {}, tut: w.tut || 0, settings: w.settings || S.defaultSettings(), help: w.help || {}, achSeen: w.achSeen || 0, mp2: w.mp2, dev: w.dev, fanTut: w.fanTut, usb: w.usb, flow: w.flow });
 
   // 새로 생긴 필드는 기본값으로 채운다 (한 단계 깊이까지)
   const withDefaults = (def, got) => {
@@ -388,7 +388,10 @@ G.Save = G.Save || {};
     if (isObj(d.ev) && d.ev.cur != null && !(typeof d.ev.cur === 'string' && Dev.EVENT && Dev.EVENT[d.ev.cur])) d.ev.cur = null;
     if (isObj(d.career) && !(fin(d.career.knowhow) && d.career.knowhow >= 0)) d.career.knowhow = 0;
     if (!isObj(d.nov) || Array.isArray(d.nov)) d.nov = {};   // 템포: 이미 본 「새로운 것」(깨지면 비운다 — 카드가 한 번 더 뜰 뿐)
-    if (Dev.envFix && isObj(d.stats)) Dev.envFix(d);   // 템포 2차: 작업 환경 걸음 — 없거나 깨지면 누적 매출로(카드는 다시 안 뜬다)
+    // 개발량 고정 배율(카드마다): 깨진 값 · 진행이 없는 칸은 버린다. 이 칸이 없던 옛 저장은 진행 중 카드를 배율 1로 고정(막대 비율 그대로)
+    if (!isObj(d.nlock) || Array.isArray(d.nlock)) { d.nlock = {}; for (const k in d.prog) d.nlock[k] = 1; }
+    for (const k of Object.keys(d.nlock)) if (!(k in d.prog) || !(fin(d.nlock[k]) && d.nlock[k] > 0)) delete d.nlock[k];
+    if (Dev.envFix && isObj(d.stats)) Dev.envFix(d);   // 내 PC 걸음 · 산 부품 · 플레이어 단계 — 없거나 깨지면 누적 매출로(카드는 다시 안 뜬다)
   };
   // 개발 도구 칸 불러오기: 기본값 채우기 → 정리 → 검사 → 시험 운전. 깨지면 이 칸만 새로
   const loadDev = (got, now, w) => {
@@ -399,6 +402,7 @@ G.Save = G.Save || {};
       if (isObj(got)) {
         d = withDefaults(Dev.newState(), clone(got));
         if (!('env' in got)) delete d.env;   // 옛 저장: 작업 환경은 0이 아니라 누적 매출로 정한다(normalizeDev)
+        for (const k of ['parts', 'pb', 'nlock']) if (!(k in got)) delete d[k];   // 2026-12-04 부품 구매 전 저장: 닿은 큰 단계 = 산 것, 플레이어 단계는 매출로(env.js envFix), 진행 중 카드 개발량은 배율 1로 고정
         if (d.v === 1 && Dev.migrate) Dev.migrate(d, w && w.mp2);   // 옛 저장(분석 = 판타지 행동) → v2: 지운 노드는 돈으로, 진행은 비율로
         if (isObj(d.nodes) && isObj(d.prog)) normalizeDev(d);
         if (validDev(d)) {
@@ -433,6 +437,10 @@ G.Save = G.Save || {};
       help: isObj(o.help) ? o.help : {}, achSeen: Number.isInteger(o.achSeen) ? o.achSeen : 0,
       savedAt: Number.isFinite(o.savedAt) ? o.savedAt : null,
     };
+    // 책상 장면 USB: 칸이 없는 옛 저장은 꽂힘(G.Usb.clean)
+    if (G.Usb) w.usb = G.Usb.clean(o.usb);
+    // 첫 실행 흐름(핸드폰 → 결제 실패 → PC): 칸이 없는 옛 저장은 pc(G.Flow.clean)
+    if (G.Flow) w.flow = G.Flow.clean(o.flow);
     // 판타지 튜토리얼: 칸이 없는 옛 저장은 「끝남」(G.FanTut.clean) — 이미 하던 사람에게 다시 안 뜬다
     if (G.FanTut) w.fanTut = G.FanTut.clean(o.fanTut);
     w.mp2 = loadMP(o.mp2, now, w.fan);

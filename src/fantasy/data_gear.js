@@ -1,5 +1,5 @@
 'use strict';
-// 장비 — 4칸 · 품질 6단 · 별 0~5 · 세트. 유형(str · agi · int) 전용이고, 위 두 품질은 진영 각인이 붙는다.
+// 장비 — 4칸 · 품질 6단 · 별 0~6 · 세트. 유형(str · agi · int) 전용이고, 위 두 품질은 진영 각인이 붙는다.
 (() => {
   const FD = G.FD;
   FD.GEAR = {
@@ -11,7 +11,7 @@
       { id: 'fine',     mul: 2.5 },
       { id: 'master',   mul: 4 },
       { id: 'arcane',   mul: 6.5, faction: true },
-      { id: 'arcane_p', mul: 9,   faction: true },
+      { id: 'heirloom', mul: 9,   faction: true },
     ],
     // 칸별 1단 품질 기본 능력치
     SLOT_STAT: {
@@ -26,14 +26,14 @@
       agi: { hp: 1,    atk: 1.05, def: 0.9, spd: 1.25 },
       int: { hp: 0.9,  atk: 1.12, def: 0.85, spd: 1 },
     },
-    MAX_STAR: 5,
-    STAR_MUL: 0.12,      // 별 하나에 기본 능력치 +12%
-    factionBonus: 0.3,   // 진영 각인 일치 +30%
-    // 별 star(1~5)로 올리는 비용. q = 품질 인덱스 또는 id. 범위 밖이면 null
+    MAX_STAR: 6,
+    STAR_MUL: 0.10,      // 별 하나에 기본 능력치 +10%
+    factionBonus: 0.2,   // 진영 각인 일치 +20%
+    // 별 star(1~6)로 올리는 비용. q = 품질 인덱스 또는 id. 범위 밖이면 null
     starCost(q, star) {
       const qi = typeof q === 'number' ? q : this.QUALITY.findIndex(x => x.id === q);
       if (qi < 0 || qi >= this.QUALITY.length || !(star >= 1 && star <= this.MAX_STAR)) return null;
-      return { stone: (qi + 1) * 10 * star, gold: 500 * (qi + 1) * star * star };
+      return { stone: (qi + 1) * 7 * star, gold: 300 * (qi + 1) * star * star };
     },
     // 세트: 같은 세트 2개 · 4개 보너스(비율). 우리 것으로 지은 네 벌.
     SETS: [

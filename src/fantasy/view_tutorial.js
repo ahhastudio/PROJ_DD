@@ -220,7 +220,8 @@ G.FanTutView = G.FanTutView || {};
     TV.raf = 0;
     const Vw = V(), step = TV.step;
     if (!step || TV.el.hidden || !Vw.root) return;
-    const R = Vw.root.getBoundingClientRect(), W = R.width, H = R.height;
+    // 화면 배율(책상 장면의 핸드폰 안이면 1이 아닐 수 있다): 화면 좌표를 게임 안 px로 나눈다
+    const R = Vw.root.getBoundingClientRect(), k = G.uiScale ? G.uiScale(Vw.root) : 1, W = R.width / k, H = R.height / k;
     let t = TV.sel ? Vw.root.querySelector(TV.sel) : null;
     if (t && (t.offsetParent === null || !t.getBoundingClientRect().width)) t = null;
     // 다른 화면이 덮고 있으면(대상이 팝업 밖인데 팝업이 떠 있다) 못 찾은 것으로
@@ -241,8 +242,8 @@ G.FanTutView = G.FanTutView || {};
     let hy0 = H, hy1 = H;   // 구멍의 위아래(말풍선 자리 고르기)
     if (!talk) {
       const r = t.getBoundingClientRect(), big = step.finger === false, pad = big ? 2 : 6;
-      const x = Math.max(0, r.left - R.left - pad), y = Math.max(0, r.top - R.top - pad);
-      const x2 = Math.min(W, r.right - R.left + pad), y2 = Math.min(H, r.bottom - R.top + pad);
+      const x = Math.max(0, (r.left - R.left) / k - pad), y = Math.max(0, (r.top - R.top) / k - pad);
+      const x2 = Math.min(W, (r.right - R.left) / k + pad), y2 = Math.min(H, (r.bottom - R.top) / k + pad);
       place(TV.hole, x, y, x2 - x, y2 - y);
       TV.hole.classList.toggle('big', big);
       place(TV.blk[0], 0, 0, W, y); place(TV.blk[1], 0, y2, W, H - y2);

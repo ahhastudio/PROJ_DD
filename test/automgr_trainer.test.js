@@ -136,7 +136,7 @@ test('spec_chip_text', () => {
   const c = G.Spec.chip(2, false);
   assert.strictEqual(c.stageKey, 'dev.env.' + Dev.ENV_STAGES[2]);
   assert.strictEqual(c.fps, G.Spec.LOOKS[2].label);
-  assert.strictEqual(c.cls, 'lo');
+  assert.strictEqual(c.cls, 'mid');   // 처음부터 60 FPS(2026-12-04: 낡은 PC도 끊기지 않는다)
   assert.strictEqual(G.Spec.chip(8, false).cls, 'hi');
   assert.strictEqual(G.Spec.chip(99, false).stageKey, 'dev.env.' + Dev.ENV_STAGES[G.Spec.N - 1]);
   assert.strictEqual(G.Spec.chip(3, true).fps, 0);    // 화면 효과 끄기 = FPS 숨김

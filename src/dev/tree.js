@@ -56,13 +56,31 @@ G.Dev = G.Dev || {};
     for (const r of refs(n.lvPre && n.lvPre[lv + 1])) if (r.id && Dev.NODE[r.id]) t = Math.max(t, Dev.NODE[r.id].tier);
     return t;
   };
+  // 시대(era 0~7): 그 노드를 보통 사는 무렵 — 노드 단계와 선행 노드들 시대 중 큰 것(작은 곁 노드는 부모 시대). 데이터 era가 있으면 그것.
+  //   레벨 lv → lv+1의 시대는 그 레벨 lvPre 노드 시대와도 비교한다. 값 = 옛 값 × CFG.nodeInf[시대](뻥튀기 경제: 그 무렵 수입 배율)
+  const ERA = {};
+  const eraOf = n => {
+    if (ERA[n.id] != null) return ERA[n.id];
+    ERA[n.id] = n.tier;   // 순환 막이
+    let e = n.tier;
+    for (const r of refs(n.pre)) if (r.id && Dev.NODE[r.id]) e = Math.max(e, eraOf(Dev.NODE[r.id]));
+    return (ERA[n.id] = Number.isInteger(n.era) ? n.era : e);
+  };
+  Dev.nodeEra = (id, lv) => {
+    const n = Dev.NODE[id];
+    if (!n) return 0;
+    let e = eraOf(n);
+    if (!Number.isInteger(n.era)) for (const r of refs(n.lvPre && n.lvPre[(lv || 0) + 1])) if (r.id && Dev.NODE[r.id]) e = Math.max(e, eraOf(Dev.NODE[r.id]));
+    return e;
+  };
   Dev.cost = (dev, id) => {
     const n = Dev.NODE[id];
     if (!n) return Infinity;
     const lv = lvOf(dev, id), C = CFG();
     let base = lv === 0 && n.cost0 > 0 ? n.cost0 : C.nodeCost[tierAt(n, lv)];   // cost0: 첫 레벨만 단계 값 대신(첫 자동화를 앞당기는 로거)
     if (!(base > 0) && lv > 0) base = C.nodeCost[1];   // T0는 첫 레벨만 공짜, 그 뒤는 T1 값부터
-    return base * Math.pow(n.costGrow > 1 ? n.costGrow : C.nodeCostMul, lv) * Dev.knowhowMul(dev);   // costGrow: 깊은 레벨 노드는 값이 천천히 오른다
+    const inf = (C.nodeInf && C.nodeInf[Dev.nodeEra(id, lv)]) || 1;
+    return Math.round(base * Math.pow(n.costGrow > 1 ? n.costGrow : C.nodeCostMul, lv) * inf * Dev.knowhowMul(dev));   // costGrow: 깊은 레벨 노드는 값이 천천히 오른다
   };
 
   // ── 조건 ──
@@ -161,7 +179,7 @@ G.Dev = G.Dev || {};
   };
 
   // ── 통계 한 줄 ──
-  //   dev: speed = 칸당 개발 속도 배율(dev.speed) · focus = 칸 1 배율 · slots = 칸 수 · total = 지금 칸들의 개발 속도 합(돌고 있을 때, 막힌 · 빈 칸 0)
+  //   dev: speed = 칸당 개발 속도(devRate × dev.speed × 부품) · focus = 칸 1 배율 · slots = 칸 수 · total = 지금 칸들의 개발 속도 합(돌고 있을 때, 막힌 · 빈 칸 0)
   //   money: users × price = total(초당 $)
   Dev.statsLine = w => {
     const dev = w && w.dev && typeof w.dev === 'object' ? w.dev : null;
@@ -174,7 +192,7 @@ G.Dev = G.Dev || {};
     });
     const users = Math.max(0, num(dev && dev.users, 0)), price = Dev.unitPrice ? Dev.unitPrice(w) : 0;
     return {
-      dev: { speed: CFG().devRate * Dev.fam(dev, 'dev.speed'), focus: Dev.fam(dev, 'dev.focus'), slots: Math.max(1, slots.length), total },
+      dev: { speed: CFG().devRate * Dev.fam(dev, 'dev.speed') * (Dev.devMul ? Dev.devMul(dev) : 1), focus: Dev.fam(dev, 'dev.focus'), slots: Math.max(1, slots.length), total },
       money: { users, price, total: users * price },
     };
   };

@@ -63,10 +63,10 @@ test('mini game windows dock in a strip right of the game window, inside the des
 const GD = load(['src/core/ns.js', 'src/desktop/wm.js', 'src/desktop/desktop.js', 'src/core/guide.js']);
 test('desk_release_icons', () => {
   const DK = GD.Desktop;
-  assert.deepEqual([...DK.visibleIcons().map(i => i.id)], ['fantasy', 'modpal', 'devtools']);
+  assert.deepEqual([...DK.visibleIcons().map(i => i.id)], ['fantasy', 'modpal', 'browser', 'devtools']);
   for (const id of ['xiuxian', 'trainer', 'defense']) assert.ok(DK.ICONS.some(i => i.id === id && i.hidden), id + ' stays in ICONS');
   DK.legacy = true;
-  assert.equal(DK.visibleIcons().length, 6); DK.legacy = false;
+  assert.equal(DK.visibleIcons().length, 7); DK.legacy = false;
 });
 test('hidden app windows from an old save are closed at start, state kept', () => {
   const DK = GD.Desktop, s = GD.WM.newState();
@@ -76,15 +76,16 @@ test('hidden app windows from an old save are closed at start, state kept', () =
   DK.legacy = true; GD.WM.open(s, 'xiuxian'); DK.closeHidden({ wm: s }); assert.equal(s.wins.xiuxian.open, true); DK.legacy = false;
 });
 test('guide skips legacy xiuxian/trainer steps when those apps are hidden', () => {
-  const w = { tut: 5, wm: { wins: {} }, xiu: { minor: 0, realm: 0, alloc: {}, techs: [] }, tr: { owned: {}, on: {} }, dev: { nodes: {}, slots: [] }, mp2: { on: {} } };
+  // 첫 옛 앱 단계부터(결제 우회 단계가 앞에 들어와 번호가 밀린다)
+  const w = { tut: GD.Guide.STEPS.findIndex(s => s.app), wm: { wins: {} }, xiu: { minor: 0, realm: 0, alloc: {}, techs: [] }, tr: { owned: {}, on: {} }, dev: { nodes: {}, slots: [] }, mp2: { on: {} } };
   GD.Guide.update(w);
   assert.equal(GD.Guide.step(w), null);
 });
 
-// 사양 업그레이드(2026-12-03): 처음엔 바탕화면이 작은 브라운관 안 — 창 배치 · 크기가 바뀔 때 다시 맞추기
+// 사양 업그레이드(2026-12-03): 처음엔 바탕화면이 작은 모니터 안(?nodesk) — 창 배치 · 크기가 바뀔 때 다시 맞추기
 const inView = (r, vw, vh) => r.x >= 0 && r.y >= 0 && r.x + r.w <= vw && r.y + r.h <= vh;
 const rectOf = w => ({ x: w.x, y: w.y, w: w.w, h: w.h });
-test('small CRT screen: default layout still fits, dev tools overlaps the game instead of shrinking', () => {
+test('small first-stage screen: default layout still fits, dev tools overlaps the game instead of shrinking', () => {
   for (const [vw, vh] of [[853, 596], [960, 676], [1152, 820]]) {
     const L = G.WM.layout(vw, vh);
     for (const k of ['fantasy', 'devtools', 'modpal']) assert.ok(inView(L[k], vw, vh), vw + ' ' + k + ' ' + JSON.stringify(L[k]));
@@ -116,4 +117,30 @@ test('rescale: untouched default windows take the new default, moved ones scale;
   const before = JSON.stringify(s);
   G.WM.rescale(s, from, from); G.WM.rescale(s, null, to); G.WM.rescale(s, { w: 0, h: 0 }, to);
   assert.equal(JSON.stringify(s), before);
+});
+
+// 책상 장면(2026-12-04): 모니터의 주 화면 = 개발 도구 IDE — 최대화로 연다. 되돌리기 · 끌기는 보통 창 단추로
+test('maximize: toggle keeps the restore rect, desk default maximizes devtools once', () => {
+  const s = G.WM.newState();
+  const w = G.WM.open(s, 'modpal', { x: 10, y: 20, w: 300, h: 200 });
+  assert.ok(!w.max, 'windows open normal by default');
+  G.WM.maximize(s, 'modpal'); assert.equal(w.max, true);
+  assert.deepEqual([w.x, w.y, w.w, w.h], [10, 20, 300, 200], 'restore rect kept');
+  G.WM.maximize(s, 'modpal'); assert.ok(!('max' in w), 'toggled back');
+  G.WM.maximize(s, 'modpal', false); assert.ok(!('max' in w));
+  const was = G.WM.maxDefault;
+  try {
+    G.WM.maxDefault = id => id === 'devtools';
+    const d = G.WM.open(s, 'devtools', { x: 1, y: 1, w: 500, h: 400 });
+    assert.equal(d.max, true, 'devtools opens maximized in desk mode');
+    G.WM.maximize(s, 'devtools', false); G.WM.close(s, 'devtools'); G.WM.open(s, 'devtools');
+    assert.ok(!d.max, 'a restored window stays restored when reopened');
+  } finally { G.WM.maxDefault = was; }
+  // 옛 저장: 한 번만 최대화로 바꾼다(그 뒤 되돌리면 그대로)
+  const old = { wins: { devtools: { x: 5, y: 5, w: 400, h: 300, open: true, min: false, z: 1 } }, topZ: 1 };
+  assert.equal(G.WM.deskMaxOnce(old), true);
+  assert.equal(old.wins.devtools.max, true);
+  G.WM.maximize(old, 'devtools', false);
+  assert.equal(G.WM.deskMaxOnce(old), false);
+  assert.ok(!old.wins.devtools.max, 'the player choice sticks');
 });

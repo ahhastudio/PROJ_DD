@@ -1,6 +1,6 @@
 'use strict';
-// 심층 탐사 — 칸을 골라 내려가는 3층 로그라이크. DOM 없음. 표는 data_delve.js(FD.DELVE · FD.BOONS).
-//   48시간 창(Fan.delveKey)마다 한 판. 창이 앞으로 바뀌면 진행 중이던 판은 끝난다(받은 보상은 그대로).
+// 심층 탐사 — 칸을 골라 내려가는 4층 로그라이크. DOM 없음. 표는 data_delve.js(FD.DELVE · FD.BOONS).
+//   3일 창(Fan.delveKey, DELVE.windowDays)마다 한 판. 창이 앞으로 바뀌면 진행 중이던 판은 끝난다(받은 보상은 그대로).
 //   층 = 줄 × 3칸, 마지막 줄은 가운데 보스 한 칸. 지금 칸에서 다음 줄의 이웃 칸(같은 칸 · 좌우 한 칸)으로만 간다.
 //   고르면 그 줄의 다른 칸과 지나온 줄은 사라진다(gone). 처음 자리는 r = -1, c = 1(첫 줄 세 칸 어디로든).
 //   영웅 hp(비율) · 에너지는 판에 적혀 다음 전투로 이어진다. hp 0 = 쓰러짐(부활 칸 · 물약으로만 돌아온다).
@@ -8,7 +8,7 @@
 //   이기면 그 칸으로 자리를 옮긴다. 지면 쓰러진 영웅 hp 0 · 남은 적 hp를 칸에 적고 같은 칸에 다시 도전할 수 있다.
 //   고르기(축복 offer · 도우미 helperOffer · 부활 revivePick)는 다음 칸으로 가면 사라진다(건너뛰기).
 //   굴림은 fan.seed + 창 열쇠 + 층 + 칸으로 시드한다(fan.rs는 쓰지 않는다).
-// 상태: fan.delve = { key, run, runs(끝까지 깬 판 수), bestFloor(깬 층 최고 0~3) }
+// 상태: fan.delve = { key, run, runs(끝까지 깬 판 수), bestFloor(깬 층 최고 0~4) }
 G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
@@ -21,11 +21,11 @@ G.Fan = G.Fan || {};
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const seedOf = (fan, ...parts) => (Math.imul(fan.seed | 0, 2654435761) ^ hash(parts.join('|'))) >>> 0;
 
-  // 48시간 창 열쇠: 현지 날짜의 날 번호(UTC 자정 기준 정수)를 2로 내린 날의 YYYY-MM-DD
+  // 3일 창 열쇠: 현지 날짜의 날 번호(UTC 자정 기준 정수)를 windowDays로 내린 날의 YYYY-MM-DD
   Fan.delveKey = now => {
-    const d = new Date(now);
+    const d = new Date(now), W = D.windowDays;
     const n = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
-    const e = new Date((n - (((n % 2) + 2) % 2)) * DAY), p = x => String(x).padStart(2, '0');
+    const e = new Date((n - (((n % W) + W) % W)) * DAY), p = x => String(x).padStart(2, '0');
     return e.getUTCFullYear() + '-' + p(e.getUTCMonth() + 1) + '-' + p(e.getUTCDate());
   };
 

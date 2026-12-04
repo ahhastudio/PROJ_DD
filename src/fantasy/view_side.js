@@ -17,7 +17,7 @@ G.FanSide = G.FanSide || {};
     return !G.WM.isMobile() || G.WM.top(w.wm) === 'fantasy';
   };
 
-  // cfg: { visible() → bool, sky = 배경 장 번호, onFrame?(ctl, now) = 매 프레임(전투 중일 때만) }
+  // cfg: { visible() → bool, sky = 배경(장 번호 또는 battle_bg.js 테마 이름), onFrame?(ctl, now) = 매 프레임(전투 중일 때만) }
   Side.mount = (V, cfg) => {
     const ctl = { bt: null, scene: null, ended: false, last: 0, opts: null, cfg };
     ctl.cv = h('canvas.fan-cv');
@@ -57,7 +57,7 @@ G.FanSide = G.FanSide || {};
           ctl.ended = true;
           if (ctl.opts && ctl.opts.onEnd) ctl.opts.onEnd(ctl.bt);
         }
-        if (ctl.bt && (!G.Lag || G.Lag.frame('side', now))) {   // 그림만 사양 따라 건너뜀(위 step 계산은 매 프레임)
+        if (ctl.bt) {   // 매 프레임 그림(화면 주사율 그대로)
           G.FanBattleView.paint(ctl.scene, ctl.cv, ctl.bt, cfg.sky || 1, now);
           G.FanBattleView.ptFrame(V, ctl.scene, ctl.pt, ctl.bt, () => (ctl.bt && !ctl.bt.result ? ctl.bt : null));
           if (cfg.onFrame) cfg.onFrame(ctl, now);

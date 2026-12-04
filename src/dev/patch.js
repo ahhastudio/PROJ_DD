@@ -12,7 +12,7 @@ G.Dev = G.Dev || {};
   // 수리 분석량 = 그 기능 마지막 단계 분석량 × fixMul × need.fix × (pt.ahead면 ×0.1)
   Dev.fixNeed = (w, id, step) => {
     const dev = w && w.dev;
-    return Math.max(1, Math.round(Dev.needOf(id, step) * CFG().fixMul * fam(dev, 'need.fix') * (fam(dev, 'ahead') ? 0.1 : 1)));
+    return Math.max(1, Math.round(Dev.needOf(id, step, dev, 'fix:' + id) * CFG().fixMul * fam(dev, 'need.fix') * (fam(dev, 'ahead') ? 0.1 : 1)));
   };
   const mail = (dev, k, ids) => {
     if (!Array.isArray(dev.inbox)) dev.inbox = [];
@@ -22,7 +22,7 @@ G.Dev = G.Dev || {};
   const brokenIds = mp => Object.keys((mp && mp.broken) || {}).filter(k => mp.broken[k] === true);
 
   // pt.autofix: 깨진 기능마다 초당 fix.idle × autofixRate × devRate가 저절로 들어간다(칸이 없어도). 끝나면 수리 완성
-  Dev.autofixRate = dev => num(fam(dev, 'fix.idle'), 0) * num(CFG().autofixRate, 0) * num(CFG().devRate, 1);
+  Dev.autofixRate = dev => num(fam(dev, 'fix.idle'), 0) * num(CFG().autofixRate, 0) * num(CFG().devRate, 1) * (Dev.devMul ? Dev.devMul(dev) : 1);   // 부품 배율도(수리량도 개발량 곡선만큼 커지므로)
   const autofix = (w, sec, ev) => {
     const dev = w.dev, mp = w.mp2, rate = Dev.autofixRate(dev);
     if (!(rate > 0) || !(sec > 0) || !mp) return;
@@ -31,9 +31,11 @@ G.Dev = G.Dev || {};
       const nx = Dev.next(w, id);
       if (!nx || !nx.fix) continue;
       const cur = num(dev.prog[nx.key], 0) + rate * sec;
-      if (cur + 1e-9 < nx.need) { dev.prog[nx.key] = cur; continue; }
-      delete dev.prog[nx.key];
+      if (cur + 1e-9 < nx.need) { Dev.setProg(dev, nx.key, cur); continue; }
+      Dev.dropProg(dev, nx.key);
       G.MP.fixFeat(mp, id);
+      dev.stats = dev.stats || {};
+      dev.stats.fixed = (dev.stats.fixed | 0) + 1;   // 고친 횟수(업적 ACH_FIRST_PATCH_FIX)
       ev.push({ type: 'devFixed', id });
     }
   };
@@ -45,12 +47,16 @@ G.Dev = G.Dev || {};
     const stage = Math.max(1, Math.min(CFG().patchMin.length - 1, dev.stage | 0));
     const rng = G.rng(((num(dev.seed, 1) | 0) + num(st.n, 0) * 7919 + 1) >>> 0);
     const broken = (mp && mp.broken) || {};
-    const pool = Object.keys((mp && mp.owned) || {}).filter(id => id !== 'master' && broken[id] !== true && G.MP.feat(id));
+    const owned = Object.keys((mp && mp.owned) || {}).filter(id => id !== 'master' && broken[id] !== true && G.MP.feat(id));
+    // solo(결제 우회): 게임사가 따로 노리는 구멍 — 다른 기능 뽑기와 섞지 않고 패치마다 따로 굴린다(soloBreak × patch.break). 다른 기능이 깨지는 순서는 그대로
+    const pool = owned.filter(id => !G.MP.feat(id).solo), solo = owned.filter(id => G.MP.feat(id).solo);
     const want = Math.min(CFG().patchBreak[stage], pool.length), p = fam(dev, 'patch.break'), ids = [];
     for (let i = 0; i < want; i++) {
       const id = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
       if (rng.next() < p) ids.push(id);
     }
+    const r2 = G.rng(((num(dev.seed, 1) | 0) + num(st.n, 0) * 104729 + 7) >>> 0);
+    for (const id of solo) if (r2.next() < p * num(CFG().soloBreak, 0)) ids.push(id);
     return ids;
   };
   // 버전 비교기(pt.diff 깃발): 다음 패치 미리 보기 { in: 남은 접속 초, ids: 깨질 기능 } — 깃발이 없거나 패치가 아직 없으면 null

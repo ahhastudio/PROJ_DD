@@ -56,15 +56,15 @@ test('levelUp은 mods.mul(xp)를 비용에 쓰지 않는다', () => {
 
 test('레벨 상한은 단계 cap', () => {
   const id = byRar('ssr'), f = rich(fresh(id));
-  f.heroes[id].lv = 59;
+  f.heroes[id].lv = 49;
   assert.equal(Fan.canLevel(f, id), true);
   Fan.levelUp(f, id, Fan.NO_MODS);
-  assert.equal(f.heroes[id].lv, 60);
+  assert.equal(f.heroes[id].lv, 50);
   assert.equal(Fan.canLevel(f, id), false);
   const before = P(f);
   assert.equal(Fan.levelUp(f, id, Fan.NO_MODS), false);
   assert.deepEqual(P(f), before);
-  f.heroes[id].tier = 2; f.heroes[id].lv = 100;   // 숙련 cap 100
+  f.heroes[id].tier = 2; f.heroes[id].lv = 90;   // 숙련 cap 90
   assert.equal(Fan.canLevel(f, id), false);
 });
 
@@ -83,24 +83,24 @@ test('awaken: 장수가 있으면 단계가 오르고 장수가 준다', () => {
   assert.equal(Fan.canLevel(f, id) || f.heroes[id].lv < FD.TIERS[1].cap, true);
 });
 
-test('awaken: 정점까지 누적 8장, ★5까지 18장', () => {
+test('awaken: 정점까지 누적 10장, ★4까지 22장', () => {
   const id = byRar('ssr');
-  let f = fresh(id, 7);
-  for (let i = 0; i < 8; i++) Fan.awaken(f, id);
-  assert.equal(f.heroes[id].tier, 7);
-  f = fresh(id, 8);
+  let f = fresh(id, 9);
+  for (let i = 0; i < 9; i++) Fan.awaken(f, id);
+  assert.equal(f.heroes[id].tier, 7); assert.equal(f.heroes[id].copies, 2);
+  f = fresh(id, 10);
   for (let i = 0; i < 9; i++) Fan.awaken(f, id);
   assert.equal(f.heroes[id].tier, 8); assert.equal(f.heroes[id].copies, 0);
   const sum = k => FD.TIERS.slice(1, k + 1).reduce((s, t) => s + t.copies, 0);
-  assert.equal(sum(8), 8); assert.equal(sum(13), 18);
-  f = fresh(id, 18);
+  assert.equal(sum(8), 10); assert.equal(sum(12), 22);
+  f = fresh(id, 22);
   for (let i = 0; i < 20; i++) Fan.awaken(f, id);
-  assert.equal(f.heroes[id].tier, 13); assert.equal(f.heroes[id].star, 5);
+  assert.equal(f.heroes[id].tier, 12); assert.equal(f.heroes[id].star, 4);
   assert.equal(f.heroes[id].copies, 0);
   assert.equal(Fan.awakenNeed(f, id), null);
-  f = fresh(id, 17);
+  f = fresh(id, 21);
   for (let i = 0; i < 20; i++) Fan.awaken(f, id);
-  assert.equal(f.heroes[id].tier, 12); assert.equal(f.heroes[id].copies, 1);
+  assert.equal(f.heroes[id].tier, 11); assert.equal(f.heroes[id].copies, 2);
 });
 
 test('awaken: 등급별 상한(FD.RARITY.maxTier)', () => {
@@ -113,7 +113,7 @@ test('awaken: 등급별 상한(FD.RARITY.maxTier)', () => {
   }
   const f = fresh(byRar('r'), 30);
   for (let i = 0; i < 30; i++) Fan.awaken(f, byRar('r'));
-  assert.equal(FD.TIERS[f.heroes[byRar('r')].tier].cap, 120);
+  assert.equal(FD.TIERS[f.heroes[byRar('r')].tier].cap, 110);
 });
 
 test('awaken: 모르는 영웅 / 미보유는 false · null', () => {
@@ -163,15 +163,15 @@ test('power / teamPower', () => {
   assert.equal(Fan.power(f, 'nope'), 0);
 });
 
-test('skillLevel: 해금 레벨 · 20레벨마다 +1', () => {
+test('skillLevel: 해금 레벨 · 25레벨마다 +1', () => {
   const id = byRar('ssr'), f = fresh(id), h = f.heroes[id];
   const at = (lv, n) => { h.lv = lv; return Fan.skillLevel(f, id, n); };
   assert.equal(at(1, 0), 1);
-  assert.equal(at(10, 1), 0); assert.equal(at(11, 1), 1);
-  assert.equal(at(30, 1), 1); assert.equal(at(31, 1), 2);
-  assert.equal(at(40, 2), 0); assert.equal(at(41, 2), 1);
-  assert.equal(at(60, 3), 0); assert.equal(at(61, 3), 1);
-  assert.equal(at(1, 0), 1); assert.equal(at(21, 0), 2);
+  assert.equal(at(9, 1), 0); assert.equal(at(10, 1), 1);
+  assert.equal(at(34, 1), 1); assert.equal(at(35, 1), 2);
+  assert.equal(at(29, 2), 0); assert.equal(at(30, 2), 1);
+  assert.equal(at(69, 3), 0); assert.equal(at(70, 3), 1);
+  assert.equal(at(25, 0), 1); assert.equal(at(26, 0), 2);
 });
 
 test('canAwaken: 해금 · 장수 · 단계 끝', () => {

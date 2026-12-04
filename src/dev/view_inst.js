@@ -9,9 +9,9 @@ G.DevInst = G.DevInst || {};
   const Dev = () => G.Dev;
   I.MAX = 7;
   I.ids = () => Array.from({ length: I.MAX }, (_, k) => 'devinst' + (k + 1));
-  const GRPS = ['spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3'];
+  const GRPS = ['pay', 'spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3'];
   // 묶음별 화면 색(어두운 게임 화면 + 강조색)
-  const TINT = { spd: ['#2b2340', '#f2c94c'], res: ['#2a2a1a', '#ffd34d'], idle: ['#1d2b24', '#7be0a0'], fight: ['#2d1c22', '#ff6b6b'], luck: ['#241d33', '#c89bff'],
+  const TINT = { pay: ['#16261f', '#3ddc97'], spd: ['#2b2340', '#f2c94c'], res: ['#2a2a1a', '#ffd34d'], idle: ['#1d2b24', '#7be0a0'], fight: ['#2d1c22', '#ff6b6b'], luck: ['#241d33', '#c89bff'],
     show: ['#2e2416', '#ffb84d'], duel: ['#1c2333', '#66a6ff'], skip: ['#24191c', '#ff8a5c'], quest: ['#22261a', '#d8e07a'], s3: ['#1a2629', '#4fd1e8'] };
   const st = {};   // 창 번호 → { el, cv, sig }
   const world = () => I.world || G.WM.world;
@@ -98,7 +98,7 @@ G.DevInst = G.DevInst || {};
     if (!nx) return { id: null };
     const gate = Dev().gated(w, id, nx.step);
     // v2: 칸 = 진행 바. 개발 속도는 시간으로만(게임 창이 돌거나 메모리 로거가 있을 때)
-    const run = !!(G.Clock && G.Clock.fanRunning(w)), rate = gate ? 0 : Dev().slotRate(w, i, id) * Dev().runMul(w, run);
+    const run = !!(G.Clock && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w))), rate = gate ? 0 : Dev().slotRate(w, i, id) * Dev().runMul(w, run);
     return { id, nx, gate, pts: (dev.prog && dev.prog[nx.key]) || 0, rate, on: rate > 0 };
   };
   const render = (i, w) => {
@@ -130,7 +130,7 @@ G.DevInst = G.DevInst || {};
     const c = cv.getContext && cv.getContext('2d');
     if (!c) return;
     const W = cv.width, H = cv.height, f = (Math.floor(Date.now() / 250) % 1e6) + i * 3;   // 작은 수로(비트 연산이 넘치지 않게)
-    const grp = o.id ? Dev().PROJ[o.id].grp : null, [bg, ac] = grp ? TINT[grp] : ['#15171c', '#59606d'];
+    const grp = o.id ? Dev().PROJ[o.id].grp : null, [bg, ac] = grp ? TINT[grp] || TINT.res : ['#15171c', '#59606d'];
     const g = c.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, bg); g.addColorStop(1, '#0c0d10');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -252,6 +252,10 @@ G.DevInst = G.DevInst || {};
         txt(c, icons[k], x, GY - 12, k % 2 ? ac : '#e8e8e8', 14);
       }
       hero(c, 110, GY - 18, ac, f % 2 === 1);
+    },
+    pay: (c, W, H, f, ac) => {   // 결제 우회: 가격표가 ₩0으로 깨진다
+      txt(c, f % 4 < 2 ? '₩4,900' : '₩0', 120, GY - 24, f % 4 < 2 ? 'rgba(255,255,255,.5)' : ac, 16);
+      c.strokeStyle = ac; c.lineWidth = 2; c.beginPath(); c.moveTo(80, GY - 30); c.lineTo(160, GY - 20); c.stroke();
     },
     spd: (c, W, H, f, ac) => {
       c.strokeStyle = ac; c.lineWidth = 2; c.beginPath(); c.arc(120, GY - 28, 22, 0, 7); c.stroke();

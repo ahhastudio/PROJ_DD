@@ -13,7 +13,7 @@ const refs = list => (list || []).map(r => (typeof r === 'string' ? { id: r, lv:
 // 작은 노드를 붙이기 전(2026-12-03) 노드 53개와 그 max — 옛 저장이 들고 있을 수 있는 레벨
 const ORIG = { 'core.laptop': 1, 'core.nextgame': 1, 'spd.clock': 7, 'spd.smooth': 3, 'spd.auto': 1, 'spd.stable': 3,
   'ana.postit': 5, 'ana.logger': 1, 'ana.logbuf': 5, 'ana.queue': 3, 'ana.pattern': 3, 'ana.dict': 3, 'ana.reuse': 3, 'ana.stuck': 3, 'ana.focus': 3,
-  'ana.deploy': 1, 'ana.multi': 3, 'ana.intern': 1, 'ana.night': 3,
+  'ana.deploy': 1, 'ana.multi': 3, 'ana.intern': 1, 'ana.night': 3, 'ana.tap': 2, 'ana.tapsec': 3,
   'qa.trycatch': 3, 'qa.restart': 2, 'qa.throttle': 1, 'qa.testbot': 3, 'qa.stab': 3, 'qa.buffer': 2, 'qa.beta': 1, 'qa.changelog': 3, 'qa.replies': 2, 'qa.feature': 1,
   'pt.diff': 3, 'pt.tracer': 3, 'pt.scan': 3, 'pt.notice': 1, 'pt.hotfix': 2, 'pt.repairfirst': 1, 'pt.autofix': 3, 'pt.skipupdate': 2, 'pt.ahead': 1,
   'us.button': 3, 'us.ramen': 5, 'us.vault': 5, 'us.hype': 3, 'us.vote': 1, 'us.howto': 3, 'us.lang1': 2, 'us.pro': 3, 'us.mirror': 3, 'us.cm': 1,
@@ -22,7 +22,8 @@ const ORIG = { 'core.laptop': 1, 'core.nextgame': 1, 'spd.clock': 7, 'spd.smooth
 const FAM_TOTAL = { 'spd.open': 7, 'spd.risk': 0.45, 'spd.halt': 0.75, 'dev.speed': 1.5, queue: 3, 'need.new': 0.3, 'need.step': 0.45, 'need.reuse': 0.6,
   'dev.high': 0.9, 'dev.focus': 1.5, 'dev.offH': 3, 'gauge.rate': 0.6, 'halt.ms': -40000, 'rating.hit': 0.6, 'gauge.lump': 0.5, 'rating.rec': 1.5,
   'event.hit': 0.5, 'gauge.decay': 1, 'need.fix': 0.6, 'patch.break': 0.3, 'patch.loss': 0.5, 'fix.idle': 3, 'patch.rating': 0.5, 'users.mul': 0.9,
-  price: 2.75, 'offline.h': 2.5, 'users.grow': 1.5, 'users.burst': 0.9, 'users.cap': 6, 'users.lump': 90, 'price.pro': 1, 'users.top': 1 };
+  price: 2.75, 'offline.h': 2.5, 'users.grow': 1.5, 'users.burst': 0.9, 'users.cap': 6, 'users.lump': 90, 'price.pro': 1, 'users.top': 1,
+  'tap.mul': 2, 'tap.ms': 3000 };   // 두드리기 가속 노드(2026-12-04 polish): 받침대 + 연습 키캡 = +2(×4), 메트로놈 = +3초
 const famsOf = n => n.eff.map(e => e.flag || e.fam).sort().join(',');
 
 test('tree_all_reachable_no_hidden', () => {
@@ -49,8 +50,8 @@ test('tree_all_reachable_no_hidden', () => {
     for (const lang of ['ko', 'en', 'zh']) for (const k of ['dev.n.' + n.id, 'dev.n.' + n.id + '.d']) assert.ok(G.LANG[lang][k], lang + ' ' + k);
     for (const k of ['dev.n.' + n.id, 'dev.n.' + n.id + '.d']) assert.strictEqual(G.LANG.zh[k], G.LANG.en[k], 'zh=en ' + k);
   }
-  // 옛 53개 + 작은 노드(S 4 · A 11 · Q 10 · P 7 · U 15)
-  assert.deepStrictEqual(Object.assign({}, per), { C: 2, S: 4 + 4, A: 13 + 11, Q: 10 + 10, P: 9 + 7, U: 15 + 15 });
+  // 옛 53개 + 작은 노드(S 4 · A 11 · Q 10 · P 7 · U 15) + 두드리기 가속(큰 2 · 작은 1)
+  assert.deepStrictEqual(Object.assign({}, per), { C: 2, S: 4 + 4, A: 15 + 12, Q: 10 + 10, P: 9 + 7, U: 15 + 15 });
   // 새 세계: 모든 노드가 상태를 갖고, 잠긴 노드는 까닭 글이 있다
   const w = world();
   for (const n of Dev.NODES) {
@@ -148,7 +149,7 @@ test('tree_buy_rules', () => {
   w.dev.money = 10;
   const v = Dev.nodeView(w, 'us.ramen');
   assert.strictEqual(v.state, 'poor');
-  const C1 = Dev.CFG.nodeCost[1];
+  const C1 = Math.round(Dev.CFG.nodeCost[1] * Dev.CFG.nodeInf[Dev.nodeEra('us.ramen')]);   // 뻥튀기 경제: 시대 배율(2026-12-04)
   assert.strictEqual(v.cost, C1);
   const r = Dev.buy(w, 'us.ramen');
   assert.strictEqual(r.ok, false);
@@ -158,7 +159,7 @@ test('tree_buy_rules', () => {
   assert.strictEqual(Dev.buy(w, 'us.ramen').ok, true);
   assert.strictEqual(w.dev.money, 40);
   assert.strictEqual(w.dev.nodes['us.ramen'], 1);
-  assert.strictEqual(Dev.cost(w.dev, 'us.ramen'), C1 * Dev.NODE['us.ramen'].costGrow, 'deep node: slow price growth');
+  assert.strictEqual(Dev.cost(w.dev, 'us.ramen'), Math.round(C1 * Dev.NODE['us.ramen'].costGrow), 'deep node: slow price growth');
   assert.strictEqual(Dev.nodeView(w, 'us.ramen').state, 'owned', 'has levels, next too dear');
   // 끝 레벨
   w.dev.nodes['ana.logger'] = 1;
@@ -217,10 +218,12 @@ test('tree_cost_levels', () => {
   const C = Dev.CFG.nodeCost;
   assert.strictEqual(Dev.cost(d, 'ana.postit'), C[1] * Dev.NODE['ana.postit'].costGrow);
   d.nodes['ana.logbuf'] = 1;
-  assert.strictEqual(Dev.cost(d, 'ana.logbuf'), C[1] * 1.15, 'plain node: 1.15 per level');
-  // lvPre가 있는 레벨은 그 선행 노드의 단계 값
+  const inf = (id, lv) => Dev.CFG.nodeInf[Dev.nodeEra(id, lv)];   // 뻥튀기 경제: 시대 배율 · 값은 반올림(2026-12-04)
+  assert.strictEqual(Dev.cost(d, 'ana.logbuf'), Math.round(C[1] * 1.15 * inf('ana.logbuf', 1)), 'plain node: 1.15 per level');
+  // lvPre가 있는 레벨은 그 선행 노드의 단계 값(시대도 그 선행 노드 쪽)
   d.nodes['spd.clock'] = 4;   // Lv5 → pt.diff (T2)
-  assert.ok(Math.abs(Dev.cost(d, 'spd.clock') - C[2] * Math.pow(1.15, 4)) < 1e-6);
+  assert.strictEqual(Dev.nodeEra('spd.clock', 4), Dev.nodeEra('pt.diff'));
+  assert.strictEqual(Dev.cost(d, 'spd.clock'), Math.round(C[2] * Math.pow(1.15, 4) * inf('spd.clock', 4)));
   assert.strictEqual(Dev.cost(d, 'ana.logger'), Dev.NODE['ana.logger'].cost0, 'cost0: first level overrides the tier price');
   assert.ok(Dev.NODE['ana.logger'].cost0 < C[1], 'logger is cheaper than T1 (first automation ~0:07)');
 });

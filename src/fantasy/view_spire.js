@@ -6,7 +6,7 @@
 G.FanSpireView = G.FanSpireView || {};
 (() => {
   const SV = G.FanSpireView, h = G.h, FD = G.FD, A = G.FanAdv, Side = G.FanSide;
-  const SKY_CH = 4;   // 첨탑 배경색(장 4의 보랏빛 하늘)
+  const SKY_CH = 'spire';   // 첨탑 배경: 구름 위 첨탑 테마(battle_bg.js)
   // 상태: kind = 지금 고른 첨탑, mode = 'tower' | 'fight', bt = 첨탑 전투, result = 끝난 뒤 { win, res }
   const S = { kind: 'main', mode: 'tower', bt: null, result: null, ended: false };
   SV.S = S;

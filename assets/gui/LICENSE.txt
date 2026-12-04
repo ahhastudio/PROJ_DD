@@ -1,0 +1,29 @@
+Free Fantasy Game GUI
+Author: pzUH
+Source: https://opengameart.org/content/free-fantasy-game-gui
+License: CC0 1.0 Universal (public domain dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
+
+Only the pieces used by 「방치 용사단」 (css/fantasy_skin.css) are included here.
+All files were cut out of the pack's Button.png / Windows.png sheets, downscaled
+to about 2x their display size, and the stretchable middle of 9-slice pieces was
+shortened to a few pixels. Per-file changes:
+
+  btn_y.png, btn_y_p.png   button body (normal / click), side clasps and scratches removed,
+                           mirrored left->right, lime green recoloured to gold
+  btn_b.png, btn_b_p.png   same, recoloured to blue
+  btn_r.png, btn_r_p.png   same, recoloured to red
+  btn_g.png, btn_g_p.png   same, green slightly desaturated / darkened
+  btn_off.png              "locked" button body, clasps and scratches removed (colour kept)
+  clasp_l.png, clasp_r.png the wooden side clasps cut out of the normal button (colour kept)
+  win.png                  parchment window with wooden frame and horn corners; parchment
+                           interior flattened to one tone, frame straightened (9-slice)
+  ribbon.png               copper ribbon with plaque; plaque tinted from grey-white to ivory
+  board.png                dark wooden board with bolts (colour kept)
+  card.png                 the same board with its dark interior cut out (frame only)
+  curbar.png               resource bar with the round icon socket (colour kept)
+  track.png                bar part of the resource bar, right cap mirrored to the left
+  fill_g.png, fill_y.png   pink progress fill recoloured to green / gold
+  coin.png, star.png, crown.png   icons (colour kept)
+  gem.png                  red gem recoloured to blue
+  bolt.png                 cyan lightning recoloured to gold
