@@ -71,7 +71,8 @@ G.FanView = G.FanView || {};
     stall: '<path d="M3 10l1.5-6h15L21 10z" fill="currentColor"/><path d="M3 10c0 1.4 1.1 2.5 2.5 2.5S8 11.4 8 10c0 1.4 1.1 2.5 2.5 2.5S13 11.4 13 10c0 1.4 1.1 2.5 2.5 2.5S18 11.4 18 10c0 1.4 1.3 2.5 3 2.5" fill="currentColor" opacity=".6"/><rect x="5" y="13" width="14" height="8" rx="1" fill="currentColor" opacity=".35"/><circle cx="12" cy="17" r="2.5" fill="currentColor"/>',
   };
   V.icon = (name, cls) => {
-    const s = h('span.fan-ico' + (cls ? '.' + cls : ''));
+    // ic-<이름>: 그림 GUI(assets/gui)로 바꿔 그릴 아이콘을 CSS가 고를 수 있게(금화 · 다이아 · 별 · 왕관)
+    const s = h('span.fan-ico.ic-' + name + (cls ? '.' + cls : ''));
     s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SVG[name] || '') + '</svg>';
     return s;
   };
