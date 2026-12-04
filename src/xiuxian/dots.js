@@ -22,7 +22,7 @@ G.Dots = G.Dots || {};
       secret: X.unlocked(s, 'secret') && (s.keys || 0) >= D.KEYS.MAX,
       lottery: false,
       info: false,
-      codex: Object.keys(w.ach || {}).length > (w.achSeen || 0),
+      codex: G.Ach.xiuDone(w) > (w.achSeen || 0),
     };
   };
   Dt.GROUPS = { cult: ['cultivate', 'alchemy'], gear: ['bag', 'refine', 'tech'], out: ['market', 'secret', 'lottery'], rec: ['info', 'codex'] };

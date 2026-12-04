@@ -66,17 +66,18 @@ test('offline: progresses only if the game was running, capped at 8h, trainer of
 });
 
 // ── 업적 · 도감 ──
-test('achievements unlock once, grant MP, and are listed in all languages', () => {
+test('legacy cultivation achievements (hidden mode) unlock once, grant MP, and are listed in all languages', () => {
   const w = G.Save.newWorld(1); w.xiu.realm = 1;
-  const got = G.Ach.check(w); assert.ok(got.some(a => a.id === 'realm1'));
-  const mp = w.tr.mp; assert.ok(mp > 0); assert.equal(G.Ach.check(w).length, 0); assert.equal(w.tr.mp, mp);
-  for (const l of ['zh', 'ko', 'en']) for (const a of G.Ach.LIST) assert.ok(G.LANG[l][a.key] && G.LANG[l][a.key + '.d'], `${l}:${a.key}`);
-  assert.ok(G.Ach.LIST.length >= 20);
+  const got = G.Ach.checkXiu(w); assert.ok(got.some(a => a.id === 'realm1'));
+  const mp = w.tr.mp; assert.ok(mp > 0); assert.equal(G.Ach.checkXiu(w).length, 0); assert.equal(w.tr.mp, mp);
+  for (const l of ['zh', 'ko', 'en']) for (const a of G.Ach.XIU) assert.ok(G.LANG[l][a.key] && G.LANG[l][a.key + '.d'], `${l}:${a.key}`);
+  assert.ok(G.Ach.XIU.length >= 20);
+  assert.equal(G.Ach.check(w, 1).some(a => a.id === 'realm1'), false);   // 출시판 확인은 수선 업적을 주지 않는다
 });
 test('codex records items once owned', () => {
-  const w = G.Save.newWorld(1); w.xiu.pills.juqi = 1; G.Ach.check(w);
+  const w = G.Save.newWorld(1); w.xiu.pills.juqi = 1; G.Ach.checkXiu(w);
   assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true); assert.equal(G.Codex.seen(w, 'pill', 'zhujidan'), false);
-  w.xiu.pills.juqi = 0; G.Ach.check(w); assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true);
+  w.xiu.pills.juqi = 0; G.Ach.checkXiu(w); assert.equal(G.Codex.seen(w, 'pill', 'juqi'), true);
 });
 
 // ── 튜토리얼 조건 ──

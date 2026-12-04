@@ -34,6 +34,8 @@ G.Dev = G.Dev || {};
       if (cur + 1e-9 < nx.need) { Dev.setProg(dev, nx.key, cur); continue; }
       Dev.dropProg(dev, nx.key);
       G.MP.fixFeat(mp, id);
+      dev.stats = dev.stats || {};
+      dev.stats.fixed = (dev.stats.fixed | 0) + 1;   // 고친 횟수(업적 ACH_FIRST_PATCH_FIX)
       ev.push({ type: 'devFixed', id });
     }
   };

@@ -75,7 +75,7 @@ G.XiuView = G.XiuView || {};
     const s = w.xiu, tr = w.tr;
     return JSON.stringify([V.tab, G.lang, V.busy, V.pickPills, s.realm, s.minor, s.bottleneck, s.capped, s.ascended, s.tech, s.techs, s.pills, s.herbs, s.cores,
       s.artifacts, s.equipped, s.natal, Math.round(s.warm * 100), s.alloc, s.failStreak, s.tribRetry, s.recipe, Object.keys(s.skill).length && Object.values(s.skill).reduce((a, b) => a + b, 0),
-      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, s.auto, tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, s.pity, s.toxin >= 60, w.achSeen, Object.keys(w.ach || {}).length, G.XiuSys.last && G.XiuSys.last.length, tr.values]);
+      Math.floor(Math.log10(s.stones + 1) * 20), G.Market.period(s), tr.on, s.auto, tr.lockedUntil > Date.now(), s.unlocks, s.mats, s.refine, s.damaged, s.keys, s.pity, s.toxin >= 60, w.achSeen, G.Ach.xiuDone(w), G.XiuSys.last && G.XiuSys.last.length, tr.values]);
   };
 
   // 탭 묶음: 수련 / 장비 / 바깥 / 기록 (상용 게임의 하단 메뉴처럼)
@@ -99,7 +99,7 @@ G.XiuView = G.XiuView || {};
     G.XiuPanel.renderBar(V, w);
     const s = w.xiu, tab = id => TABS.find(t => t.id === id);
     if (!tab(V.tab).open(s)) V.tab = 'cultivate';
-    if (V.tab === 'codex') w.achSeen = Object.keys(w.ach || {}).length;
+    if (V.tab === 'codex') w.achSeen = G.Ach.xiuDone(w);
     const dots = G.Dots.compute(w), gdots = G.Dots.groups(dots), cur = groupOf(V.tab);
     const navSig = G.lang + TABS.map(t => t.open(s)).join() + V.tab + JSON.stringify(dots);
     if (V.sig.nav !== navSig) {

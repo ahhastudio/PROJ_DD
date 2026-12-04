@@ -271,6 +271,7 @@ G.Dev = G.Dev || {};
     Dev.dropProg(dev, nx.key);   // 넘친 진행은 버린다
     if (nx.fix) {
       if (w.mp2 && G.MP) G.MP.fixFeat(w.mp2, id);
+      dev.stats.fixed = (dev.stats.fixed | 0) + 1;   // 고친 횟수(업적 ACH_FIRST_PATCH_FIX)
       ev.push({ type: 'devFixed', id });
     } else if (fam(dev, 'autoDeploy')) ship(w, id, nx.step, now, ev);
     else {
