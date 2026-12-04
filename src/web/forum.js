@@ -16,7 +16,7 @@ G.Forum = G.Forum || {};
     return x >>> 0;
   };
   // 지어낸 닉네임(모든 언어 같은 영문 핸들): 형용사 + 직업/몬스터 + 두 자리 수
-  F.NICK_A = ['Sleepy', 'Lazy', 'Turbo', 'Midnight', 'Broke', 'Grumpy', 'Pixel', 'Coffee', 'Afk', 'Idle', 'Lucky', 'Salty', 'Tiny', 'Rusty', 'Hasty', 'Quiet'];
+  F.NICK_A = ['Sleepy', 'Lazy', 'Turbo', 'Midnight', 'Broke', 'Grumpy', 'Pixel', 'Coffee', 'Comfy', 'Idle', 'Lucky', 'Salty', 'Tiny', 'Rusty', 'Hasty', 'Quiet'];
   F.NICK_B = ['Knight', 'Slime', 'Paladin', 'Goblin', 'Bard', 'Mage', 'Potato', 'Tanker', 'Healer', 'Rogue', 'Wyvern', 'Squire'];
   F.nick = (id, salt) => {
     const x = F.hash(id + '#' + (salt || 0));
