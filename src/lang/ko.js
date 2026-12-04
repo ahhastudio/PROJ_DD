@@ -2834,6 +2834,17 @@
     "mp.am.lockAt": "{stage} 클리어 시 열림",
     "mp.am.locked": "아직 안 열림",
     "mp.am.newHero": "얻음 {names}",
+    // 타건음 축(G.Keys)
+    "keys.sw.membrane": "멤브레인", "keys.snd.membrane": "퍽퍽하고 둔한 고무 소리",
+    "keys.sw.red": "적축", "keys.snd.red": "가볍고 매끈하게 미끄러지는 소리",
+    "keys.sw.black": "흑축", "keys.snd.black": "무겁고 매끈, 바닥에 닿는 소리가 큼",
+    "keys.sw.brown": "갈축", "keys.snd.brown": "살짝 걸리면서 부드럽게 눌림",
+    "keys.sw.blue": "청축", "keys.snd.blue": "찰칵! 경쾌한 클릭",
+    "keys.sw.white": "백축", "keys.snd.white": "가벼운 클릭, 청축보다 얇음",
+    "keys.sw.silent": "저소음", "keys.snd.silent": "거의 안 들리는 조용한 타건",
+    "keys.sw.ec": "무접점", "keys.snd.ec": "쫀득하고 묵직한 「도각」",
+    "keys.sw.thock": "윤활 + 흡음 커스텀", "keys.snd.thock": "낮고 둥근 「도콕」",
+    "keys.sw.typewriter": "타자기", "keys.snd.typewriter": "철컥 + 줄 끝에서 「땡」(재미용)",
   });
   G.LANG.ko = L;
 })();
