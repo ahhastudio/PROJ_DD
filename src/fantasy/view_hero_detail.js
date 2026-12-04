@@ -91,7 +91,7 @@ G.FanHeroDetail = G.FanHeroDetail || {};
       d && d.scope === 'team' ? h('div.fan-sub.fan-cmhint', null, G.t('fan.cm.teamHint')) : null);
   };
 
-  // ── 애장 무기: 잠김 사유(해금 · 단계) · +10/+20/+30 눈금 · 강화(정수) ──
+  // ── 애장 무기: 잠김 사유(해금 · 단계) · 단계 효과 눈금(KEEPSAKE.marks) · 강화(정수) ──
   const keepsakeCard = (V, fan, id) => {
     const K = G.Fan.KEEPSAKE;
     const lockCard = msg => h('div.fan-card.locked', null, h('div.fan-h', null, V.icon('lock'), G.t('fan.ks.title'), h('span.grow'), h('span.fan-sub', null, msg)));
@@ -101,10 +101,10 @@ G.FanHeroDetail = G.FanHeroDetail || {};
     const n = next ? next.n : 0;
     const up = () => {
       if (!G.Fan.keepsakeUp(fan, id, G.Clock.fanMods(V.world, Date.now()))) { V.toast(G.t('fan.ks.short', { cur: G.t('fan.cur.' + next.cur) })); return; }
-      G.Sfx && G.Sfx.play(lv + 1 === 10 || lv + 1 === 20 || lv + 1 === 30 ? 'unlock' : 'minor');
+      G.Sfx && G.Sfx.play(K.marks.includes(lv + 1) ? 'unlock' : 'minor');
       V.toast(G.t('fan.ks.upped', { n: lv + 1 })); V.dirty();
     };
-    const marks = [10, 20, 30];
+    const marks = K.marks;
     return h('div.fan-card.fan-kscard', null,
       h('div.fan-h', null, V.icon('weapon'), G.t('fan.ks.title'), h('span.grow'), h('b.fan-kslv', null, '+' + lv + ' / ' + K.max)),
       h('div.fan-ksbar', null, h('i', { style: { width: (100 * lv / K.max) + '%' } }),

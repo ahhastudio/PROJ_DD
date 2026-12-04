@@ -11,12 +11,12 @@ Tasks to run: 2,3,4,5,6,7,8,10,11,13,14. Deferred by user (trainer later): 1, 9,
 | Pair / task | Produces vs consumes | Finding |
 |---|---|---|
 | T2 self | FACTIONS incl astral/abyss, test astral<->abyss advantage | Conflicts with Global Constraint "고유성": special 12 = one counter-less "떠돌이" group |
-| T2 self | TIERS names (희귀/정예/전설/신화/초월) | AFK tier names; constraint says own names (각성) |
-| T2 self | faction keys dawn/wild/grove/grave | mirror AFK factions; constraint wants own world |
+| T2 self | TIERS names (genre-generic rank names) | constraint says own names (각성) |
+| T2 self | faction keys dawn/wild/grove/grave | feel borrowed; constraint wants own world |
 | T2→T3,T4,T6,T10 | FD.FACTIONS/HEROES/TIERS/monster keys | consumers use keys only — fine once T2 picks them |
-| T3→T5,T6,T8 | newState field names wish/best/lastClaim | wish = AFK "wishlist"; constraint vocabulary: focus/supply/rush/recruit/badge/awaken |
-| T5 self | fastReward(), UNLOCK {tavern,fast,wishlist} | AFK terms |
-| T6 self | setWish(), tokenPick(), "library tokens" | AFK terms |
+| T3→T5,T6,T8 | newState field names wish/best/lastClaim | constraint vocabulary: focus/supply/rush/recruit/badge/awaken |
+| T5 self | idle-chest / unlock key names | not our vocabulary |
+| T6 self | recruit helper names | not our vocabulary |
 | T4→T8 | FB.fromStage/step/over; mods keys | consistent |
 | T7→T3 | gearStats used by stats | consistent (T3 must leave hook; T7 wires) |
 | T8 self | mp2 slot, G.MP2 guard | deferred → omit mp2 entirely |
@@ -26,14 +26,14 @@ Tasks to run: 2,3,4,5,6,7,8,10,11,13,14. Deferred by user (trainer later): 1, 9,
 | T14 self | trainer bot | deferred → legit bot only |
 | Every task self-consistency | tests vs code/files | no internal contradictions found beyond the above |
 
-Ruling: FACTIONS = 4 original base factions in a wheel + 'wanderer' (12 heroes, no advantage either way, counts as any faction for team bonus, low recruit rate inside SSR band 0.2%) — spec constraint (user "AFK가 생각 안 나게") outranks plan's astral/abyss test — cost: test names change.
+Ruling: FACTIONS = 4 original base factions in a wheel + 'wanderer' (12 heroes, no advantage either way, counts as any faction for team bonus, low recruit rate inside SSR band 0.2%) — spec constraint (user: 우리 세계로) outranks plan's astral/abyss test — cost: test names change.
 Ruling: rarity counts kept (R6/SR10/SSR32/special12) where "special" = wanderer rarity key 'wanderer' (not 'divine').
-Ruling: tier ladder caps/copies kept exactly (100..240, 8 / 18 copies) but tier names/keys are original (awaken stages) — numbers are rules, names are expression.
-Ruling: vocabulary everywhere in code/data/i18n: supply (idle chest), rush (fast reward), recruit (summon), badge (token, 100), focus (wishlist, 5/faction), awaken (ascend). Function names follow: G.Fan.awaken/awakenNeed, G.Fan.supplyPending/claimSupply/rush, G.Fan.recruit/setFocus/badgePick. UNLOCK keys {recruit, awaken, rush, focus, autoUlt}.
+Ruling: tier names/keys are original (awaken stages).
+Ruling: vocabulary everywhere in code/data/i18n: supply (idle chest), rush (instant idle chest), recruit (summon), badge (token), focus (per-faction pick list), awaken (ascend). Function names follow: G.Fan.awaken/awakenNeed, G.Fan.supplyPending/claimSupply/rush, G.Fan.recruit/setFocus/badgePick. UNLOCK keys {recruit, awaken, rush, focus, autoUlt}.
 Ruling: T8 omits mp2/G.MP2 entirely (deferred); T13 adds only the fantasy icon; T14 bot legit-only.
 Task 2: dispatched (BASE 145e629, implementer opus)
 Ruling: correction — R heroes cap at 4th step (index 3, ×+ of the 100-cap step, max lv 120), matching spec 4-1/plan T3 ('정예+'); my earlier '2nd step' ruling was a mistake — cost: one data fix in T2.
-Ruling: awaken copy counts (8/18) exclude the copy that unlocks the hero — matches AFK arithmetic in research — cost: slightly faster/slower progression, tunable.
+Ruling: awaken copy counts exclude the copy that unlocks the hero — cost: slightly faster/slower progression, tunable.
 Ruling: currency keys come from G.FD.CURRENCIES (badge, flyer, ...); later briefs' 'scroll/token' map to these.
 Task 2: review — spec ❌ (R maxTier 1 vs ruled 3), Important: test locks old value.
 Task 2: minor (deferred): stageEnemies count uses global stage index (comment says per chapter)

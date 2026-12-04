@@ -64,7 +64,7 @@ test('stage2_data_keys_ko_en', () => {
 // ko · en에 다 있고, zh는 영어 복사(빈 칸 없음)다
 test('stage3_data_keys_ko_en', () => {
   const Fan = G.Fan, FD = G.FD, keys = [];
-  assert.equal(FD.BOONS.length, 22); assert.equal(FD.PUZZLES.length, 30); assert.equal(FD.HUNT_KEYS.length, 4);
+  assert.equal(FD.BOONS.length, 24); assert.equal(FD.PUZZLES.length, 30); assert.equal(FD.HUNT_KEYS.length, 4);
   assert.equal(FD.CHARMS.length, 12); assert.equal(FD.FAMILIARS.length, 4);
   for (const b of FD.BOONS) keys.push('fan.boon.' + b.id);
   for (const p of FD.PUZZLES) keys.push('fan.pz.' + p.id, 'fan.pz.' + p.id + '.d');

@@ -4,9 +4,9 @@
 (() => {
   const FD = G.FD;
 
-  // 장마다 스테이지 수: 1장 12 · 2장 28 · 3장 36 · 4장부터 40 → 합 756
+  // 장마다 스테이지 수: 1장 15 · 2장 25 · 3장 35 · 4장부터 45 → 합 840
   FD.CHAPTERS = 20;
-  FD.chapterSize = ch => (ch === 1 ? 12 : ch === 2 ? 28 : ch === 3 ? 36 : 40);
+  FD.chapterSize = ch => (ch === 1 ? 15 : ch === 2 ? 25 : ch === 3 ? 35 : 45);
 
   // 기본 몬스터 9종(1레벨 능력치). 키트는 궁극기 | 액티브 두 개.
   FD.MONSTER_KEYS = ['slime', 'goblin', 'wolf', 'bat', 'spider', 'skeleton', 'shroom', 'golem', 'imp'];
@@ -137,7 +137,7 @@
   // 기준 레벨 = base + perStage × 순번 + perChapter × (장 − 1). 장이 바뀔 때 perChapter만큼 뛴다(장 경계의 벽).
   // 실제 적 레벨은 "몬스터 9종 평균 한 마리가 기준 레벨일 때의 전투력 × 마릿수"에 맞춰 무리마다 고른다.
   //   → 골렘처럼 전투력이 무거운 무리의 장은 레벨이 조금 낮고, 가벼운 무리는 조금 높다(장마다 벽 높이가 고르다).
-  FD.ENEMY_LV = { base: 1, perStage: 0.4, perChapter: 6 };   // 봇으로 맞춤(2026-12-01): 엔딩 7~14일째
+  FD.ENEMY_LV = { base: 1, perStage: 0.4, perChapter: 7.5 };   // 봇으로 맞춤(2026-12-04, 장 15 · 25 · 35 · 45): 엔딩 중앙 8~9일째
   const noSpd = b => b.hp / 10 + b.atk * 2 + b.def * 3;   // 전투력 식에서 레벨을 타는 부분(속도는 고정)
   // set = 몬스터 9종 또는 장 보스 20종(보스도 몸통마다 무게가 달라 같은 방법으로 고른다)
   const avg = (set, f) => set.KEYS.reduce((a, k) => a + f(set.MAP[k].base), 0) / set.KEYS.length;

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 바탕화면에 두 번째 게임 「방치 용사단」(AFK 아레나 계열 모바일 방치형 패러디)과 별도 트레이너 「ModPal」을 붙인다. 설계서 4-24의 1단계(영웅 · 진형 · 전투 · 캠페인 · 방치 상자 · 소환 · 승급 · 장비 · ModPal)를 다룬다.
+**Goal:** 바탕화면에 두 번째 게임 「방치 용사단」(전형적인 모바일 파티 방치형 RPG의 패러디)과 별도 트레이너 「ModPal」을 붙인다. 설계서 4-24의 1단계(영웅 · 진형 · 전투 · 캠페인 · 방치 상자 · 소환 · 승급 · 장비 · ModPal)를 다룬다.
 
 **Architecture:**
 - 수선과 같은 방식을 따른다. DOM 없는 규칙 모듈(시험 대상)과 화면 모듈을 나누고, 전역 `G` 아래에 둔다. 게임은 `G.Fan`, 트레이너는 `G.MP2`다.
@@ -11,7 +11,7 @@
 
 **Tech Stack:** 바닐라 JS 클래식 스크립트(빌드 없음, file:// 실행), 캔버스 2D, `node --test test/*.test.js`(vm 로더 `test/load.js` · `test/helpers.js` ORDER), 화면 확인은 `tools/shot.cjs`(헤드리스 크롬).
 
-**Spec:** `docs/superpowers/specs/2026-12-01-fantasy-idle-design.md`. 4-22절이 수치 기준이고, 앞 절과 다르면 4-22를 따른다. 수치 근거는 `docs/research/05_afk_arena_structure.md` 5절이다.
+**Spec:** `docs/superpowers/specs/2026-12-01-fantasy-idle-design.md`. 4-22절이 수치 기준이고, 앞 절과 다르면 4-22를 따른다.
 
 ## 범위 변경 (2026-12-01 사용자 결정)
 
@@ -19,22 +19,22 @@
   - Task 1(공통 엔진) · 9(ModPal 규칙) · 12(ModPal 화면)는 미룬다.
   - Task 8의 `mp2` 칸, Task 13의 ModPal 아이콘, Task 14의 트레이너 봇도 미룬다.
   - Task 4 · 5 · 6의 mods 매개변수는 그대로 둔다. 시험에서는 `G.Fan.NO_MODS`나 손으로 만든 mods를 쓴다. 나중에 트레이너가 이 자리에 붙는다.
-- **AFK가 떠오르지 않게** 만든다. 구조(진형 · 상성 · 승급 사다리 · 방치 상자 · 소환 수치)는 AFK를 기반으로 하되, 다른 파티 방치형도 섞어 참고한다(`docs/research/04_party_idle.md`: Soda Dungeon 2, Idle Champions, Legends of Dragaea, Firestone, Idle Heroes, 세븐나이츠 키우기).
+- **특정 게임이 떠오르지 않게** 만든다. 구조(진형 · 상성 · 승급 사다리 · 방치 상자 · 소환)는 이 장르의 흔한 틀을 쓰되, 여러 파티 방치형을 섞어 참고한다(`docs/research/04_party_idle.md`: Soda Dungeon 2, Idle Champions, Legends of Dragaea, Firestone, Idle Heroes, 세븐나이츠 키우기).
   - 아래 Global Constraints의 "고유성" 항목을 따른다.
 
 ## Global Constraints
 
-- **고유성 (사용자 요구)**: 게임 코드 · 영웅 목록 · 스킬 · 용어를 봤을 때 AFK 아레나가 생각나지 않고 전혀 관련 없어 보여야 한다.
-  - 코드 · 데이터 · 언어 키에 AFK 고유 용어를 쓰지 않는다. 쓰지 말 것: afk, lilith, tavern, resonat(e/ing), crystal(레벨 공유), pentagram, stargazer, celestial, hypogean, dimensional, lightbearer, mauler, wilder, graveborn, signature, furniture, engraving, labyrinth, king's tower, bounty board, fast reward, 오망성 · 공명 수정 · 주점 · 도서관 · 별 관측소.
+- **고유성 (사용자 요구)**: 게임 코드 · 영웅 목록 · 스킬 · 용어를 봤을 때 특정 상업 게임이 생각나지 않고 전혀 관련 없어 보여야 한다.
+  - 코드 · 데이터 · 언어 키에 다른 게임의 고유 용어를 쓰지 않는다. 금지 목록은 시험(`test/fan_data.test.js`)에 해시로만 둔다.
   - 우리 용어:
     - 방치 상자 = 「원정 보급함」(`supply`)
-    - 빠른 보상 = 「긴급 보급」(`rush`)
-    - 소환 = 「모집소」(`recruit`), 도서관 토큰 = 「모집 증표」(`badge`), 위시리스트 = 「관심 명단」(`focus`)
+    - 즉시 보상 = 「긴급 보급」(`rush`)
+    - 소환 = 「모집소」(`recruit`), 소환 토큰 = 「모집 증표」(`badge`), 원하는 영웅 명단 = 「관심 명단」(`focus`)
     - 승급 = 「각성」(`awaken`), 단계 이름도 우리 것으로 짓는다
   - **진영은 우리 세계관으로 새로 짓는다.**
-    - 기본 4진영이 순환한다. 이름 · 색 · 상징은 AFK의 빛/야만/숲/무덤과 겹치지 않게 한다(예: 직업 길드 · 지역 · 원소 등으로).
-    - 특수 12명은 **상성이 없는 「떠돌이」 한 무리**로 둔다. 어느 진영 보너스에나 들어가고 모집 확률이 낮다. AFK의 천상 ↔ 지옥 짝 구조는 쓰지 않는다.
-  - **영웅 이름 · 외형 · 스킬**은 일반적인 판타지 원형과 다른 방치형들(Idle Champions식 개성 강한 모험가, Soda Dungeon식 직업 파티, 세븐나이츠식 영웅 수집)에서 폭넓게 섞어 짓는다. 특정 AFK 영웅을 떠올리게 하는 이름 · 무기 · 스킬 조합은 피한다.
+    - 기본 4진영이 순환한다. 이름 · 색 · 상징은 흔한 빛/어둠/자연 구도와 겹치지 않게 한다(예: 직업 길드 · 지역 · 원소 등으로).
+    - 특수 12명은 **상성이 없는 「떠돌이」 한 무리**로 둔다. 어느 진영 보너스에나 들어가고 모집 확률이 낮다. 서로에게만 강한 특수 진영 짝 구조는 쓰지 않는다.
+  - **영웅 이름 · 외형 · 스킬**은 일반적인 판타지 원형과 다른 방치형들(Idle Champions식 개성 강한 모험가, Soda Dungeon식 직업 파티, 세븐나이츠식 영웅 수집)에서 폭넓게 섞어 짓는다. 특정 게임의 영웅을 떠올리게 하는 이름 · 무기 · 스킬 조합은 피한다.
 
 
 - 외부 라이브러리 · 빌드 단계를 쓰지 않는다. `index.html`을 file://로 열어도 돌아야 한다. 스크립트는 `index.html`에 순서대로 넣는다.
@@ -43,15 +43,15 @@
 - 화면 글자는 모두 `G.t()` 키로 둔다. 한국어 · 영어를 필수로 넣고, 중국어 파일에는 영어 문장을 넣어 둔다(번역은 출시 전).
 - 진짜 결제 · 광고 · 네트워크 호출은 없다.
 - LAYERLAB 부품(`assets/ll/`)은 `.gitignore`에 넣는다. 파일이 없으면 코드로 그린 인형으로 대신한다.
-- 영웅 이름 · 스킬 이름 · 문구는 우리 것이다. AFK의 고유 명칭은 쓰지 않는다.
-- 숫자(4-22): 승급 사다리와 최대 레벨 100/120/140/160/180/200/240, 초월까지 8장 · ★5까지 18장, 스킬 해금 레벨 1/11/41/61, 소환 51.7/43.7/4.6(신성 0.2 포함), 1회 300 다이아, 도서관 토큰 100개, 위시리스트 진영당 5명(4-4), 방치 상한 12시간, 빠른 보상 2시간치(3-36에 열림, 무료 1회 후 50 · 80 · 100), 진영 상성 피해 +25% · 명중 +25%, 진영 보너스 3명 +10/+10 · 3+2 +15/+15 · 4명 +15/+20 · 5명 +20/+25(공격/체력%), 캠페인 20장(스테이지 12 · 28 · 36 · 이후 40), 신화 장비 진영 일치 +30%.
+- 영웅 이름 · 스킬 이름 · 문구는 우리 것이다. 다른 게임의 고유 명칭은 쓰지 않는다.
+- 숫자는 설계서 4-22를 따른다(승급 사다리 · 장수 · 스킬 해금 · 소환 확률과 값 · 방치 상한 · 긴급 보급 · 진영 상성과 보너스 · 캠페인 크기 · 장비 진영 각인).
 - 하루 초기화는 PC 현지 날짜 0시다.
 - 커밋 메시지 끝에 `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`을 붙인다.
 
 ## Review Focus
 
 1. **시계가 뒤로 간 경우**(PC 시각을 바꿈, `now < lastClaim`): 방치 보상이 음수가 되거나 무한으로 쌓이면 안 된다. 0으로 처리하고 `lastClaim`을 지금으로 맞춘다. → Task 5 시험 `idle_clock_backwards`
-2. **창을 연 채 자정을 넘김**: 빠른 보상 무료 횟수와 하루 카운터가 그 순간 초기화된다. → Task 5 시험 `daily_reset_midnight`
+2. **창을 연 채 자정을 넘김**: 긴급 보급 무료 횟수와 하루 카운터가 그 순간 초기화된다. → Task 5 시험 `daily_reset_midnight`
 3. **이전 저장(fan 없음)과 깨진 fan**: 수선 진행이 그대로 남고, 판타지만 새로 시작한다. → Task 8 시험 `save_old_and_corrupt_fan`
 4. **전투 도중 트레이너가 꺼지거나 튕김**: 무적 · 적 체력 배율이 다음 틱부터 바로 사라진다. 이미 깎인 체력은 되돌리지 않는다. → Task 4 시험 `mods_off_midbattle`
 5. **전투 도중 창을 닫음**: 전투는 멈췄다가 다시 열면 이어진다. 방치 상자만 계속 쌓인다. → Task 8 시험 `closed_window_pauses_battle`
@@ -116,13 +116,13 @@
   - 진영별 수: 기본 4진영 각 12, 특수 2진영 각 6
   - 역할별 수: `mage 13, ranger 13, tank 12, support 11, warrior 11`
   - 등급별 수: `R 6, SR 10, SSR 32, divine 12`
-  - 모든 영웅의 스킬 4개 `unlock`이 `[1,11,41,61]`
+  - 모든 영웅의 스킬 4개 `unlock`이 4-22의 해금 레벨
   - 모든 `parts[].fx`가 `SKILL_FX`에 있음
   - 같은 역할 · 진영 안에서 스킬 조합(부품 이름 목록)이 서로 다름
-  - `TIERS` 최대 레벨 사다리가 `[100,120,140,160,180,200,240]`이고 ★1~5, 초월까지 누적 장수 8, ★5까지 18
+  - `TIERS` 최대 레벨 사다리와 누적 장수가 4-22와 같음
   - `advantage('dawn','wild')===1`, 순환 4개, `astral`↔`abyss`
   - `teamBonus` 표 4개 경우가 4-22 값과 같고, 특수 진영은 어느 진영으로든 친다
-  - `stageList()` 길이 = 12+28+36+40×17 = 756, 장마다 마지막이 `boss`, 4스테이지마다 `elite`
+  - `stageList()` 길이 = 4-22의 장별 스테이지 수 합, 장마다 마지막이 `boss`, 4스테이지마다 `elite`
   - `stagePower`가 단조 증가
   - 모든 언어 키가 ko · en에 있음
 - [ ] **Step 2: 실패 확인** — `node --test test/fan_data.test.js`
@@ -154,11 +154,11 @@
 
 - [ ] **Step 1: 실패하는 시험을 쓴다**
   - 새 영웅은 단계 0, 레벨 1
-  - 레벨 100에서 정예 단계면 `canLevel===false`
+  - 단계 상한 레벨에서는 `canLevel===false`
   - `ascend`에 장수가 모자라면 false이고 상태가 그대로
   - 장수가 있으면 단계가 오르고 `copies`가 그만큼 준다
   - R은 정예+ 위로 승급할 수 없다
-  - 초월까지 누적 8장(SSR 기준, 처음 얻은 1장 포함 규칙은 데이터 주석과 일치)
+  - 정점까지 누적 장수가 4-22와 같음(처음 얻은 1장 포함 규칙은 데이터 주석과 일치)
   - `stats`는 레벨에 따라 단조 증가
   - `skillLevel`: 레벨 10에서는 둘째 스킬이 0, 11에서 1, 31에서 2
   - `levelUp`은 `mods.mul('xp')`를 비용에 적용하지 않는다(배율은 획득 쪽, Task 5)
@@ -222,30 +222,30 @@
   - 방치
     - `G.Fan.idleRate(fan) -> {gold, xp, dust, gearChance}` — 초당, `best` 기준
     - `G.Fan.idlePending(fan, now, mods) -> {sec, gold, xp, dust, gear:n}`
-      - 상한은 12시간이다. `mods.flag('idleUncap')`면 상한이 없다.
+      - 상한은 4-22의 시간이다. `mods.flag('idleUncap')`면 상한이 없다.
       - `mods.mul('idle')`, `mods.mul('gold')`, `mods.mul('xp')`를 곱한다.
     - `G.Fan.claimIdle(fan, now, mods)`
-    - `G.Fan.fastReward(fan, now) -> {ok, cost}` — 3-36에 열림, 무료 1회 후 50 · 80 · 100 다이아
+    - `G.Fan.rush(fan, now) -> {ok, cost}` — 해금 뒤, 하루 무료 1회 후 다이아(4-22)
   - 하루 · 해금
     - `G.Fan.dayKey(now)` — 현지 `YYYY-MM-DD`
     - `G.Fan.rollDay(fan, now)` — 날짜가 바뀌면 `daily` 초기화
-    - `G.Fan.UNLOCK` — 1단계에 필요한 것만: `{tavern:'1-12', ascend:'1-12', fast:'3-36', wishlist:'4-4', autoUlt:'2-1'}`. 나머지 4-22 표 항목은 이름만 두고 2 · 3단계에서 연결한다.
+    - `G.Fan.UNLOCK` — 1단계에 필요한 것만: `{recruit, awaken, rush, focus, autoUlt}`(스테이지는 4-22). 나머지 4-22 표 항목은 이름만 두고 2 · 3단계에서 연결한다.
 
 - [ ] **Step 1: 실패하는 시험을 쓴다**
-  - `next_stage_boundaries`: `'1-12'` 다음은 `'2-1'`, `'20-40'` 다음은 null
+  - `next_stage_boundaries`: 1장 보스 다음은 `'2-1'`, 20장 보스 다음은 null
   - `first_clear_only`: 두 번째 클리어에는 보상이 없다
-  - `unlock_on_clear`: `'1-12'`를 깨면 `tavern`이 열린다
-  - `idle_cap_12h`: 20시간 비워도 12시간치만 쌓인다
+  - `unlock_on_clear`: 해금 스테이지를 깨면 `recruit`가 열린다
+  - `idle_cap`: 20시간 비워도 상한치만 쌓인다
   - `idle_uncap_flag`: 상한 해제면 20시간치가 쌓인다
   - `idle_clock_backwards`(Review Focus 1): `now < lastClaim`이면 0이고, `claimIdle` 뒤 `lastClaim===now`
-  - `fast_reward_costs`: 무료 → 50 → 80 → 100, 다이아가 모자라면 실패
+  - `rush_costs`: 무료 → 4-22의 가격 순서, 다이아가 모자라면 실패
   - `daily_reset_midnight`(Review Focus 2): 23:59에서 00:01로 넘어가면 무료 횟수가 다시 1
 - [ ] **Step 2: 실패 확인**
 - [ ] **Step 3: 구현**
 - [ ] **Step 4: 전체 시험 PASS**
-- [ ] **Step 5: 커밋** — `feat(fan): 캠페인 진행 · 방치 상자(12시간) · 빠른 보상 · 하루 초기화 · 해금`
+- [ ] **Step 5: 커밋** — `feat(fan): 캠페인 진행 · 방치 상자 · 긴급 보급 · 하루 초기화 · 해금`
 
-### Task 6: 소환 (주점 · 위시리스트 · 도서관 토큰)
+### Task 6: 소환 (모집소 · 관심 명단 · 모집 증표)
 
 **Files:**
 - Create: `src/fantasy/summon.js`
@@ -253,27 +253,27 @@
 
 **Interfaces:**
 - Produces:
-  - `G.Fan.RATES = {R:.5169, SR:.4370, SSR:.0461}` — SSR 안에서 신성 `0.002`
+  - `G.Fan.RATES` — 4-22의 등급 확률, SSR 안에서 떠돌이 몫 따로
   - `G.Fan.summon(fan, n, rng, mods) -> {ok, got:[{id, rarity, isNew}]}`
-    - n은 1 또는 10이다. 두루마리를 먼저 쓰고, 없으면 n×300 다이아를 쓴다.
-    - 1회마다 토큰 +1. 중복은 `addCopy`다.
-    - `mods.flag('ssr100')`면 모두 SSR이다(신성 비율은 유지).
-  - `G.Fan.setWish(fan, faction, ids) -> bool` — 진영당 5명, 그 진영의 SSR만, 4-4 해금 뒤
-  - `G.Fan.tokenPick(fan, heroId) -> bool` — 토큰 100개, 기본 4진영 SSR
-- 위시리스트가 꽉 찬 진영의 비위시 SSR은 나오지 않는다(AFK 규칙). 위시가 비어 있으면 그 진영 SSR 전체에서 뽑는다.
+    - n은 1 또는 10이다. 두루마리를 먼저 쓰고, 없으면 회당 다이아(4-22)를 쓴다.
+    - 1회마다 증표 +1. 중복은 `addCopy`다.
+    - `mods.flag('ssr100')`면 모두 SSR이다(떠돌이 비율은 유지).
+  - `G.Fan.setFocus(fan, faction, ids) -> bool` — 진영당 정해진 수, 그 진영의 SSR만, 해금 뒤
+  - `G.Fan.badgePick(fan, heroId) -> bool` — 증표를 모으면 기본 4진영 SSR
+- 관심 명단이 꽉 찬 진영의 명단 밖 SSR은 나오지 않는다. 명단이 비어 있으면 그 진영 SSR 전체에서 뽑는다.
 
 - [ ] **Step 1: 실패하는 시험을 쓴다**
   - `rates_sample`: 시드 고정 10만 회에서 등급 비율이 ±0.5%p 안
   - `cost_scroll_then_dia`: 두루마리가 먼저 쓰이고, 다이아가 모자라면 실패하고 상태가 그대로
-  - `wishlist_filter`: 꽉 찬 진영에서는 위시 밖 SSR이 나오지 않는다
-  - `wish_rules`: 6명이나 다른 진영 영웅이면 false
-  - `token_pick`: 99개면 실패, 100개면 성공하고 토큰 −100
+  - `focus_filter`: 꽉 찬 진영에서는 명단 밖 SSR이 나오지 않는다
+  - `focus_rules`: 정원 초과나 다른 진영 영웅이면 false
+  - `badge_pick`: 필요 수보다 하나 적으면 실패, 채우면 성공하고 증표 차감
   - `ssr100_flag`
   - `dupes_to_copies`
 - [ ] **Step 2: 실패 확인**
 - [ ] **Step 3: 구현**
 - [ ] **Step 4: 전체 시험 PASS**
-- [ ] **Step 5: 커밋** — `feat(fan): 소환 · 위시리스트 · 도서관 토큰`
+- [ ] **Step 5: 커밋** — `feat(fan): 소환 · 관심 명단 · 모집 증표`
 
 ### Task 7: 장비
 
@@ -403,8 +403,8 @@
   - `src/fantasy/view.js` (창 앱 · 탭 · 자원 막대)
   - `src/fantasy/view_battle.js` (전투 장면 캔버스: 진형 5 대 5, 피해 숫자, 궁극기 컷인, 초상 막대(에너지 · 수동 궁극기), 속도 · 자동 버튼, 승리 · 패배 창, 전투 통계)
   - `src/fantasy/view_heroes.js` (영웅 목록 정렬 · 거르기, 상세(레벨업 · 승급 · 스킬 · 장비 4칸), 진형 편집(끌어 놓기 + 최강 자동))
-  - `src/fantasy/view_summon.js` (주점 1 · 10회, 카드 뒤집기, SSR 빛기둥, 위시리스트, 토큰 교환)
-  - `src/fantasy/view_misc.js` (방치 상자 받기 창, 빠른 보상, 가방, 해금 알림, 「강해지는 법」 기본형)
+  - `src/fantasy/view_summon.js` (모집 1 · 10회, 카드 뒤집기, SSR 빛기둥, 관심 명단, 증표 교환)
+  - `src/fantasy/view_misc.js` (방치 상자 받기 창, 긴급 보급, 가방, 해금 알림, 「강해지는 법」 기본형)
   - `css/fantasy.css`
 - Modify: `index.html`
 
@@ -415,7 +415,7 @@
 
 - [ ] **Step 1: 화면을 만든다** (DOM 화면이라 단위 시험 대신 화면 확인)
 - [ ] **Step 2: 확인** — `tools/shot.cjs`로 아래 장면을 찍고 하나씩 열어 본다.
-  - 첫 실행 → 아이콘 열기 → 1-1 전투 → 승리 → 방치 상자 받기 → 1-12 뒤 주점 10회 → 영웅 상세에서 레벨업 · 승급 → 장비 자동 장착 → 진형 편집
+  - 첫 실행 → 아이콘 열기 → 1-1 전투 → 승리 → 방치 상자 받기 → 해금 뒤 모집 10회 → 영웅 상세에서 레벨업 · 승급 → 장비 자동 장착 → 진형 편집
   - 데스크톱 폭 `WSIZE=1280,800`과 전화기 폭 `WSIZE=390,844`에서 찍는다.
   - 콘솔 오류 0(`EXC` 줄 없음)이어야 한다.
 - [ ] **Step 3: 전체 시험 PASS**

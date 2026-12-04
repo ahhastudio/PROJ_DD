@@ -192,6 +192,29 @@ test('save_bad_gear_or_tier_resets_fan_only', () => {
   }
 });
 
+// 판 배치 2(2026-12-04): 옛 저장(장 크기 · ★5 · 첨탑 300 · 애장 +30)을 새 배치로 옮긴다
+test('save_layout2_migrates_old_fan', () => {
+  assert.equal(Fan.mapOldStage('1-12'), '1-15');      // 옛 장 끝 보스 → 새 장 끝 보스
+  assert.equal(Fan.mapOldStage('2-28'), '2-25');
+  assert.equal(Fan.mapOldStage('4-36'), '4-41');
+  assert.equal(Fan.mapOldStage('20-40'), '20-45');
+  assert.equal(Fan.mapOldStage('3-1'), '3-1');
+  const w = G.Save.newWorld(4, T0), id = w.fan.team[0];
+  const old = JSON.parse(G.Save.serialize(w));
+  delete old.fan.layout;
+  old.fan.best = '2-28'; old.fan.stage = '2-28';
+  Object.assign(old.fan.heroes[id], { tier: 13, star: 5, lv: 240 });
+  old.fan.spire.main = 300; old.fan.keepsake = { [id]: 30 };
+  const s = G.Save.deserialize(JSON.stringify(old), T0);
+  assert.equal(s.fan.layout, 2);
+  assert.equal(s.fan.best, '2-25'); assert.equal(s.fan.stage, '2-25');
+  assert.equal(s.fan.heroes[id].tier, FD.TIERS.length - 1); assert.equal(s.fan.heroes[id].star, 4); assert.equal(s.fan.heroes[id].lv, 230);
+  assert.equal(s.fan.spire.main, Fan.SPIRE.floors); assert.equal(s.fan.keepsake[id], Fan.KEEPSAKE.max);
+  // 새 저장(layout 2)은 옮기지 않는다
+  const cur = JSON.parse(G.Save.serialize(w)); cur.fan.best = '1-12'; cur.fan.stage = '1-12';
+  assert.equal(G.Save.deserialize(JSON.stringify(cur), T0).fan.best, '1-12');
+});
+
 test('save_fan_dry_run_failure_resets_fan_only', () => {
   const w = G.Save.newWorld(4, T0);
   w.xiu.realm = 2; w.xiu.minor = 0; w.fan.cur.dia = 5;

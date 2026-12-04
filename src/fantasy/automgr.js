@@ -116,7 +116,7 @@ G.FanAuto = G.FanAuto || {};
       }
     };
     buy();
-    if (Fan.shopRefreshCost(fan, now) === 0 && Fan.shopRefresh(fan, now)) buy();
+    if (Fan.shopRerollCost(fan, now) === 0 && Fan.shopReroll(fan, now)) buy();
   };
   // 모집: 전단 전부 · (spendDia면) 다이아 남김 위로 10회 · 증표 100 → ssr 하나를 정점까지
   S.recruit = (fan, now, c) => {
@@ -167,7 +167,7 @@ G.FanAuto = G.FanAuto || {};
     for (const [u] of worn) {
       for (;;) {
         const x = it(u), cost = x && GR.starCost(x.q, x.star + 1);
-        if (!cost || cost.gold > fan.cur.gold * 0.1 || !Fan.starUp(fan, u)) break;
+        if (!cost || cost.gold > fan.cur.gold * 0.1 || !Fan.starRise(fan, u)) break;
       }
     }
     // 분해: 안 낀 장비 중 칸 · 유형마다 점수 상위 1점만 남긴다
@@ -180,7 +180,7 @@ G.FanAuto = G.FanAuto || {};
     for (const k in best) keep.add(best[k][0]);
     Fan.dismantle(fan, fan.gearInv.filter(x => !wornSet.has(x.uid) && !keep.has(x.uid)).map(x => x.uid));
   };
-  // 유대: 빈 칸에 기준 5명 밖의 가장 센 영웅. 진형 영웅이 칸에 묶여 단계 상한보다 낮게 멈춰 있으면 뺀다
+  // 유대: 빈 칸에 기준 4명 밖의 가장 센 영웅. 진형 영웅이 칸에 묶여 단계 상한보다 낮게 멈춰 있으면 뺀다
   S.bond = (fan, now) => {
     const n = Fan.bondSlots(fan);
     if (!n) return;
@@ -232,7 +232,7 @@ G.FanAuto = G.FanAuto || {};
     if (!fan.familiar.picked) { if (c.game) return; Fan.familiarPick(fan, 'ember_kit'); }   // 고르기는 플레이어 몫
     while (Fan.familiarFeed(fan, c.mods || Fan.NO_MODS));
   };
-  // 애장 무기: 진형의 saga 이상 영웅 중 가장 센 1명부터
+  // 애장 무기: 진형의 champion 이상 영웅 중 가장 센 1명부터
   S.keepsake = (fan, now, c) => {
     if (!fan.unlocked.keepsake) return;
     const ids = fan.team.filter(id => id && Fan.keepsakeOpen(fan, id)).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a));

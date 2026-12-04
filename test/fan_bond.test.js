@@ -8,7 +8,7 @@ const Fan = G.Fan, FD = G.FD;
 const NOW = new Date(2026, 11, 2, 12).getTime(), DAY = 86400000;
 
 const IDS = FD.HEROES.filter(h => h.rarity === 'ssr').map(h => h.id);
-// 영웅 n명: 앞 다섯은 기준 후보(레벨 지정), 나머지는 1레벨
+// 영웅 n명: 앞 다섯은 레벨 지정(위 넷이 기준), 나머지는 1레벨
 const setup = (lvs = [120, 110, 100, 90, 80], extra = 3) => {
   const f = Fan.newState(1);
   f.unlocked.bond = true;
@@ -19,21 +19,21 @@ const setup = (lvs = [120, 110, 100, 90, 80], extra = 3) => {
 const X = i => IDS[5 + i];   // 기준 밖 영웅
 
 test('bond_unlock_and_slots', () => {
-  assert.equal(Fan.UNLOCK.bond, '4-36');
+  assert.equal(Fan.UNLOCK.bond, '4-30');
   const f = setup();
   assert.equal(Fan.bondSlots(f), 5);
   f.best = '8-1'; assert.equal(Fan.bondSlots(f), 6);
-  f.best = '20-40'; assert.equal(Fan.bondSlots(f), 9);
+  f.best = '20-45'; assert.equal(Fan.bondSlots(f), 9);
   const g = setup(); g.unlocked.bond = false;
   assert.equal(Fan.bondSlots(g), 0);
   assert.equal(Fan.bondPut(g, 0, X(0), NOW), false);
 });
 
-test('bond_level_min_of_top5', () => {
+test('bond_level_min_of_top4', () => {
   const f = setup();
-  assert.deepEqual(P(Fan.bondAnchors(f)).sort(), IDS.slice(0, 5).sort());
-  assert.equal(Fan.bondLevel(f), 80);
-  // 5명이 안 되면 0
+  assert.deepEqual(P(Fan.bondAnchors(f)).sort(), IDS.slice(0, 4).sort());
+  assert.equal(Fan.bondLevel(f), 90);
+  // 4명이 안 되면 0
   const g = setup([50, 40, 30], 0);
   assert.equal(Fan.bondLevel(g), 0);
   // 같은 레벨이면 전투력 순 · 결정론
@@ -49,7 +49,7 @@ test('bond_put_sets_level_of', () => {
   assert.equal(Fan.levelOf(f, id), 1);
   f.heroes[id].tier = 8;
   assert.ok(Fan.bondPut(f, 0, id, NOW));
-  assert.equal(Fan.levelOf(f, id), 80);
+  assert.equal(Fan.levelOf(f, id), 90);
   assert.equal(f.heroes[id].lv, 1);              // 실제 레벨은 그대로
   // 기준 영웅은 칸에 못 넣는다 · 같은 영웅 두 칸 금지
   assert.equal(Fan.bondPut(f, 1, IDS[0], NOW), false);
@@ -62,10 +62,10 @@ test('bond_put_sets_level_of', () => {
 
 test('bond_respects_tier_cap', () => {
   const f = setup([130, 130, 125, 122, 120]);
-  const id = X(0); f.heroes[id].tier = 2;   // 상한 100
+  const id = X(0); f.heroes[id].tier = 2;   // 상한 90
   Fan.bondPut(f, 0, id, NOW);
-  assert.equal(Fan.bondLevel(f), 120);
-  assert.equal(Fan.levelOf(f, id), 100);
+  assert.equal(Fan.bondLevel(f), 122);
+  assert.equal(Fan.levelOf(f, id), 90);
   // 실제 레벨이 더 높으면 실제 레벨
   const g = setup([30, 30, 30, 30, 30]);
   g.heroes[X(0)].lv = 25; g.heroes[X(0)].tier = 0;
@@ -80,8 +80,8 @@ test('bond_take_cooldown', () => {
   Fan.bondPut(f, 0, X(0), NOW);
   assert.ok(Fan.bondTake(f, 0, NOW));
   assert.equal(Fan.levelOf(f, X(0)), 1);
-  assert.equal(f.bond.slots[0].cdUntil, NOW + DAY);
-  assert.equal(Fan.bondPut(f, 0, X(1), NOW + DAY - 1), false);
+  assert.equal(f.bond.slots[0].cdUntil, NOW + DAY / 2);
+  assert.equal(Fan.bondPut(f, 0, X(1), NOW + DAY / 2 - 1), false);
   assert.ok(Fan.bondPut(f, 1, X(1), NOW));        // 다른 칸은 된다
   assert.equal(Fan.bondTake(f, 2, NOW), false);    // 빈 칸
   // 다이아로 건너뛴다
@@ -92,9 +92,9 @@ test('bond_take_cooldown', () => {
   assert.equal(f.cur.dia, 0);
   assert.equal(Fan.bondSkip(f, 0, NOW), false);    // 쿨타임 없으면 못 건너뜀
   assert.ok(Fan.bondPut(f, 0, X(0), NOW));
-  // 24시간 지나면 그냥 넣는다
+  // 12시간 지나면 그냥 넣는다
   Fan.bondTake(f, 2 - 1, NOW);
-  assert.ok(Fan.bondPut(f, 1, X(2), NOW + DAY));
+  assert.ok(Fan.bondPut(f, 1, X(2), NOW + DAY / 2));
 });
 
 test('bond_promoted_anchor_frees_slot', () => {
@@ -119,10 +119,10 @@ test('bond_stats_use_shared_level', () => {
   Fan.bondPut(f, 0, id, NOW);
   assert.ok(Fan.power(f, id) > p0);
   assert.ok(Fan.teamPower(f) > t0);
-  assert.equal(s0, 0); assert.ok(Fan.skillLevel(f, id, 2) > 0);   // 41레벨 스킬이 열린다
+  assert.equal(s0, 0); assert.ok(Fan.skillLevel(f, id, 2) > 0);   // 30레벨 스킬이 열린다
   // 전투 사양도 공유 레벨
   const at = Fan.stats(f, id);
-  const ref = Fan.newState(1); Fan.addCopy(ref, id); ref.heroes[id].tier = 8; ref.heroes[id].lv = 80;
+  const ref = Fan.newState(1); Fan.addCopy(ref, id); ref.heroes[id].tier = 8; ref.heroes[id].lv = 90;
   assert.deepEqual(P(at), P(Fan.stats(ref, id)));
 });
 
@@ -168,16 +168,16 @@ test('bond_anchor_cache_matches_fresh', () => {
   // 장비: 같은 레벨에서 장비가 순위를 바꾼다
   const g = setup([100, 100, 100, 100, 100], 1);
   g.heroes[X(0)].lv = 100;
-  const it = Fan.makeGear(g, '20-40', G.rng(5)); g.gearInv.push(it);
+  const it = Fan.makeGear(g, '20-45', G.rng(5)); g.gearInv.push(it);
   for (let k = 0; k < 4; k++) {
-    const x = Fan.makeGear(g, '20-40', G.rng(10 + k)); g.gearInv.push(x);
+    const x = Fan.makeGear(g, '20-45', G.rng(10 + k)); g.gearInv.push(x);
   }
   for (const x of g.gearInv) if (FD.HERO[X(0)].type === x.type) Fan.equip(g, X(0), x.uid);
   assert.deepEqual(P(Fan.bondAnchors(g)), P(Fan.bondAnchorsFresh(g)));
 });
 
 test('bond_gear_promotion_frees_slot', () => {
-  const f = setup([100, 100, 100, 100, 100], 0);
+  const f = setup([100, 100, 100, 100], 0);
   // 기본 능력이 가장 약한 ssr(기준 밖)
   const id = IDS.slice(5).sort((a, b) => FD.powerOf(FD.HERO[a].base) - FD.powerOf(FD.HERO[b].base))[0];
   Fan.addCopy(f, id); f.heroes[id].lv = 100; f.heroes[id].tier = 8;
@@ -186,9 +186,9 @@ test('bond_gear_promotion_frees_slot', () => {
   // 강한 장비를 잔뜩 껴서 같은 레벨 순위에서 기준에 든다
   let seed = 1;
   while (!Fan.bondAnchorsFresh(f).includes(id) && seed < 400) {
-    const it = Fan.makeGear(f, '20-40', G.rng(seed++));
+    const it = Fan.makeGear(f, '20-45', G.rng(seed++));
     f.gearInv.push(it);
-    if (it.type === FD.HERO[id].type) { it.star = G.FD.GEAR.MAX_STAR; Fan.equip(f, id, it.uid); }
+    if (it.type === FD.HERO[id].type) { it.q = G.FD.GEAR.QUALITY.length - 1; it.star = G.FD.GEAR.MAX_STAR; Fan.equip(f, id, it.uid); }
   }
   assert.ok(Fan.bondAnchors(f).includes(id), 'promoted by gear');
   assert.equal(f.bond.slots[0].id, null);
@@ -213,10 +213,11 @@ test('bond_view_helpers', () => {
   assert.equal(Fan.bondCanPut(f, IDS[0]), false);   // 기준
   assert.equal(Fan.bondCanPut(f, X(0)), true);
   assert.equal(Fan.bondReady(f, NOW), true);
-  f.best = '4-36'; assert.equal(Fan.bondNextSlotAt(f), 8);
+  f.best = '4-30'; assert.equal(Fan.bondNextSlotAt(f), 8);
   f.best = '20-1'; assert.equal(Fan.bondNextSlotAt(f), null);
-  f.best = '4-36';
+  f.best = '4-30';
   for (let i = 0; i < 3; i++) assert.ok(Fan.bondPut(f, i, X(i), NOW));
+  assert.ok(Fan.bondPut(f, 3, IDS[4], NOW));      // 다섯째(기준 밖)
   assert.equal(Fan.bondCanPut(f, X(0)), false);   // 이미 칸에
   assert.equal(Fan.bondReady(f, NOW), false);     // 넣을 영웅이 없다
   f.unlocked.bond = false; assert.equal(Fan.bondCanPut(f, X(0)), false);
@@ -226,7 +227,7 @@ test('bond_view_helpers', () => {
 test('best_team_skips_bonded', () => {
   const G2 = loadAll(), F = G2.Fan, D = G2.FD;
   const f = F.newGame(1, 1);
-  f.unlocked.bond = true; f.best = '4-36';
+  f.unlocked.bond = true; f.best = '4-30';
   const ssr = D.HEROES.filter(x => x.rarity === 'ssr').map(x => x.id).slice(0, 7);
   for (const id of ssr) F.addCopy(f, id);
   for (const id of Object.keys(f.heroes)) f.heroes[id].lv = 50;

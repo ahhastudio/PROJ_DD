@@ -2,6 +2,7 @@
 // 상점 · 우편 (Stage 2 Task 5)
 const test = require('node:test');
 const assert = require('node:assert');
+const BT = require('./banned_terms');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const Fan = G.Fan, FD = G.FD;
@@ -56,24 +57,24 @@ test('shop_refresh_free_then_dia', () => {
   const f = Fan.newGame(3, NOW);
   f.cur.dia = 1000;
   const l0 = JSON.stringify(P(Fan.shopList(f, NOW)));
-  const r1 = Fan.shopRefresh(f, NOW);
+  const r1 = Fan.shopReroll(f, NOW);
   assert.ok(r1 && r1.free && f.cur.dia === 1000);
   assert.notEqual(JSON.stringify(P(Fan.shopList(f, NOW))), l0);
-  const r2 = Fan.shopRefresh(f, NOW);
+  const r2 = Fan.shopReroll(f, NOW);
   assert.ok(r2 && !r2.free && r2.cost > 0);
   assert.equal(f.cur.dia, 1000 - r2.cost);
-  const r3 = Fan.shopRefresh(f, NOW);
+  const r3 = Fan.shopReroll(f, NOW);
   assert.ok(r3.cost > r2.cost);   // 오를수록 비싸다
   f.cur.dia = 0;
-  assert.equal(Fan.shopRefresh(f, NOW), null);
+  assert.equal(Fan.shopReroll(f, NOW), null);
   // 새로 고치면 산 칸 표시가 풀린다
   f.cur.gold = 1e6; f.cur.dia = 1e4;
-  Fan.shopBuy(f, 0, NOW); Fan.shopRefresh(f, NOW);
+  Fan.shopBuy(f, 0, NOW); Fan.shopReroll(f, NOW);
   assert.ok(!Fan.shopList(f, NOW)[0].bought);
   // 다음 날 무료 1회가 돌아온다 (시계가 뒤로 가도 되돌아가지 않는다)
   const d = f.cur.dia;
-  assert.ok(Fan.shopRefresh(f, at(3, 1)).free && f.cur.dia === d);
-  assert.ok(!Fan.shopRefresh(f, at(2, 20)).free);
+  assert.ok(Fan.shopReroll(f, at(3, 1)).free && f.cur.dia === d);
+  assert.ok(!Fan.shopReroll(f, at(2, 20)).free);
 });
 
 test('shop_clock_back_keeps_window', () => {
@@ -171,8 +172,10 @@ test('mail_texts_ko_en_zh', () => {
   for (const n of Fan.NOTICES) keys.push('fan.mail.' + n.key + '.t', 'fan.mail.' + n.key + '.b');
   for (const id of Fan.SHOP.kinds) keys.push('fan.shop.' + id);
   for (const lang of ['ko', 'en', 'zh']) assert.deepEqual(keys.filter(k => !G.LANG[lang][k]), [], lang);
-  const bad = /afk|lilith|tavern|resonat|crystal|labyrinth|bounty|fast reward|wishlist|celestial|hypogean|idle/i;
-  for (const k of keys) assert.ok(!bad.test(G.LANG.en[k]), k);
+  // 금지어는 해시로만(test/banned_terms.js) — 다른 게임 고유 용어 11개 + 'idle'
+  const bad = ['3.528d829bd4dd5110', '6.e3677635d58ff95e', '6.34a7065a2e12eb81', '7.0f9d030be8b90597', '7.60a0f78b507f6249', '9.d9e15dc426dd9979',
+    '6.721152d9d7ea07f8', '11.1a4fd7346a750f02', '8.cfee7c93184525ae', '9.0cbb043abe19b54d', '8.4b20b1dbf49b1077', '4.4fb62348858c2f6f'];
+  for (const k of keys) assert.deepStrictEqual(BT.findSub(G.LANG.en[k], bad), [], k);
 });
 
 test('save_compat_shop_mail', () => {
@@ -229,7 +232,7 @@ test('shop_flyer_priced_near_recruit', () => {
   // 새로고침으로도 전단이 싸지지 않는다
   f.cur.dia = 1e5;
   for (let i = 0; i < 20; i++) {
-    Fan.shopRefresh(f, NOW);
+    Fan.shopReroll(f, NOW);
     for (const s of Fan.shopList(f, NOW)) if (s.give && s.give.flyer) assert.ok(s.price.dia / s.give.flyer >= 0.85 * Fan.RECRUIT.dia);
   }
 });
@@ -260,6 +263,6 @@ test('shop_slots_cached', () => {
   const f = Fan.newGame(1, NOW);
   assert.strictEqual(Fan.shopList(f, NOW)[4].gear.q, Fan.shopList(f, NOW)[4].gear.q);
   const a = Fan.shopList(f, NOW);
-  Fan.shopRefresh(f, NOW);
+  Fan.shopReroll(f, NOW);
   assert.notEqual(JSON.stringify(P(Fan.shopList(f, NOW))), JSON.stringify(P(a)));
 });

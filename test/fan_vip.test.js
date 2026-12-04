@@ -15,13 +15,13 @@ test('vip_zero_legit', () => {
   assert.deepEqual(P({ s: p.supplyH, r: p.rushExtra, x: p.speed3 }), { s: 0, r: 0, x: false });
   assert.equal(Fan.VIP.length, 16);
   for (let i = 1; i < 16; i++) assert.ok(Fan.VIP[i].exp > Fan.VIP[i - 1].exp);
-  // 1단계 값 그대로: 상한 12시간 · 긴급 보급 무료 1 + 유료 3
+  // 1단계 값 그대로: 상한 16시간 · 긴급 보급 무료 1 + 유료 2
   f.supplyAt = NOW - 30 * 3600 * 1000;
-  assert.equal(Fan.supplyPending(f, NOW).sec, 12 * 3600);
+  assert.equal(Fan.supplyPending(f, NOW).sec, 16 * 3600);
   f.unlocked.rush = true;
   const costs = [];
-  for (let i = 0; i < 4; i++) { costs.push(Fan.rushCost(f, NOW)); f.daily.rush = i + 1; }
-  assert.deepEqual(costs, [0, 50, 80, 100]);
+  for (let i = 0; i < 3; i++) { costs.push(Fan.rushCost(f, NOW)); f.daily.rush = i + 1; }
+  assert.deepEqual(costs, [0, 60, 120]);
   assert.equal(Fan.rushCost(f, NOW), null);
   // 속도 3은 혜택 없이는 안 된다
   f.auto.speed = 3; assert.equal(Fan.speedMul(f), 2);
@@ -37,11 +37,11 @@ test('vip_perks_affect_supply_and_rush', () => {
   const p = Fan.vipPerks(f);
   assert.equal(p.supplyH, 12); assert.equal(p.rushExtra, 3); assert.ok(p.speed3);
   f.supplyAt = NOW - 100 * 3600 * 1000;
-  assert.equal(Fan.supplyPending(f, NOW).sec, 24 * 3600);
+  assert.equal(Fan.supplyPending(f, NOW).sec, 28 * 3600);
   f.unlocked.rush = true;
   let n = 0;
   while (Fan.rushCost(f, NOW) != null) { f.daily.rush = ++n; assert.ok(n < 20); }
-  assert.equal(n, 7);
+  assert.equal(n, 6);
   f.auto.speed = 3; assert.equal(Fan.speedMul(f), 3);
   // 중간 등급: 경계
   const g = Fan.newGame(1, NOW);
@@ -120,7 +120,7 @@ test('vip_edit_level_and_perks', () => {
   const m = MM({ vipEdit: true }, { vipEditLv: 12 });
   assert.equal(Fan.vipLevel(f, m), 12);
   f.supplyAt = NOW - 100 * 3600 * 1000;
-  assert.equal(Fan.supplyPending(f, NOW, m).sec, 24 * 3600);
+  assert.equal(Fan.supplyPending(f, NOW, m).sec, 28 * 3600);
   f.unlocked.rush = true;
   const n0 = (() => { let n = 0; for (let i = 0; i < 20; i++) { f.daily.rush = i; if (Fan.rushCost(f, NOW, m) == null) break; n++; } return n; })();
   const n1 = (() => { let n = 0; for (let i = 0; i < 20; i++) { f.daily.rush = i; if (Fan.rushCost(f, NOW) == null) break; n++; } return n; })();

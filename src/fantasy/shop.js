@@ -11,11 +11,11 @@ G.Fan = G.Fan || {};
   Fan.SHOP = {
     slots: 8, hours: 8, refreshCost: [30, 50, 80, 120, 160, 200], chGrow: 0.1,
     kinds: ['flyer', 'dust', 'stone', 'gold', 'gear', 'badge'],
-    flyer: [{ n: 1, dia: 270 }],   // 모집 회당 300 다이아(Fan.RECRUIT.dia)보다 아주 조금만 싸게. 창마다 1칸
+    flyer: [{ n: 1, dia: 225 }],   // 모집 회당 250 다이아(Fan.RECRUIT.dia)보다 아주 조금만 싸게. 창마다 1칸
     dust: [{ n: 20, gold: 900 }, { n: 60, gold: 2500 }],
     stone: [{ n: 30, gold: 800 }, { n: 100, gold: 2400 }],
     gold: [{ n: 5000, dia: 25 }, { n: 20000, dia: 90 }],
-    gearGold: 6000, gearDia: 120, badge: { n: 1, dia: 80 }, badgeChance: 0.25,
+    gearGold: 6000, gearDia: 120, badge: { n: 1, dia: 50 }, badgeChance: 0.25,
   };
   FD.addTextKeys(['fan.shop.title']);
   FD.addTextKeys(Fan.SHOP.kinds.map(k => 'fan.shop.' + k));
@@ -102,13 +102,13 @@ G.Fan = G.Fan || {};
   };
 
   // 다음 새로고침 값: 하루 첫 번째는 무료, 그 뒤 표(마지막 값에서 멈춤)
-  Fan.shopRefreshCost = (fan, now = Date.now()) => {
+  Fan.shopRerollCost = (fan, now = Date.now()) => {
     const s = roll(fan, now), C = Fan.SHOP.refreshCost;
     return s.refreshN < 1 ? 0 : C[Math.min(s.refreshN - 1, C.length - 1)];
   };
   // 새로고침: 같은 창에서 새 8칸(산 표시도 풀림). { free, cost } · 다이아가 모자라면 null
-  Fan.shopRefresh = (fan, now = Date.now()) => {
-    const cost = Fan.shopRefreshCost(fan, now), s = fan.shop;
+  Fan.shopReroll = (fan, now = Date.now()) => {
+    const cost = Fan.shopRerollCost(fan, now), s = fan.shop;
     if ((fan.cur.dia || 0) < cost) return null;
     fan.cur.dia -= cost;
     s.refreshN++; s.rerolls++; s.bought = {};

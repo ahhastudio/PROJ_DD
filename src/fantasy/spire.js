@@ -8,13 +8,13 @@ G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
 
-  // 상수(봇으로 조정, Task 9). 본 첨탑은 2-12 근처 강도에서 시작해 엔딩 무렵(20-40 권장 9.1만) 200층대 초반,
-  //   300층은 20-40 권장의 약 1.35배(12만대 — 최대 성장 진형 ≈ 14만)라 엔딩 뒤의 목표로 남는다.
+  // 상수(봇으로 조정, Task 9). 본 첨탑은 2-15 근처 강도에서 시작해 엔딩 무렵 200층 안팎,
+  //   꼭대기 250층은 20-45 권장보다 세서 엔딩 뒤의 목표로 남는다.
   Fan.SPIRE = {
-    floors: 300,
+    floors: 250,
     dailyFaction: 5,                                   // 진영 첨탑: 진영마다 하루 5층
-    main: { ref0: 12, refPer: 1.85 },                  // 기준 레벨 = ref0 + refPer × 층 (1층 ≈ 2-1, 300층 ≈ 567)
-    faction: { ref0: 140, refPer: 1.4 },               // 진영 첨탑은 진영 영웅만 쓰니 시작은 10-1보다 낮게, 300층은 본 첨탑 300층과 같게
+    main: { ref0: 12, refPer: 2.2 },                   // 기준 레벨 = ref0 + refPer × 층 (1층 ≈ 2-1, 250층 ≈ 562 — 20-45 권장의 약 1.17배)
+    faction: { ref0: 140, refPer: 1.4 },               // 진영 첨탑은 진영 영웅만 쓰니 시작은 10-1보다 낮게, 꼭대기는 본 첨탑 꼭대기에 가깝게
     floorReward: { gold: 120, goldPer: 8, dust: 1, dustPer: 0.05 },
     charmEvery: 25,                                    // 25층마다 처음 깰 때 부적 1
     milestone: { dia: 20, diaPer: 2, flyer: 5, gear: 1 },   // 10층마다: dia = 20 + 2 × (층/10 − 1), 장비 1점
@@ -35,7 +35,7 @@ G.Fan = G.Fan || {};
     const boss = floor % 10 === 0, elite = !boss && floor % 5 === 0;
     let ch, ref, fac;
     if (kind === 'main') {
-      ch = Math.min(FD.CHAPTERS, 2 + Math.floor((floor - 1) / 15));   // 2장 무리에서 시작해 20장 무리까지(286층 이후는 20장 무리)
+      ch = Math.min(FD.CHAPTERS, 2 + Math.floor((floor - 1) / 13));   // 2장 무리에서 시작해 20장 무리까지(235층 이후는 20장 무리)
       ref = C.main.ref0 + C.main.refPer * floor; fac = FD.chapterFaction(ch);
     } else {
       ch = FD.BASE_FACTIONS.indexOf(kind) + 1 + 4 * (Math.floor((floor - 1) / 60) % 5);   // 그 진영의 장 무리(5개)를 차례로
@@ -94,7 +94,7 @@ G.Fan = G.Fan || {};
   Fan.spireLive = fan => LIVE.get(fan) || null;
   Fan.spireClose = fan => { LIVE.delete(fan); };
 
-  // 지금 층(깬 층 + 1) 전투. 잠겼거나 300층이거나 오늘 한도를 다 썼거나 진형이 비면 null.
+  // 지금 층(깬 층 + 1) 전투. 잠겼거나 꼭대기(250층)이거나 오늘 한도를 다 썼거나 진형이 비면 null.
   // 돌려받은 bt를 화면이 G.FB.step으로 돌린다. seed는 호출한 쪽이 정한다(다시 도전이면 바꾼다).
   Fan.spireBattle = (fan, kind, seed, now = Date.now()) => {
     if (!canClimb(fan, kind, now)) return null;

@@ -6,8 +6,8 @@ G.Fan = G.Fan || {};
 
   // 해금(설계서 4-22). 3단계: 원정 수첩 · 심층 탐사 · 결투장 · 부적 · 전술 시험 · 거대 마수 사냥 · 동반수 · 애장 무기(「n장」 = 'n-1')
   Fan.UNLOCK = {
-    recruit: '1-12', awaken: '1-12', rush: '3-36', focus: '4-4', autoUlt: '2-1', spire: '2-12', spireFaction: '10-1', bond: '4-36', quests: '3-12',
-    journal: '2-1', delve: '2-4', duel: '2-28', charm: '6-4', puzzle: '6-40', hunt: '8-1', familiar: '8-1', keepsake: '10-1',
+    recruit: '1-15', awaken: '1-15', rush: '3-25', focus: '4-10', autoUlt: '2-1', spire: '2-15', spireFaction: '10-1', bond: '4-30', quests: '3-10',
+    journal: '2-1', delve: '2-10', duel: '2-25', charm: '6-10', puzzle: '6-30', hunt: '8-1', familiar: '8-1', keepsake: '10-1',
   };
 
   // 첫 클리어 보상 — 봇으로 맞춤(2026-12-01). 스테이지 번호에 비례하고 보스는 크게.

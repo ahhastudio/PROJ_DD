@@ -2,6 +2,7 @@
 // 일일 · 주간 임무 · 업적 · 출석 (Stage 2 Task 4)
 const test = require('node:test');
 const assert = require('node:assert');
+const BT = require('./banned_terms');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const Fan = G.Fan, FD = G.FD;
@@ -38,12 +39,12 @@ test('hooks_count_actions', () => {
   const id = Object.keys(f.heroes).find(h => Fan.awakenNeed(f, h) != null);
   f.heroes[id].copies = 99; Fan.awaken(f, id);
   Fan.rollGear(f, 2);
-  Fan.starUp(f, f.gearInv[0].uid);
+  Fan.starRise(f, f.gearInv[0].uid);
   Fan.dismantle(f, [f.gearInv[1].uid]);
   f.best = '1-1'; Fan.clearStage(f, '1-2');
   const T = f.total;
   assert.equal(T.claimSupply, 1); assert.equal(T.rush, 1); assert.equal(T.recruit, 10);
-  assert.equal(T.levelUp, 2); assert.equal(T.awaken, 1); assert.equal(T.starUp, 1); assert.equal(T.dismantle, 1); assert.equal(T.clear, 1);
+  assert.equal(T.levelUp, 2); assert.equal(T.awaken, 1); assert.equal(T.starRise, 1); assert.equal(T.dismantle, 1); assert.equal(T.clear, 1);
   // 실패한 행동은 세지 않는다
   f.cur.flyer = 0; f.cur.dia = 0; Fan.recruit(f, 10, G.rng(5));
   assert.equal(T.recruit, 10);
@@ -212,8 +213,19 @@ test('texts_ko_en_zh', () => {
     const miss = keys.filter(k => !G.LANG[lang][k]);
     assert.deepEqual(miss, [], lang);
   }
-  const bad = /afk|lilith|tavern|resonat|crystal|labyrinth|bounty|fast reward|wishlist|celestial|hypogean/i;
-  for (const k of keys) assert.ok(!bad.test(G.LANG.en[k]), k);
+  // 금지어는 해시로만(test/banned_terms.js) — 다른 게임 고유 용어 11개
+  const bad = ['3.528d829bd4dd5110', '6.e3677635d58ff95e', '6.34a7065a2e12eb81', '7.0f9d030be8b90597', '7.60a0f78b507f6249', '9.d9e15dc426dd9979',
+    '6.721152d9d7ea07f8', '11.1a4fd7346a750f02', '8.cfee7c93184525ae', '9.0cbb043abe19b54d', '8.4b20b1dbf49b1077'];
+  for (const k of keys) assert.deepStrictEqual(BT.findSub(G.LANG.en[k], bad), [], k);
+});
+
+test('old_star_counter_key_migrates', () => {
+  const f = Fan.newGame(1, NOW);
+  Fan.taskRoll(f, NOW);
+  f.total.starUp = 4; f.tasks.d.starUp = 2;
+  Fan.taskRoll(f, NOW);
+  assert.equal(f.total.starRise, 4); assert.equal(f.tasks.d.starRise, 2);
+  assert.ok(!('starUp' in f.total) && !('starUp' in f.tasks.d));
 });
 
 test('save_compat_tasks', () => {

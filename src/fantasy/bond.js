@@ -1,15 +1,15 @@
 'use strict';
-// 유대(레벨 공유) — 실제 레벨 상위 5명(기준)이 정하는 레벨을 유대 칸의 영웅이 따른다. DOM 없음.
-//   기준 레벨 = 기준 5명 중 최저 실제 레벨(5명이 안 되면 0).
+// 유대(레벨 공유) — 실제 레벨 상위 4명(기준)이 정하는 레벨을 유대 칸의 영웅이 따른다. DOM 없음.
+//   기준 레벨 = 기준 4명 중 최저 실제 레벨(4명이 안 되면 0).
 //   칸의 영웅 레벨 = max(실제 레벨, min(기준 레벨, 자기 단계 상한)). 칸의 영웅은 레벨업이 막힌다(각성은 된다).
-//   칸에서 빼면 그 칸은 24시간 쿨타임(다이아로 건너뜀). 칸의 영웅이 기준 5명에 들면 칸이 비고 쿨타임은 없다.
+//   칸에서 빼면 그 칸은 12시간 쿨타임(다이아로 건너뜀). 칸의 영웅이 기준 4명에 들면 칸이 비고 쿨타임은 없다.
 // 상태: fan.bond = { slots: [{ id: 영웅|null, cdUntil: ms }] } — 칸은 처음 쓸 때 bondSlots 수만큼 늘린다.
 G.Fan = G.Fan || {};
 (() => {
   const FD = G.FD, Fan = G.Fan;
 
   // 상수: 처음 5칸, 장 진행으로 +1(8 · 12 · 16 · 20장 도달)
-  Fan.BOND = { anchors: 5, slots0: 5, moreAt: [8, 12, 16, 20], cooldown: 86400000, skipDia: 100 };
+  Fan.BOND = { anchors: 4, slots0: 5, moreAt: [8, 12, 16, 20], cooldown: 43200000, skipDia: 100 };
   Fan.newBond = () => ({ slots: [] });
 
   const slotsOf = fan => (fan.bond && Array.isArray(fan.bond.slots) ? fan.bond.slots : []);
@@ -65,7 +65,7 @@ G.Fan = G.Fan || {};
     return Math.max(h.lv, Math.min(levelFrom(fan, an), FD.TIERS[h.tier].cap));
   };
 
-  // 칸의 영웅이 기준 5명에 들었으면 칸을 비운다(쿨타임 없음)
+  // 칸의 영웅이 기준 4명에 들었으면 칸을 비운다(쿨타임 없음)
   Fan.bondSync = fan => {
     const sl = slotsOf(fan);
     if (!sl.some(s => s && s.id)) return false;
