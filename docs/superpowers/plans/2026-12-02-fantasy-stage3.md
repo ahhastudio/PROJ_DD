@@ -13,17 +13,17 @@
 
 **Tech Stack:** 바닐라 JS 클래식 스크립트, `node --test test/*.test.js`(vm 로더, `test/helpers.js` ORDER), 화면 확인은 `tools/shot.cjs`.
 
-**Spec:** `docs/superpowers/specs/2026-12-01-fantasy-idle-design.md` 4-2(시그니처) · 4-10(유물 · 펫) · 4-13(미궁) · 4-14(시련) · 4-15(보스 토벌) · 4-16(가짜 아레나) · 4-17(패스) · 4-18(모드 상점 · 재화) · 4-21/4-22(해금 · 수치, 4-22가 앞 절보다 우선) · 3-1(봇 표). 1 · 2단계 판단 기록은 `docs/superpowers/plans/2026-12-01-fantasy-stage1-ledger.md` · `2026-12-02-fantasy-stage2-ledger.md`에 있다.
+**Spec:** `docs/superpowers/specs/2026-12-01-fantasy-idle-design.md` 4-2(애장 무기) · 4-10(부적 · 동반수) · 4-13(탐사) · 4-14(전술 시험) · 4-15(마수 사냥) · 4-16(가짜 결투장) · 4-17(수첩) · 4-18(모드 상점 · 재화) · 4-21/4-22(해금 · 수치, 4-22가 앞 절보다 우선) · 3-1(봇 표). 1 · 2단계 판단 기록은 `docs/superpowers/plans/2026-12-01-fantasy-stage1-ledger.md` · `2026-12-02-fantasy-stage2-ledger.md`에 있다.
 
 ## Global Constraints
 
-- **고유성**: 코드 키 · 데이터 · 영웅/스킬/부적/동반수 이름 · 화면 글자 어디에도 AFK를 떠올리게 하는 말을 쓰지 않는다(1단계 기록의 금지 목록 + 이번 단계: 미궁 · 시련 · 레이드 · 아레나 · 유물 · 펫 · 시그니처 · 패스와 그 영어 원어, 원작 유물/펫/보스 이름). 이번 단계에서 `UNLOCK_LATER`(안 쓰는 자리 표시, `arena` 등 포함)는 지운다.
+- **고유성**: 코드 키 · 데이터 · 영웅/스킬/부적/동반수 이름 · 화면 글자 어디에도 특정 상업 게임을 떠올리게 하는 말을 쓰지 않는다(1단계 금지 목록 + 이번 단계: 흔한 장르 용어 대신 우리 이름을 쓴다). 이번 단계에서 `UNLOCK_LATER`(안 쓰는 자리 표시, `arena` 등 포함)는 지운다.
 - **이번 단계 용어**(코드 키 — 컨트롤러 결정)
   - 미궁 = 「심층 탐사」(`delve`), 판 한정 버프 = 「축복」(`boon`)
   - 시련 = 「전술 시험」(`puzzle`)
   - 보스 토벌 = 「거대 마수 사냥」(`hunt`)
   - 가짜 아레나 = 「결투장」(`duel`)
-  - 유물 = 「부적」(`charm`), 펫 = 「동반수」(`familiar`), 시그니처 = 「애장 무기」(`keepsake`), 패스 = 「원정 수첩」(`journal`)
+  - 팀 장신구 = 「부적」(`charm`), 동료 짐승 = 「동반수」(`familiar`), 전용 무기 = 「애장 무기」(`keepsake`), 시즌 패스 = 「원정 수첩」(`journal`)
   - 모드 상점 = `modeShop`(`delve` · `hunt` · `duel` 세 칸)
 - **새 재화**(`FD.CURRENCIES`에 더한다 → `fan.cur.*` · `fan.ui.cur.*` 글 키와 `V.CUR_ICON` 아이콘이 함께 필요)
   - `coin` 탐사 주화, `trophy` 사냥 전리품, `medal` 결투 메달, `treat` 동반수 먹이, `ess1` · `ess2` · `ess3` 애장 정수(+1~10 · +11~20 · +21~30 구간마다 한 가지)
