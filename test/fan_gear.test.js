@@ -59,15 +59,15 @@ test('faction_bonus: 같은 신화 장비를 같은 진영이 끼면 1.3배', ()
 
 test('star_cap_5: 별은 5까지, 강화석과 골드를 쓴다', () => {
   const h = heroOf('str'), f = mkFan(h.id), it = item(f, { q: 1 });
-  assert.strictEqual(Fan.starUp(f, it.uid), false);   // 재료 없음
+  assert.strictEqual(Fan.starRise(f, it.uid), false);   // 재료 없음
   f.cur.stone = 1e6; f.cur.gold = 1e9;
   const cost = FD.GEAR.starCost(1, 1);
-  Fan.starUp(f, it.uid);
+  Fan.starRise(f, it.uid);
   assert.strictEqual(f.cur.stone, 1e6 - cost.stone);
   assert.strictEqual(f.cur.gold, 1e9 - cost.gold);
-  for (let i = 0; i < 10; i++) Fan.starUp(f, it.uid);
+  for (let i = 0; i < 10; i++) Fan.starRise(f, it.uid);
   assert.strictEqual(it.star, 5);
-  assert.strictEqual(Fan.starUp(f, it.uid), false);
+  assert.strictEqual(Fan.starRise(f, it.uid), false);
 });
 
 test('auto_equip_best: 칸마다 맞는 유형 중 가장 센 것', () => {

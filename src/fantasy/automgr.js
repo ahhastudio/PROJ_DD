@@ -116,7 +116,7 @@ G.FanAuto = G.FanAuto || {};
       }
     };
     buy();
-    if (Fan.shopRefreshCost(fan, now) === 0 && Fan.shopRefresh(fan, now)) buy();
+    if (Fan.shopRerollCost(fan, now) === 0 && Fan.shopReroll(fan, now)) buy();
   };
   // 모집: 전단 전부 · (spendDia면) 다이아 남김 위로 10회 · 증표 100 → ssr 하나를 정점까지
   S.recruit = (fan, now, c) => {
@@ -167,7 +167,7 @@ G.FanAuto = G.FanAuto || {};
     for (const [u] of worn) {
       for (;;) {
         const x = it(u), cost = x && GR.starCost(x.q, x.star + 1);
-        if (!cost || cost.gold > fan.cur.gold * 0.1 || !Fan.starUp(fan, u)) break;
+        if (!cost || cost.gold > fan.cur.gold * 0.1 || !Fan.starRise(fan, u)) break;
       }
     }
     // 분해: 안 낀 장비 중 칸 · 유형마다 점수 상위 1점만 남긴다

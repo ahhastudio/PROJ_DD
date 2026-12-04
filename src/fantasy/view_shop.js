@@ -1,6 +1,6 @@
 'use strict';
 // 잡화 상점(8칸 · 교체까지 남은 시간 · 새로 고침) · VIP 화면(등급표 · 「충전」→ 가짜 오류) · 가짜 결제 팝업(가짜 상품 카드).
-// 규칙은 shop.js(shopList · shopBuy · shopRefresh …) · vip.js(VIP · vipLevel · OFFERS · offerTrigger · offerMute · fakePurchase).
+// 규칙은 shop.js(shopList · shopBuy · shopReroll …) · vip.js(VIP · vipLevel · OFFERS · offerTrigger · offerMute · fakePurchase).
 // 진짜 결제는 없다: 「구매」는 늘 우스운 오류로 끝난다.
 G.FanShopView = G.FanShopView || {};
 G.FanVipView = G.FanVipView || {};
@@ -22,7 +22,7 @@ G.FanVipView = G.FanVipView || {};
 
   SV.render = (V, w) => {
     const fan = w.fan, now = G.FanView.gnow();
-    const list = G.Fan.shopList(fan, now), cost = G.Fan.shopRefreshCost(fan, now);
+    const list = G.Fan.shopList(fan, now), cost = G.Fan.shopRerollCost(fan, now);
     const left = A.hm((G.Fan.shopNextAt(now) - now) / 1000);
     V.rebuild(SV.head, JSON.stringify([G.lang]), () => A.head(V, G.t('fan.shop.title')));
     const sig = JSON.stringify([G.lang, list.map(o => [o.id, o.bought, o.gear && o.gear.q]), fan.shop.win, fan.shop.rerolls, cost, left,
@@ -39,7 +39,7 @@ G.FanVipView = G.FanVipView || {};
       h('div.fan-shkeeper', null, V.icon('shop', 'big')),
       h('div.grow', null, h('b', null, G.t('fan.shop.hello')), h('div.fan-sub', null, V.icon('clock'), ' ', G.t('fan.shop.next', { t: left }))),
       h('button.fan-btn.b.sm', { disabled: fan.cur.dia < cost, onclick: () => {
-        const r = G.Fan.shopRefresh(fan, G.FanView.gnow());
+        const r = G.Fan.shopReroll(fan, G.FanView.gnow());
         if (!r) { V.toast(G.t('fan.ui.noDia')); return; }
         G.Sfx && G.Sfx.play('minor');
         V.toast(G.t('fan.shop.refreshed')); V.dirty();

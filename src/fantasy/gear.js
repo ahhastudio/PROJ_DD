@@ -108,14 +108,14 @@ G.Fan = G.Fan || {};
     return true;
   };
 
-  Fan.starUp = (fan, uid) => {
+  Fan.starRise = (fan, uid) => {
     const it = find(fan, uid);
     if (!it || it.star >= GR.MAX_STAR) return false;
     const c = GR.starCost(it.q, it.star + 1);
     if (!c || fan.cur.stone < c.stone || fan.cur.gold < c.gold) return false;
     fan.cur.stone -= c.stone; fan.cur.gold -= c.gold;
     it.star++;
-    if (Fan.count) Fan.count(fan, 'starUp');
+    if (Fan.count) Fan.count(fan, 'starRise');
     if (Fan.actGold) Fan.actGold(fan, 'goldSpend', c);
     touch(fan);
     return true;

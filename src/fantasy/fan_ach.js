@@ -13,7 +13,7 @@ G.Fan = G.Fan || {};
     heroes: fan => Object.keys(fan.heroes).length,
     bond: fan => ((fan.bond && fan.bond.slots) || []).filter(s => s && s.id != null).length,
     awaken: total('awaken'), recruit: total('recruit'), farm: total('farm'), win: total('win'),
-    star: total('starUp'), quest: total('quest'), checkin: total('checkin'), level: total('levelUp'),
+    star: total('starRise'), quest: total('quest'), checkin: total('checkin'), level: total('levelUp'),
   };
 
   // 32개 — 시작값(Task 9에서 맞춤). 이름은 fan.ach.<id>, 설명은 fan.achd.<kind>({n})

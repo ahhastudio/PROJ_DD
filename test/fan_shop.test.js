@@ -57,24 +57,24 @@ test('shop_refresh_free_then_dia', () => {
   const f = Fan.newGame(3, NOW);
   f.cur.dia = 1000;
   const l0 = JSON.stringify(P(Fan.shopList(f, NOW)));
-  const r1 = Fan.shopRefresh(f, NOW);
+  const r1 = Fan.shopReroll(f, NOW);
   assert.ok(r1 && r1.free && f.cur.dia === 1000);
   assert.notEqual(JSON.stringify(P(Fan.shopList(f, NOW))), l0);
-  const r2 = Fan.shopRefresh(f, NOW);
+  const r2 = Fan.shopReroll(f, NOW);
   assert.ok(r2 && !r2.free && r2.cost > 0);
   assert.equal(f.cur.dia, 1000 - r2.cost);
-  const r3 = Fan.shopRefresh(f, NOW);
+  const r3 = Fan.shopReroll(f, NOW);
   assert.ok(r3.cost > r2.cost);   // 오를수록 비싸다
   f.cur.dia = 0;
-  assert.equal(Fan.shopRefresh(f, NOW), null);
+  assert.equal(Fan.shopReroll(f, NOW), null);
   // 새로 고치면 산 칸 표시가 풀린다
   f.cur.gold = 1e6; f.cur.dia = 1e4;
-  Fan.shopBuy(f, 0, NOW); Fan.shopRefresh(f, NOW);
+  Fan.shopBuy(f, 0, NOW); Fan.shopReroll(f, NOW);
   assert.ok(!Fan.shopList(f, NOW)[0].bought);
   // 다음 날 무료 1회가 돌아온다 (시계가 뒤로 가도 되돌아가지 않는다)
   const d = f.cur.dia;
-  assert.ok(Fan.shopRefresh(f, at(3, 1)).free && f.cur.dia === d);
-  assert.ok(!Fan.shopRefresh(f, at(2, 20)).free);
+  assert.ok(Fan.shopReroll(f, at(3, 1)).free && f.cur.dia === d);
+  assert.ok(!Fan.shopReroll(f, at(2, 20)).free);
 });
 
 test('shop_clock_back_keeps_window', () => {
@@ -232,7 +232,7 @@ test('shop_flyer_priced_near_recruit', () => {
   // 새로고침으로도 전단이 싸지지 않는다
   f.cur.dia = 1e5;
   for (let i = 0; i < 20; i++) {
-    Fan.shopRefresh(f, NOW);
+    Fan.shopReroll(f, NOW);
     for (const s of Fan.shopList(f, NOW)) if (s.give && s.give.flyer) assert.ok(s.price.dia / s.give.flyer >= 0.85 * Fan.RECRUIT.dia);
   }
 });
@@ -263,6 +263,6 @@ test('shop_slots_cached', () => {
   const f = Fan.newGame(1, NOW);
   assert.strictEqual(Fan.shopList(f, NOW)[4].gear.q, Fan.shopList(f, NOW)[4].gear.q);
   const a = Fan.shopList(f, NOW);
-  Fan.shopRefresh(f, NOW);
+  Fan.shopReroll(f, NOW);
   assert.notEqual(JSON.stringify(P(Fan.shopList(f, NOW))), JSON.stringify(P(a)));
 });

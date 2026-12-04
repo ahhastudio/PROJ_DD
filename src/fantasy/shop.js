@@ -102,13 +102,13 @@ G.Fan = G.Fan || {};
   };
 
   // 다음 새로고침 값: 하루 첫 번째는 무료, 그 뒤 표(마지막 값에서 멈춤)
-  Fan.shopRefreshCost = (fan, now = Date.now()) => {
+  Fan.shopRerollCost = (fan, now = Date.now()) => {
     const s = roll(fan, now), C = Fan.SHOP.refreshCost;
     return s.refreshN < 1 ? 0 : C[Math.min(s.refreshN - 1, C.length - 1)];
   };
   // 새로고침: 같은 창에서 새 8칸(산 표시도 풀림). { free, cost } · 다이아가 모자라면 null
-  Fan.shopRefresh = (fan, now = Date.now()) => {
-    const cost = Fan.shopRefreshCost(fan, now), s = fan.shop;
+  Fan.shopReroll = (fan, now = Date.now()) => {
+    const cost = Fan.shopRerollCost(fan, now), s = fan.shop;
     if ((fan.cur.dia || 0) < cost) return null;
     fan.cur.dia -= cost;
     s.refreshN++; s.rerolls++; s.bought = {};

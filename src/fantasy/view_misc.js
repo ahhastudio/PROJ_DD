@@ -136,7 +136,7 @@ G.FanMisc = G.FanMisc || {};
       worn ? h('div.fan-sub', null, G.t('fan.ui.wornBy', { name: V.heroName(worn) })) : null,
       h('div.fan-btns', null,
         ...(opts.actions || []).map(a => h('button.fan-btn.' + (a.cls || 'g'), { onclick: () => { a.fn(); close(); } }, a.label)),
-        cost ? h('button.fan-btn.b', { disabled: fan.cur.stone < cost.stone || fan.cur.gold < cost.gold, onclick: () => { if (G.Fan.starUp(fan, it.uid)) { close(); V.dirty(); M.gearInfo(V, it, opts); } } },
+        cost ? h('button.fan-btn.b', { disabled: fan.cur.stone < cost.stone || fan.cur.gold < cost.gold, onclick: () => { if (G.Fan.starRise(fan, it.uid)) { close(); V.dirty(); M.gearInfo(V, it, opts); } } },
           '★+1 ', V.cost(fan, 'stone', cost.stone), V.cost(fan, 'gold', cost.gold)) : null,
         !worn ? h('button.fan-btn.r', { onclick: () => { const r = G.Fan.dismantle(fan, [it.uid]); V.toast(G.t('fan.ui.dismantled', { n: r.stone })); close(); V.dirty(); } }, G.t('fan.ui.dismantle')) : null)));
   };
