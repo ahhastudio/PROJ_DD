@@ -31,7 +31,7 @@ function applyTune(G, tune) {
   }
 }
 
-function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH = 8, sliceMs = 2000, tune, verbose = false, trace = null } = {}) {
+function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH = 8, sliceMs = 2000, tune, verbose = false, trace = null, hook = null } = {}) {
   const G = loadAll();
   applyTune(G, tune);
   const Fan = G.Fan, FD = G.FD, Dev = G.Dev, MP = G.MP, C = G.Clock;
@@ -211,6 +211,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
       const mg = (s + CHECK_SEC) % MANAGE_SEC === 0;
       if (mg) { P.manage(fan, gnow(), rng); actions(); }
       check(mg);
+      if (hook) hook(w, onMin(), t, G);   // 관찰만(업적 시험 등) — 상태를 바꾸면 템포가 달라진다
       if (innerEnd == null && Fan.frontier(fan) == null) innerEnd = onMin();
       if (onSec % 600 === 0) incs.push({ min: onMin(), inc: Dev.income(w) });   // 10분마다 초당 수입(뻥튀기 경제 시험)
       if (trace) trace.push({ min: onMin(), earned: dev.stats.earned, inc: Dev.income(w), users: dev.users, base: Dev.basePlayersOf(w), pb: dev.pb, parts: dev.parts, speed: Dev.statsLine(w).dev.speed });
@@ -222,6 +223,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     if (t + away - awakeStart >= awake * HOUR) { away = Math.max(away, awakeStart + 24 * HOUR - t); awakeStart += 24 * HOUR; }
     t += away;
     const r = Dev.offline(w, away, t);
+    if (hook) hook(w, onMin(), t, G);
     if (r) { novel(r.ev); offDev += r.devSec; if (verbose && r.done.length) log.push(`[${onMin().toFixed(1)}m] offline done ${r.done.join(',')}`); }
   }
   return {

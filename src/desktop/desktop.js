@@ -232,7 +232,7 @@ G.Desktop = G.Desktop || {};
     el.replaceChildren(
       h('div.sm-h', { text: G.t('desk.pinned') }),
       h('div.sm-grid', null, ...pinned().map(ic => appBtn(ic.id, ic.img, ic.glyph, G.t(ic.labelKey))),
-        appBtn('settings', null, '⚙', G.t('set.title'))),
+        appBtn('achievements', null, '✦', G.t('ach.title')), appBtn('settings', null, '⚙', G.t('set.title'))),
       h('div.sm-foot', null, h('span.sm-user', null, h('i', { text: '◆' }), G.t('desk.user')),
         h('button.sm-power', { title: G.t('desk.power'), onclick: () => { DK.toggleStart(false); DK.toast(G.t('desk.powerMsg')); } }, h('i'))));
   };

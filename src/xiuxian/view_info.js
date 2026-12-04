@@ -44,8 +44,8 @@ G.XiuInfo = G.XiuInfo || {};
     box.append(h('div.subtabs', null, ...subs.map(([id, k]) => h('button' + (N.sub === id ? '.on' : ''), { onclick: () => { N.sub = id; view.refresh(); } }, G.t(k)))));
     if (N.sub === 'ach') {
       const done = w.ach || {};
-      box.append(h('p.hint', { text: G.t('ui.c.achN', { a: Object.keys(done).length, b: G.Ach.LIST.length }) }));
-      for (const a of G.Ach.LIST) box.append(h('div.ach' + (done[a.id] ? '.done' : ''), null,
+      box.append(h('p.hint', { text: G.t('ui.c.achN', { a: G.Ach.xiuDone(w), b: G.Ach.XIU.length }) }));
+      for (const a of G.Ach.XIU) box.append(h('div.ach' + (done[a.id] ? '.done' : ''), null,
         h('span.ach-ico', { text: done[a.id] ? '✦' : '◇' }), h('div', null, h('b', { text: G.t(a.key) }), h('small', { text: G.t(a.key + '.d') })), h('span.ach-mp', { text: '+' + G.fmt(a.mp) + ' MP' })));
     } else if (N.sub === 'item') {
       const groups = [['pill', Object.keys(G.D.PILLS)], ['herb', Object.keys(G.D.HERBS)], ['art', Object.keys(G.D.ARTIFACTS)], ['tech', G.D.TECHS.filter(t => t.r === 0 || t.element !== 'none' || t.grade !== 'yellow').map(t => t.id)]];

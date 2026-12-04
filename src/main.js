@@ -26,6 +26,7 @@
   G.WM.register(G.XiuView.app);
   G.WM.register(G.TRView.app);
   G.WM.register(G.SettingsView.app);
+  G.WM.register(G.AchView.app);   // 업적 창(시작 메뉴)
   G.WM.register(G.FanView.app);
   if (G.MPView) G.WM.register(G.MPView.app);
   if (G.DevView && world.dev) G.WM.register(G.DevView.app);
@@ -41,7 +42,7 @@
   if (G.DevInst && world.dev) G.DevInst.sync(world);   // 칸이 있는데 한 번도 안 연 작은 창이 있으면 연다
   // 수선 · 풍령야영을 숨긴 출시판에서는 그쪽 알림(해금 · 병목 · 발각 · 업적)을 띄우지 않는다(?legacy=1이면 그대로)
   const xiuOn = () => !G.Desktop.isHidden('xiuxian');
-  if (xiuOn()) { G.Xiu.checkUnlocks(world.xiu, []); G.Ach.check(world); }
+  if (xiuOn()) { G.Xiu.checkUnlocks(world.xiu, []); G.Ach.checkXiu(world); }
   G.GuideView.mount(document.getElementById('desktop'), world);
   // 오프라인 창 하나에 개발 도구 돈 · 분석 + (있으면) 수선 정산. 개발 도구 창 안의 띠는 닫을 때까지 남는다
   const devShown = devOff && G.DevView && (devOff.money >= 0.01 || devOff.pts >= 1);
@@ -71,7 +72,8 @@
     if (G.MPView) G.MPView.onEvents(events, world);
     if (G.MPCrash) G.MPCrash.onEvents(events, world);
     if (G.DevView && world.dev) G.DevView.onEvents(events, world);
-    if (xiuOn()) for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
+    if (xiuOn()) for (const a of G.Ach.checkXiu(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
+    G.AchView.toast(G.Ach.check(world, Date.now()));   // 출시판 업적: 늘(수선을 숨겨도). 첫 조각에서 불러온 저장 · 오프라인 정산으로 닿은 것도(많으면 한 줄로)
     G.WM.renderAll();
     if (G.MPCrash) G.MPCrash.render(world);
     G.Desktop.render();
