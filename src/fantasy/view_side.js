@@ -17,7 +17,7 @@ G.FanSide = G.FanSide || {};
     return !G.WM.isMobile() || G.WM.top(w.wm) === 'fantasy';
   };
 
-  // cfg: { visible() → bool, sky = 배경 장 번호, onFrame?(ctl, now) = 매 프레임(전투 중일 때만) }
+  // cfg: { visible() → bool, sky = 배경(장 번호 또는 battle_bg.js 테마 이름), onFrame?(ctl, now) = 매 프레임(전투 중일 때만) }
   Side.mount = (V, cfg) => {
     const ctl = { bt: null, scene: null, ended: false, last: 0, opts: null, cfg };
     ctl.cv = h('canvas.fan-cv');

@@ -1121,6 +1121,7 @@
     "fan.adv.checkin": "Check-in",
     "fan.adv.shop": "Shop",
     "fan.adv.mail": "Mail",
+    "fan.sc.quests": "Quests",
     "fan.adv.vip": "VIP",
     "fan.adv.d.spire": "Climb floor by floor",
     "fan.adv.d.spireFaction": "Faction heroes only",

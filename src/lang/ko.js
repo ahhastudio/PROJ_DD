@@ -1120,6 +1120,7 @@
     "fan.adv.checkin": "출석",
     "fan.adv.shop": "상점",
     "fan.adv.mail": "우편",
+    "fan.sc.quests": "의뢰",
     "fan.adv.vip": "VIP",
     "fan.adv.d.spire": "한 층씩 올라 보상을",
     "fan.adv.d.spireFaction": "진영 영웅만 오르는 탑",

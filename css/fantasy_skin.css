@@ -1,0 +1,345 @@
+/* 「방치 용사단」 겉모습 2층 — 캐주얼 판타지 방치 RPG 장르의 공통 문법(특정 게임 X)
+   · 크롬(위 막대 · 아래 탭 · 화면 머리): 짙은 남빛 금속판 + 금테
+   · 본문: 양피지 바탕 위에 금 모서리 장식이 붙은 안쪽 판(fan-card)
+   · 버튼: 위아래 두 톤 광택 · 아래 두께 · 누르면 내려감(금 = 주 버튼, 파랑 = 보조, 빨강 = 위험)
+   · 제목: 테두리 굵은 글자 · 리본 띠. 큰 아이콘은 view_icons.js
+   움직임(반짝 띠 · 배지 맥박)은 사양 fx 1 이상 · 「화면 효과 끄기」 꺼짐(.fan.calm 아님) · 움직임 줄이기 아님일 때만.
+   그림 GUI(assets/gui, pzUH 「Free Fantasy Game GUI」 CC0 — 잘라 색만 바꿈, LICENSE.txt): border-image 9칸 늘이기로 어느 폭에도 맞춘다.
+   · 팝업 = 뿔 장식 나무 창(win) · 안쪽 판 = 구리 리벳 테(card) · 짙은 판 = 리벳 나무판(board)
+   · 버튼 = 나무 테 광택 몸통(btn_*, 누르면 *_p) + 양옆 걸쇠(clasp, 늘이지 않는 따로 그림)
+   · 화면 제목 = 구리 리본 + 돌 명판(ribbon) · 재화 = 동그라미 달린 나무 막대(curbar) · 진행 = 홈 막대(track) + 채움(fill_*) */
+.fan, .win-fantasy {
+  --au-hi: #fff3b0; --au: #f4c24a; --au-d: #b9781a; --au-dd: #5e3a0c;
+  --ind0: #3a4c9e; --ind1: #27357a; --ind2: #1a2356; --ind3: #10163a;
+  --par0: #fffaea; --par1: #f6e6c0; --par-e: #a8763a; --brn: #5a3412;
+  --ink: #3a2a1e; --sub: #86694a;
+  /* 모서리 장식(금 꺾쇠 + 붉은 보석) — 네 귀퉁이 */
+  --orn-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%235e3a0c' stroke-width='3.6'/%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%23f4c24a' stroke-width='1.8'/%3E%3Ccircle cx='6.4' cy='6.4' r='3' fill='%23e3413c' stroke='%235e3a0c' stroke-width='1.2'/%3E%3Ccircle cx='5.5' cy='5.5' r='.9' fill='white'/%3E%3C/svg%3E");
+  --orn-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='matrix(-1 0 0 1 20 0)'%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%235e3a0c' stroke-width='3.6'/%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%23f4c24a' stroke-width='1.8'/%3E%3Ccircle cx='6.4' cy='6.4' r='3' fill='%23e3413c' stroke='%235e3a0c' stroke-width='1.2'/%3E%3C/g%3E%3Ccircle cx='12.7' cy='5.5' r='.9' fill='white'/%3E%3C/svg%3E");
+  --orn-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='matrix(1 0 0 -1 0 20)'%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%235e3a0c' stroke-width='3.6'/%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%23f4c24a' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --orn-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg transform='matrix(-1 0 0 -1 20 20)'%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%235e3a0c' stroke-width='3.6'/%3E%3Cpath d='M1.6 18V7.6a6 6 0 0 1 6-6H18' fill='none' stroke='%23f4c24a' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  --orns: var(--orn-tl) left top / 20px 20px no-repeat border-box, var(--orn-tr) right top / 20px 20px no-repeat border-box,
+          var(--orn-bl) left bottom / 20px 20px no-repeat border-box, var(--orn-br) right bottom / 20px 20px no-repeat border-box;
+  /* 남빛 금속판 · 금테 */
+  --metal: linear-gradient(var(--ind0), var(--ind1) 45%, var(--ind2));
+  --trim: 0 2px 0 var(--au-d), 0 3.5px 0 var(--au-dd);
+  /* 굵은 테두리 글자 */
+  --stroke-dk: #10163a;
+}
+
+/* ── 창 · 바탕 ── */
+.win-fantasy { background: var(--ind3); border-color: var(--ind3); }
+.win-fantasy .win-title { background: linear-gradient(#3e51a6, #222e6a); border-bottom: 2px solid var(--au-d); color: #fff1c0; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.win-fantasy:not(.active) .win-title { background: linear-gradient(#59649a, #3a4377); color: #d8dcf0; }
+.fan { color: var(--ink);
+  background:
+    radial-gradient(ellipse at 50% 40%, transparent 40%, rgba(0,0,0,.35)),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,.035) 0 2px, transparent 2px 14px),
+    linear-gradient(var(--ind1), var(--ind3)); }
+/* 본문 바탕: 양피지 */
+.fan-scroll, .fan-stsel {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(circle at 20% 30%, rgba(150,100,40,.06), transparent 30%),
+    radial-gradient(circle at 80% 70%, rgba(150,100,40,.07), transparent 35%),
+    linear-gradient(#efddb4, #e3c992);
+  scrollbar-color: rgba(94,58,12,.35) transparent; }
+/* 본문 테두리: 위 · 아래 크롬과 맞물리는 금선 + 안쪽 그늘 */
+.fan-main::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+  box-shadow: inset 3px 0 0 var(--ind2), inset -3px 0 0 var(--ind2), inset 4px 0 0 var(--au-d), inset -4px 0 0 var(--au-d), inset 0 10px 12px -8px rgba(0,0,0,.45), inset 0 -10px 12px -8px rgba(0,0,0,.4); }
+.fan-sub { color: var(--sub); }
+
+/* 큰 아이콘(view_icons.js) */
+.fan-gem { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; }
+.fan-gem svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* ── 안쪽 판: 구리 리벳 테(card.png, 속은 비어 있음) + 양피지 ── */
+.fan-card {
+  border: 0; border-radius: 9px; padding: 13px 15px;
+  border-image: url("../assets/gui/card.png") 22 / 13px stretch;
+  background: radial-gradient(ellipse at 50% 0, rgba(255,255,255,.7), transparent 65%), linear-gradient(var(--par0), var(--par1));
+  box-shadow: inset 0 -12px 18px -12px rgba(150,95,30,.35), 0 3px 0 rgba(60,35,10,.35), 0 5px 9px rgba(30,20,10,.16); }
+.fan-card.locked { background: linear-gradient(#ece3d0, #ddd0b6); color: var(--sub); }
+/* 판 머리: 갈색 굵은 글자 + 금 구분선 */
+.fan-h { color: var(--brn); padding-bottom: 6px; margin: -2px 0 9px; text-shadow: 0 1px 0 #fff6d8;
+  background: linear-gradient(90deg, transparent, var(--au-d) 10%, var(--au) 50%, var(--au-d) 90%, transparent) left bottom / 100% 2px no-repeat; }
+.fan-h > .fan-ico { color: #b06a1c; filter: drop-shadow(0 1px 0 #fff6d8); }
+.fan-num { font-family: var(--fd); font-size: 14px; color: var(--brn); padding: 0 8px; border-radius: 9px; background: rgba(94,58,12,.12); }
+
+/* ── 화면 제목: 구리 리본 + 돌 명판(ribbon.png — 양 끝 60px 고정, 가운데 명판만 늘어남) ── */
+.fan-ribbon { position: relative; display: flex; width: fit-content; max-width: 100%; margin: 2px auto 12px; filter: drop-shadow(0 3px 2px rgba(60,20,10,.3)); }
+.fan-ribbon b { display: block; box-sizing: border-box; height: 35px; min-width: 150px; padding: 5px 4px 0; border-style: solid; border-width: 0 60px;
+  border-image: url("../assets/gui/ribbon.png") 0 120 fill / 0 60px stretch;
+  font-family: var(--fd); font-weight: 800; font-synthesis: none; font-size: 19px; line-height: 21px; letter-spacing: .04em; text-align: center; white-space: nowrap;
+  color: #5a3412; text-shadow: 0 1px 0 #fff8e0, 0 -1px 0 rgba(90,52,18,.25); }
+
+/* ── 버튼: 나무 테 광택 몸통(9칸) + 양옆 걸쇠(::before, 늘이지 않음) · 누르면 눌린 그림 ── */
+.fan-btn { --bi: url("../assets/gui/btn_b.png"); --bp: url("../assets/gui/btn_b_p.png");
+  border: 2px solid transparent; border-radius: 12px; padding: 7px 15px 8px; color: #fff; background: none; box-shadow: none;
+  border-image: var(--bi) 24 fill / 12px stretch;
+  text-shadow: 0 2px 0 rgba(10,20,50,.8), 1px 0 0 rgba(10,20,50,.75), -1px 0 0 rgba(10,20,50,.75), 0 -1px 0 rgba(10,20,50,.6); }
+.fan-btn::before { left: -1px; right: -1px; top: 0; bottom: 0; height: auto; border-radius: 0; z-index: -1;
+  background: url("../assets/gui/clasp_l.png") left center / 7.5px 15px no-repeat, url("../assets/gui/clasp_r.png") right center / 7.5px 15px no-repeat; }
+.fan-btn:active:not(:disabled) { border-image-source: var(--bp); transform: translateY(1px); box-shadow: none; filter: none; }
+.fan-btn.y { --bi: url("../assets/gui/btn_y.png"); --bp: url("../assets/gui/btn_y_p.png"); background: none; color: #fff;
+  text-shadow: 0 2px 0 #6b3206, 1px 0 0 #6b3206, -1px 0 0 #6b3206, 0 -1px 0 #6b3206, 1px 1px 0 #6b3206, -1px 1px 0 #6b3206; }
+.fan-btn.b { --bi: url("../assets/gui/btn_b.png"); --bp: url("../assets/gui/btn_b_p.png"); background: none; }
+.fan-btn.g { --bi: url("../assets/gui/btn_g.png"); --bp: url("../assets/gui/btn_g_p.png"); background: none;
+  text-shadow: 0 2px 0 #1f3a08, 1px 0 0 #1f3a08, -1px 0 0 #1f3a08, 0 -1px 0 #1f3a08; }
+.fan-btn.r { --bi: url("../assets/gui/btn_r.png"); --bp: url("../assets/gui/btn_r_p.png"); background: none;
+  text-shadow: 0 2px 0 #4a0a0e, 1px 0 0 #4a0a0e, -1px 0 0 #4a0a0e, 0 -1px 0 #4a0a0e; }
+.fan-btn.sm { padding: 4px 11px 5px; border-radius: 10px; box-shadow: none; border-image-width: 10px; }
+.fan-btn.sm::before { background-size: 6px 12px, 6px 12px; }
+.fan-btn.sm:active:not(:disabled) { box-shadow: none; transform: translateY(1px); }
+.fan-btn.wide { padding: 10px 12px 11px; }
+.fan-btn.wide::before, .fan-btn.big::before { background-size: 9px 18px, 9px 18px; }
+.fan-btn.big { border-radius: 14px; border-image-width: 14px; }
+/* 못 누름: 회색 돌 몸통(흐림 필터 대신) */
+.fan-btn:disabled { --bi: url("../assets/gui/btn_off.png"); filter: none; opacity: 1; color: #7d858c; text-shadow: 0 1px 0 rgba(255,255,255,.85); }
+.fan-btn:disabled .fan-cost { background: rgba(60,70,80,.12); color: #7d858c; text-shadow: none; }
+.fan-btn.off { filter: saturate(.35) brightness(.95); opacity: .85; }
+.fan-btn .fan-cost { background: rgba(20,10,30,.28); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.6); }
+/* 아이콘 버튼: 밝은 돌 몸통 */
+.fan-icon-btn { border: 0; border-radius: 9px; background: none; color: var(--brn); box-shadow: none; border-image: url("../assets/gui/btn_off.png") 24 fill / 11px stretch; }
+.fan-icon-btn:active { box-shadow: none; transform: translateY(1px); }
+.fan-cost { background: rgba(94,58,12,.1); }
+/* 진행 막대: 나무 홈(track.png) + 광택 채움(fill_*.png) */
+.fan-prog { height: 18px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible;
+  border-image: url("../assets/gui/track.png") 0 18 fill / 0 9px stretch; }
+.fan-prog i { top: 3px; bottom: 4px; left: 3px; max-width: calc(100% - 6px); border-radius: 0; box-shadow: none; background: none;
+  border-image: url("../assets/gui/fill_g.png") 0 13 fill / 0 5px stretch; }
+.fan-prog.full i { background: none; border-image-source: url("../assets/gui/fill_y.png"); }
+.fan-prog em { line-height: 17px; color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
+
+/* 주 버튼 반짝 띠 */
+.fan-actbar .chal::after, .fan-rbtns .fan-btn.y::after, .fan-btn.wide.y::after, .fan-end .fan-btn.y::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.85) 48%, rgba(255,255,255,.2) 54%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 130% 0; }
+:is(#desktop.fx-1, #desktop.fx-2, #desktop.fx-3) .fan:not(.calm) :is(.fan-actbar .chal, .fan-rbtns .fan-btn.y:not(:disabled), .fan-btn.wide.y:not(:disabled), .fan-end .fan-btn.y)::after { opacity: 1; animation: fanSweep 2.8s ease-in-out infinite; }
+@keyframes fanSweep { 0%, 50% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+
+/* ── 위 막대: 대장 초상 · 레벨 · 전투력 + 재화 알약 ── */
+.fan-top { min-height: 50px; padding: 4px 6px 5px; gap: 6px; border-bottom: 0; background: var(--metal);
+  box-shadow: inset 0 1px 0 rgba(170,195,255,.45), var(--trim), 0 6px 8px rgba(0,0,0,.35); }
+.fan-me { flex: none; white-space: nowrap; display: flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; min-width: 0; }
+.fan-me .av { position: relative; flex: none; width: 42px; height: 42px; border-radius: 50%; padding: 2px; box-sizing: border-box;
+  background: conic-gradient(from 200deg, var(--au-hi), var(--au) 25%, var(--au-d) 50%, var(--au) 75%, var(--au-hi));
+  box-shadow: 0 0 0 1.5px var(--au-dd), 0 2px 0 var(--au-dd), 0 3px 5px rgba(0,0,0,.4); }
+.fan-me .av .fan-pic { width: 38px !important; height: 38px !important; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #8fb0ff, #2c3c8a 75%); box-shadow: inset 0 0 0 1.5px var(--au-dd); }
+.fan-me .lv { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 20px; padding: 0 4px; height: 14px; box-sizing: border-box; border-radius: 7px;
+  background: linear-gradient(#6fd0ff, #1f6fd0); border: 1.5px solid var(--ind3); color: #fff; font-family: var(--fd); font-size: 10.5px; line-height: 11px; text-align: center; text-shadow: 0 1px 0 #0b2a60; }
+.fan-me .info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.fan-me .vip { padding: 0 5px; border-radius: 4px; background: linear-gradient(#fff2a0, #f0b030 50%, #c47a10); color: #4a2200; font-family: var(--fd); font-size: 10px; line-height: 13px; font-style: italic; border: 1px solid var(--au-dd); }
+.fan-power { padding: 1px 6px 1px 1px; gap: 2px; border-radius: 4px 10px 10px 4px; background: linear-gradient(rgba(0,0,0,.5), rgba(0,0,0,.3)); border: 1px solid rgba(255,214,120,.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12); color: #ffe9a0; font-size: 13.5px; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.fan-power .pw { width: 17px; height: 17px; }
+.fan-power.whale { border-radius: 4px 10px 10px 4px; }
+.fan-curs { gap: 3px; min-width: 0; }
+/* 재화: 동그라미 달린 나무 막대(curbar.png — 왼쪽 동그라미 25px 고정) · 아이콘은 동그라미 안 */
+.fan-cur { height: 24px; padding: 0 8px 0 0; margin-left: 2px; border: 0; border-radius: 12px; background: none; box-shadow: none; font-size: 12px; gap: 2px;
+  border-image: url("../assets/gui/curbar.png") 0 18 0 50 fill / 0 9px 0 25px stretch; }
+.fan-cur .fan-ico { width: 19px; height: 19px; margin: 0 2px 0 3px; filter: drop-shadow(0 1px 0 rgba(0,0,0,.5)); }
+.fan-cur b { padding-left: 2px; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.fan-cur.hasplus { padding-right: 1px; }
+.fan-cur .plus { flex: none; width: 18px; height: 18px; margin-left: 3px; padding: 0; border-radius: 50%; border: 1.5px solid var(--au-dd); display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(circle at 40% 30%, #fffbd0, #ffcf3a 50%, #c47a10); color: #5a2c00; font: 900 15px/1 var(--fb); text-shadow: 0 1px 0 rgba(255,255,255,.6); box-shadow: 0 1px 0 var(--au-dd); }
+.fan-cur .plus:active { transform: scale(.88); }
+
+/* ── 아래 탭: 리벳 나무판(board.png) 위 파란 몸통 칸 · 고른 칸은 금빛 몸통으로 솟는다 ── */
+.fan-nav { gap: 4px; padding: 8px 8px 8px; border-top: 0; background: #3b2a1c; border-image: url("../assets/gui/board.png") 22 fill / 11px stretch;
+  box-shadow: 0 -3px 6px rgba(0,0,0,.35); }
+.fan-tab { gap: 0; padding: 3px 0 4px; border: 0; border-radius: 10px; color: #e6f1ff; font-size: 12.5px; background: none; box-shadow: none;
+  border-image: url("../assets/gui/btn_b.png") 24 fill / 11px stretch; filter: saturate(.8) brightness(.92);
+  text-shadow: 0 1px 0 #0b2246, 1px 0 0 #0b2246, -1px 0 0 #0b2246, 0 -1px 0 #0b2246; transition: transform .12s; }
+.fan-tab .tb { display: grid; place-items: center; height: 34px; }
+.fan-tab .fan-gem { width: 32px; height: 32px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)) saturate(.75) brightness(.9); transition: transform .12s; }
+.fan-tab .tl { line-height: 15px; }
+.fan-tab.on { color: #fff; transform: translateY(-7px); filter: drop-shadow(0 0 7px rgba(255,200,60,.55)); background: none; box-shadow: none;
+  border-image-source: url("../assets/gui/btn_y.png"); }
+.fan-tab.on .fan-gem { filter: drop-shadow(0 2px 0 rgba(90,44,0,.5)); transform: scale(1.22) translateY(-3px); }
+.fan-tab.on .tl { -webkit-text-stroke: 3px #6b3206; paint-order: stroke fill; text-shadow: 0 1px 0 #6b3206; }
+.fan-tab.dot::after { top: -4px; right: 8%; width: 16px; height: 16px; content: '!'; display: grid; place-items: center; color: #fff; font: 900 11px/1 var(--fb); text-shadow: none;
+  background: radial-gradient(circle at 40% 30%, #ff9a9a, #ff2a3e 55%, #b0101e); border: 1.5px solid #fff; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+
+/* ── 화면 머리(모험 화면 · 스테이지 고르기) ── */
+.fan-advhead, .fan-sthead { border-bottom: 0; background: var(--metal); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(170,195,255,.4), var(--trim), 0 6px 8px rgba(0,0,0,.25); }
+.fan-advhead b, .fan-sthead b { color: #fff3c4; -webkit-text-stroke: 3.5px var(--stroke-dk); paint-order: stroke fill; text-shadow: 0 2px 0 var(--stroke-dk); letter-spacing: .02em; }
+.fan-advhead { position: relative; z-index: 2; }
+.fan-sthead { margin-bottom: 14px; top: -10px; }
+
+/* ── 전투 장면: 이름표 · 바로 가기 · 조작 ── */
+.fan-stagebar .sn { border-radius: 6px 14px 14px 6px; background: linear-gradient(rgba(26,35,86,.92), rgba(16,22,58,.92)); border: 1.5px solid var(--au); box-shadow: 0 0 0 1.5px var(--au-dd), 0 3px 4px rgba(0,0,0,.35); text-shadow: 0 1px 0 #000; }
+.fan-stagebar .sn > b { border-radius: 4px; border-color: var(--au-dd); background: linear-gradient(#fff4a6, #ffd23f 46%, #f5a522 54%, #e48a10); color: #fff; -webkit-text-stroke: 2.5px #6b3206; paint-order: stroke fill; }
+.fan-stagebar .sp { background: rgba(10,14,40,.82); border-color: rgba(255,214,120,.45); }
+.fan-short { display: flex; gap: 6px; margin-top: 1px; pointer-events: auto; }
+.fan-sc { position: relative; flex: none; width: 44px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fan-sc .ring { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; transition: transform .08s;
+  background: radial-gradient(circle at 50% 30%, #5a74d8, #232f74 62%, #141a48);
+  box-shadow: 0 0 0 2px var(--au), 0 0 0 3.5px var(--au-dd), inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 4px rgba(0,0,0,.4), 0 4px 5px rgba(0,0,0,.4); }
+.fan-sc .fan-gem { width: 30px; height: 30px; filter: drop-shadow(0 1.5px 0 rgba(0,0,0,.45)); }
+.fan-sc:active .ring { transform: scale(.9); }
+.fan-sc .lb { display: block; position: relative; z-index: 1; margin-top: -5px; max-width: 54px; overflow: hidden; text-overflow: ellipsis; font-family: var(--fd); font-size: 11px; line-height: 13px; color: #fff; white-space: nowrap;
+  -webkit-text-stroke: 3px var(--stroke-dk); paint-order: stroke fill; }
+.fan-sc .n, .fan-sc.dot::after { position: absolute; top: -4px; right: -3px; min-width: 16px; height: 16px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; display: grid; place-items: center;
+  background: radial-gradient(circle at 40% 30%, #ff9a9a, #ff2a3e 55%, #b0101e); border: 1.5px solid #fff; color: #fff; font: 900 10px/1 var(--fb); box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.fan-sc.dot::after { content: ''; width: 14px; min-width: 0; height: 14px; }
+.fan-sc:has(.n)::after { display: none; }
+.fan-tog { border-color: var(--ind3); border-radius: 9px; background: linear-gradient(rgba(70,90,170,.95), rgba(30,40,100,.95)); color: #fff; text-shadow: 0 1px 0 #000;
+  box-shadow: 0 0 0 1.5px var(--au-d), 0 3px 0 var(--ind3), inset 0 1px 0 rgba(255,255,255,.35); }
+.fan-tog.on { color: #fff; background: linear-gradient(#fff4a6, #ffd23f 46%, #f5a522 54%, #e48a10); border-color: var(--au-dd); text-shadow: 0 1px 0 #6b3206, 1px 0 0 #6b3206, -1px 0 0 #6b3206, 0 -1px 0 #6b3206;
+  box-shadow: 0 0 0 1.5px var(--au-hi), 0 3px 0 var(--au-dd), 0 0 10px rgba(255,214,80,.7); }
+.fan-chest { border-color: var(--au-dd); border-radius: 10px; background: linear-gradient(rgba(26,35,86,.92), rgba(16,22,58,.92)); color: #ffe9a0; box-shadow: 0 0 0 1.5px var(--au), 0 3px 0 var(--au-dd), 0 4px 6px rgba(0,0,0,.35); text-shadow: 0 1px 0 #000; }
+.fan-chest .cbar { background: rgba(0,0,0,.5); border-color: rgba(255,214,120,.5); }
+.fan-chest .cbar i { background: linear-gradient(#fff4a6, #f5a522); }
+.fan-statbtn { border-color: var(--ind3); border-radius: 50%; background: radial-gradient(circle at 50% 30%, #5a74d8, #232f74 62%, #141a48); color: #fff;
+  box-shadow: 0 0 0 2px var(--au), 0 0 0 3.5px var(--au-dd), inset 0 2px 0 rgba(255,255,255,.35), 0 4px 5px rgba(0,0,0,.4); }
+/* 행동 줄: 나무판 */
+.fan-actbar { border-bottom: 0; background: #3b2a1c; border-image: url("../assets/gui/board.png") 22 fill / 11px stretch;
+  box-shadow: 0 -3px 6px rgba(0,0,0,.3); position: relative; z-index: 1; }
+.fan-sw { border-color: #22140a; border-radius: 10px; background: linear-gradient(#fffaf0, #f0dcb0); color: var(--brn); box-shadow: 0 3px 0 #22140a, inset 0 0 0 1px #fff; }
+.fan-sw .kn { background: #8a7a62; box-shadow: inset 0 2px 2px rgba(0,0,0,.35); }
+.fan-sw.on { color: #1b6a2a; border-color: #22140a; }
+/* 초상 막대: 짙은 판 */
+.fan-ptbar { border-bottom: 0; background: linear-gradient(var(--ind2), var(--ind3)); box-shadow: inset 0 3px 4px rgba(0,0,0,.4); }
+.fan-pt { border-color: #120c22; border-radius: 8px; box-shadow: 0 2px 0 #000, inset 0 0 0 1.5px rgba(255,255,255,.5); }
+.fan-pt .fan-pic { border-radius: 5px; }
+.fan-pt.r-ssr { background: linear-gradient(160deg, #fff6c0, #ffc93a 35%, #e08a12 70%, #fff0a0); }
+
+/* ── 영웅 목록 ── */
+.fan-seg { padding: 5px; border: 0; border-radius: 10px; background: #3b2a1c; box-shadow: 0 2px 3px rgba(0,0,0,.3); border-image: url("../assets/gui/board.png") 22 fill / 11px stretch; }
+.fan-seg button { border-radius: 7px; color: #e8d2a8; text-shadow: 0 1px 0 #000; }
+.fan-seg button.on { color: #fff; border-color: transparent; background: none; border-image: url("../assets/gui/btn_y.png") 24 fill / 10px stretch;
+  -webkit-text-stroke: 3px #6b3206; paint-order: stroke fill; text-shadow: none; box-shadow: none; }
+.fan-sort select { border-color: #22140a; border-radius: 7px; background: linear-gradient(#fffaf0, #f0dcb0); color: var(--brn); box-shadow: 0 2px 0 #22140a; }
+.fan-chip { border-radius: 6px; background: linear-gradient(#fffaf0, #f3e2bc); box-shadow: 0 2px 0 color-mix(in srgb, var(--cc) 45%, #3a2410); }
+.fan-chip.on { border-color: #22140a; background: linear-gradient(color-mix(in srgb, var(--cc) 55%, #fff), var(--cc) 55%, color-mix(in srgb, var(--cc) 75%, #000)); box-shadow: 0 2px 0 #22140a, inset 0 1px 0 rgba(255,255,255,.5); }
+
+/* 영웅 카드: 등급 틀(R 파랑 · SR 보라 빛 · SSR 금틀 + 빛살) · 레벨 · 별 */
+.fan-hgrid { gap: 9px 7px; }
+.fan-hcard { border: 2px solid #120c22; border-radius: 8px; padding: 3px 3px 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 35%, #fff) 0, var(--rc) 45%, color-mix(in srgb, var(--rc) 60%, #101030) 100%);
+  box-shadow: 0 2px 0 #000, 0 3px 4px rgba(0,0,0,.3), inset 0 0 0 1.5px rgba(255,255,255,.55); }
+.fan-hcard .fan-pic { border-radius: 5px; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rc) 18%, #fff) 0, color-mix(in srgb, var(--rc) 55%, #fff) 45%, color-mix(in srgb, var(--rc) 75%, #1a1040) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.35), inset 0 -8px 10px -6px rgba(0,0,0,.35); }
+.fan-hcard.r-sr { box-shadow: 0 2px 0 #000, 0 0 7px rgba(170,110,255,.65), inset 0 0 0 1.5px rgba(255,255,255,.55); }
+.fan-hcard.r-ssr { background: linear-gradient(160deg, #fff8c8 0, #ffd04a 30%, #e08a12 60%, #ffe27a 80%, #b86a0c 100%);
+  box-shadow: 0 2px 0 #000, 0 0 9px rgba(255,190,40,.8), inset 0 0 0 1.5px #fff6c0; }
+.fan-hcard.r-ssr .fan-pic { background: radial-gradient(circle at 50% 40%, #fffbe0 0, rgba(255,240,170,.9) 22%, transparent 60%), repeating-conic-gradient(from 0deg at 50% 40%, #ffd86a 0 10deg, #f5b33a 10deg 20deg); }
+.fan-hcard .rar { left: 1px; top: 0; padding: 0 3px; border: 0; border-radius: 0; background: none; font-size: 13px; line-height: 16px; font-style: italic; letter-spacing: -.02em;
+  color: #cfe9ff; -webkit-text-stroke: 3px #0c1a40; paint-order: stroke fill; text-shadow: 0 1.5px 0 #0c1a40; }
+.fan-hcard.r-sr .rar { color: #f1d6ff; -webkit-text-stroke-color: #2e0c50; text-shadow: 0 1.5px 0 #2e0c50; }
+.fan-hcard.r-ssr .rar { color: #fff27a; -webkit-text-stroke-color: #5a2400; text-shadow: 0 1.5px 0 #5a2400, 0 0 6px rgba(255,220,80,.9); }
+.fan-hcard .lv { top: 3px; right: 3px; border-radius: 0 5px 0 6px; padding: 0 4px; background: linear-gradient(rgba(10,10,30,.85), rgba(10,10,30,.7)); font-size: 10.5px; color: #fff; border-left: 1px solid rgba(255,214,120,.5); border-bottom: 1px solid rgba(255,214,120,.5); }
+.fan-hcard .nm { margin: 3px -3px 0; padding: 2px 3px 2px; border-top: 1.5px solid rgba(0,0,0,.5); background: linear-gradient(color-mix(in srgb, var(--fc, var(--ind1)) 45%, #1a1438), #120c22); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.fan-hcard.on { box-shadow: 0 2px 0 #000, 0 0 0 3px #ffe066, 0 0 14px rgba(255,214,80,.85); }
+
+/* 진형 판: 풀밭 대신 돌바닥 위 금테 */
+.fan-board { border-radius: 10px; border-color: #22140a; background: radial-gradient(ellipse at 50% 30%, rgba(255,255,255,.25), transparent 60%), linear-gradient(#6aa45a, #3f7a3a); box-shadow: 0 0 0 1.5px var(--au-d), 0 3px 0 #22140a, inset 0 3px 6px rgba(0,0,0,.25); }
+
+/* ── 모험: 입구 칸(큰 아이콘 · 이름 · 짧은 수) ── */
+.fan-advgrid { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 11px 8px; }
+/* 입구 칸: 구리 리벳 테(card.png) + 양피지 · 아이콘 빛깔이 가운데 번진다 */
+.fan-advcard { flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 11px 6px 9px; text-align: center; border: 0; border-radius: 9px;
+  border-image: url("../assets/gui/card.png") 22 / 14px stretch;
+  background: radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--ac) 22%, transparent), transparent 70%), linear-gradient(#fffaf0, #f2dfb6);
+  box-shadow: inset 0 -10px 14px -10px rgba(150,95,30,.45), 0 3px 0 rgba(60,35,10,.4), 0 5px 7px rgba(60,35,10,.25); }
+.fan-advcard:active { transform: translateY(2px); box-shadow: inset 0 -10px 14px -10px rgba(150,95,30,.45), 0 1px 0 rgba(60,35,10,.4); }
+.fan-advcard .ai { position: relative; width: 58px; height: 58px; border-radius: 50%; border: 2px solid #2b1a10; color: inherit;
+  background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--ac) 30%, #fff) 0, var(--ac) 58%, color-mix(in srgb, var(--ac) 55%, #000) 100%);
+  box-shadow: 0 0 0 2px var(--au), 0 0 0 3.5px var(--au-dd), inset 0 3px 0 rgba(255,255,255,.35), inset 0 -5px 7px rgba(0,0,0,.3), 0 4px 4px rgba(0,0,0,.25); }
+.fan-advcard .ai .fan-gem { width: 44px; height: 44px; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+.fan-advcard .ai .fan-gem.lk { position: absolute; right: -8px; bottom: -6px; width: 26px; height: 26px; }
+.fan-advcard .at { display: block; flex: none; max-width: 100%; margin-top: 6px; font-size: 14.5px; line-height: 1.15; color: var(--brn); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 #fff6d8; }
+.fan-advcard .ainfo { max-width: 100%; padding: 1px 7px; border-radius: 8px; background: rgba(94,58,12,.14); color: #7a5228; font-size: 10.5px; font-weight: 800; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-sizing: border-box; }
+.fan-advcard .ainfo.lk { background: rgba(40,30,20,.55); color: #fff; }
+.fan-advcard.lock { background: linear-gradient(#e6ddcc, #cfc2a6); filter: saturate(.55); box-shadow: 0 3px 0 rgba(60,45,30,.4); }
+.fan-advcard.lock .ai { filter: grayscale(1) brightness(.85); }
+.fan-advcard.lock .ai .fan-gem.lk { filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+.fan-advcard.lock .at { color: #8a7a62; }
+.fan-advcard.dot::after, .fan-bdbtn.dot::after { top: -6px; right: -6px; width: 16px; height: 16px; background: radial-gradient(circle at 40% 30%, #ff9a9a, #ff2a3e 55%, #b0101e); border: 1.5px solid #fff; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+
+/* ── 모집 ── */
+.fan-banner { border-radius: 10px; border: 3px solid var(--au); box-shadow: 0 0 0 2px var(--au-dd), inset 0 0 0 2px var(--au-dd), inset 0 0 0 4px rgba(255,246,200,.6), 0 5px 0 rgba(60,35,10,.45), 0 8px 12px rgba(0,0,0,.25);
+  background: radial-gradient(circle at 50% 112%, #fff8c0 0, #ffcf4a 16%, transparent 46%), repeating-conic-gradient(from 0deg at 50% 100%, #5a3cc8 0 8deg, #7a5ae8 8deg 16deg); }
+.fan-banner::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: var(--orns); }
+.fan-banner .bt { top: 14px; text-shadow: none; }
+.fan-banner .bt b { font-size: 34px; letter-spacing: .03em; color: #fff3a8; -webkit-text-stroke: 6px #3a1206; paint-order: stroke fill; text-shadow: 0 4px 0 #3a1206, 0 0 18px rgba(255,200,80,.6); }
+.fan-banner .rates { top: 9px; right: 9px; z-index: 1; border-radius: 6px; background: rgba(10,10,30,.7); border-color: rgba(255,214,120,.55); }
+.fan-have .fan-cost { padding: 2px 9px 2px 3px; border-radius: 11px; background: linear-gradient(#0b1030, #1a2452); color: #fff; border: 1.5px solid #6274c0; box-shadow: inset 0 2px 3px rgba(0,0,0,.5); }
+
+/* ── 가방: 아이템 칸 ── */
+.fan-curgrid { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 7px; }
+.fan-curcell { position: relative; aspect-ratio: 1; display: grid; place-items: center; padding: 0; border: 2px solid #3a2410; border-radius: 8px; cursor: pointer;
+  background: radial-gradient(circle at 50% 38%, #fffaf0 0, #e8d2a0 70%, #c9a86a 100%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.7), inset 0 -6px 8px -4px rgba(120,70,20,.35), 0 2px 0 #3a2410; }
+.fan-curcell:active { transform: translateY(1px); }
+.fan-curcell .fan-ico.big { width: 34px; height: 34px; margin-bottom: 8px; filter: drop-shadow(0 2px 0 rgba(60,30,10,.35)); }
+.fan-curcell b { position: absolute; right: 4px; bottom: 1px; font-size: 13px; color: #fff; -webkit-text-stroke: 3px #2b1a10; paint-order: stroke fill; }
+
+/* ── 팝업: 금테 판 ── */
+/* 팝업: 뿔 장식 나무 창(win.png — 모서리 35px 고정) */
+.fan-modal { border: 0; border-radius: 26px; padding: 24px 22px 22px; background: none; box-shadow: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45));
+  border-image: url("../assets/gui/win.png") 70 fill / 35px stretch; }
+.fan-modal.dark { border-radius: 10px; padding: 18px 18px; filter: none; border-image: url("../assets/gui/card.png") 22 / 11px stretch;
+  background: radial-gradient(ellipse at 50% 0, rgba(140,170,255,.35), transparent 60%), var(--metal); box-shadow: 0 0 40px rgba(110,170,255,.4), 0 8px 18px rgba(0,0,0,.45); }
+.fan-mh { color: var(--brn); }
+/* 창 안 칸: 짙은 양피지 판(그림 GUI 안쪽 칸처럼 평평 · 안쪽 그늘) */
+.fan-cap, .fan-rwrow { border: 0; border-radius: 9px; background: #e6c78a; box-shadow: inset 0 2px 3px rgba(120,70,20,.3), 0 1px 0 rgba(255,250,230,.7); }
+
+/* ── 움직임: 빨간 점 맥박(사양 · 설정 · 접근성 존중) ── */
+.fan-tab.dot::after, .fan-sc.dot::after, .fan-sc .n, .fan-advcard.dot::after { animation: none; }
+:is(#desktop.fx-1, #desktop.fx-2, #desktop.fx-3) .fan:not(.calm) :is(.fan-tab.dot, .fan-sc.dot, .fan-advcard.dot)::after,
+:is(#desktop.fx-1, #desktop.fx-2, #desktop.fx-3) .fan:not(.calm) .fan-sc .n { animation: fanBadge 1.3s ease-in-out infinite; }
+@keyframes fanBadge { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.25); } 90% { transform: scale(.95); } }
+.fan.calm .fan-hcard::after, .fan.calm .fan-pt::after { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .fan-actbar .chal::after, .fan-rbtns .fan-btn.y::after, .fan-btn.wide.y::after, .fan-end .fan-btn.y::after { animation: none !important; opacity: 0 !important; }
+  .fan-tab.dot::after, .fan-sc.dot::after, .fan-sc .n, .fan-advcard.dot::after { animation: none !important; }
+}
+
+/* 장비 · 부적 칸: 아이템 칸 문법(짙은 테두리 · 품질 색 안쪽 테) */
+.fan-gear { border-radius: 8px; border: 2px solid #2b1a10; background: radial-gradient(circle at 50% 38%, #fff 0, color-mix(in srgb, var(--q) 30%, #fff) 55%, color-mix(in srgb, var(--q) 70%, #2b1a10) 100%);
+  box-shadow: inset 0 0 0 2px var(--q), inset 0 0 0 3.5px rgba(255,255,255,.55), 0 2px 0 #2b1a10; }
+.fan-gear.sel { box-shadow: inset 0 0 0 2px var(--q), 0 0 0 3px #ffe066, 0 0 10px rgba(255,214,80,.8); }
+.fan-cmslot { border: 2px solid #2b1a10; border-radius: 8px; background: radial-gradient(circle at 50% 38%, #fffaf0 0, #ecd8a8 70%, #c9a86a 100%); box-shadow: inset 0 0 0 2px #e0b860, inset 0 0 0 3.5px rgba(255,255,255,.55), 0 2px 0 #2b1a10; }
+.fan-cmgrid .fan-cmslot.worn { border-color: #2b1a10; box-shadow: inset 0 0 0 2px #6f8fe8, inset 0 0 0 3.5px rgba(255,255,255,.55), 0 2px 0 #2b1a10; }
+.fan-cmslot .lv { border-radius: 4px; background: linear-gradient(rgba(10,10,30,.9), rgba(10,10,30,.75)); }
+
+/* 졌을 때 조언 알약: 짙은 유리 + 금테 */
+.fan-binfo .fan-card.tips { border-radius: 10px; background: rgba(46,32,20,.95); color: #fff; border-image: url("../assets/gui/board.png") 22 fill / 11px stretch;
+  box-shadow: 0 4px 8px rgba(0,0,0,.4); }
+.fan-binfo .fan-h > .fan-ico { color: var(--au); filter: none; }
+.fan-binfo .fan-tip { background: rgba(255,255,255,.1); color: #fff; }
+.fan-tipx { border-color: #22140a; border-radius: 7px; background: linear-gradient(#fffaf0, #f0dcb0); color: var(--brn); box-shadow: 0 2px 0 #22140a; }
+/* 보스 도전: 두 줄 테두리로 또렷하게 */
+.fan-actbar .chal { font-size: 15px; }
+.fan-actbar .chal .to { background: rgba(90,40,0,.35); color: #fff; }
+
+/* 장 목록 줄 · 능력치 칸: 양피지 칸 */
+.fan-chrow { border-color: transparent; border-radius: 10px; background: #ecd29c; box-shadow: inset 0 2px 3px rgba(120,70,20,.28), 0 1px 0 rgba(255,250,230,.8); }
+.fan-chrow:active { box-shadow: inset 0 3px 5px rgba(120,70,20,.4); }
+.fan-chrow.here { border-color: transparent; border-image: url("../assets/gui/card.png") 22 / 10px stretch; background: linear-gradient(#fff6c8, #ffe08a); box-shadow: 0 0 0 3px rgba(255,200,40,.45); }
+.fan-chrow .no { border-color: #22140a; background: linear-gradient(#b4e8ff, #4fb4f6 46%, #2b8ce8 54%, #1d6bcc); }
+.fan-chrow.done .no { background: linear-gradient(#fff4a6, #ffd23f 46%, #f5a522 54%, #e48a10); color: #fff; -webkit-text-stroke: 3px #6b3206; paint-order: stroke fill; text-shadow: none; }
+.fan-stats4 div { border: 0; border-radius: 9px; background: #ecd29c; box-shadow: inset 0 2px 3px rgba(120,70,20,.28), 0 1px 0 rgba(255,250,230,.8); }
+.fan-stats4 b { color: var(--brn); }
+
+/* ── 그림 아이콘(assets/gui): 금화 · 다이아 · 별 · 왕관 · 전투력 번개 ── */
+.fan-ico:is(.ic-gold, .ic-dia, .ic-crown) svg, .fan-stars .fan-ico.ic-star svg, .fan-tstars.tb-apex .fan-ico.ic-star svg, .fan-power .pw svg { display: none; }
+.fan-ico:is(.ic-gold, .ic-dia, .ic-crown), .fan-stars .fan-ico.ic-star, .fan-tstars.tb-apex .fan-ico.ic-star, .fan-power .pw { background: center / contain no-repeat; }
+.fan-ico.ic-gold { background-image: url("../assets/gui/coin.png"); }
+.fan-ico.ic-dia { background-image: url("../assets/gui/gem.png"); }
+.fan-ico.ic-crown { background-image: url("../assets/gui/crown.png"); }
+.fan-stars .fan-ico.ic-star, .fan-tstars.tb-apex .fan-ico.ic-star { background-image: url("../assets/gui/star.png"); }
+.fan-power .pw { background-image: url("../assets/gui/bolt.png"); }
+/* 창 안 긴급 보급 칸: 점선 하늘색 대신 짙은 양피지 판 */
+.fan-rush { border: 0; border-radius: 10px; background: #e6c78a; box-shadow: inset 0 2px 3px rgba(120,70,20,.3), 0 1px 0 rgba(255,250,230,.7); }
+.fan-rush.locked { background: #ddd0b6; }
+.fan-cap .cbar { height: 16px; box-sizing: border-box; padding: 3px 3px 4px; border: 0; border-radius: 0; background: none; overflow: visible; border-image: url("../assets/gui/track.png") 0 18 fill / 0 8px stretch; }
+.fan-cap .cbar i { border-image: url("../assets/gui/fill_y.png") 0 13 fill / 0 5px stretch; background: none; }
+/* 받은 것 칸: 흰 칸 대신 구리 리벳 테 작은 판 */
+.fan-gainrow .gi { border: 0; border-radius: 8px; padding: 11px 13px; background: linear-gradient(#fffaf0, #f2dfb6); box-shadow: 0 2px 0 rgba(60,35,10,.35);
+  border-image: url("../assets/gui/card.png") 22 / 11px stretch; color: var(--brn); }
+/* 가짜 결제 팝업도 같은 나무 창(안쪽 여백만 창 테만큼) · 금빛 번짐 */
+.fan-modal.offer { padding: 10px 8px 8px; border: 0; border-image: url("../assets/gui/win.png") 70 fill / 35px stretch; background: none; box-shadow: none; filter: drop-shadow(0 0 22px rgba(255,200,60,.6)) drop-shadow(0 12px 20px rgba(0,0,0,.4)); }
