@@ -1,5 +1,5 @@
 'use strict';
-// 심층 탐사 — 3층 로그라이크 (Stage 3 Task 2)
+// 심층 탐사 — 4층 로그라이크 (Stage 3 Task 2)
 const test = require('node:test');
 const assert = require('node:assert');
 const { loadAll, P } = require('./helpers');
@@ -31,14 +31,15 @@ const toEnd = bt => { const ev = []; while (!bt.result) ev.push(...FB.step(bt, 1
 const deadIds = f => Object.keys(run(f).hp).filter(k => run(f).hp[k] === 0);
 
 test('delve_data_tables', () => {
-  assert.deepEqual(P(Fan.DELVE.rows), [6, 7, 8]);
+  assert.deepEqual(P(Fan.DELVE.rows), [5, 6, 7, 8]);
   assert.equal(Fan.DELVE.lanes, 3);
   assert.deepEqual(P(Fan.DELVE.kinds), { fight: 46, elite: 12, merchant: 8, spring: 12, revive: 6, boon: 10, helper: 6 });
-  assert.deepEqual(P(Fan.DELVE.coin), { fight: 12, elite: 30, boss: [90, 130, 180] });
-  assert.deepEqual(P(Fan.DELVE.ess), [{ ess1: 12 }, { ess1: 8, ess2: 10 }, { ess2: 6, ess3: 10 }]);
-  assert.equal(FD.BOONS.length, 22);
+  assert.deepEqual(P(Fan.DELVE.coin), { fight: 12, elite: 30, boss: [80, 120, 160, 240] });
+  assert.deepEqual(P(Fan.DELVE.ess), [{ ess1: 14 }, { ess1: 10, ess2: 8 }, { ess1: 6, ess2: 10, ess3: 5 }, { ess2: 6, ess3: 10 }]);
+  assert.equal(Fan.DELVE.pw.length, Fan.DELVE.rows.length);
+  assert.equal(FD.BOONS.length, 24);
   const ids = new Set(FD.BOONS.map(b => b.id));
-  assert.equal(ids.size, 22);
+  assert.equal(ids.size, 24);
   const keys = new Set(Fan.EFF_KEYS.concat(['afterWin', 'coinP', 'springP']));
   for (const b of FD.BOONS) {
     assert.ok([1, 2, 3].includes(b.rare), b.id);
@@ -50,15 +51,17 @@ test('delve_data_tables', () => {
   assert.ok(Fan.COUNT_KEYS.includes('delve'));
 });
 
-test('delve_window_48h', () => {
+test('delve_window_3days', () => {
   const k0 = Fan.delveKey(NOW);
   assert.match(k0, /^\d{4}-\d{2}-\d{2}$/);
-  // 48시간 창: 하루 앞이나 하루 뒤 중 정확히 하나가 같은 창
-  assert.equal([Fan.delveKey(NOW - DAY), Fan.delveKey(NOW + DAY)].filter(k => k === k0).length, 1);
-  const t0 = Fan.delveKey(NOW - DAY) === k0 ? NOW - DAY : NOW;   // 창의 첫날
+  // 3일 창: 창의 첫날을 찾는다(이틀 안에 있다)
+  let t0 = NOW;
+  while (Fan.delveKey(t0 - DAY) === k0) t0 -= DAY;
+  assert.ok(NOW - t0 <= 2 * DAY);
   assert.equal(Fan.delveKey(t0 + DAY), k0);
-  assert.notEqual(Fan.delveKey(t0 + 2 * DAY), k0);
-  assert.ok(Fan.delveKey(t0 + 2 * DAY) > k0);
+  assert.equal(Fan.delveKey(t0 + 2 * DAY), k0);
+  assert.notEqual(Fan.delveKey(t0 + 3 * DAY), k0);
+  assert.ok(Fan.delveKey(t0 + 3 * DAY) > k0);
 
   const f = open(t0);
   assert.equal(Fan.delveStart(Object.assign(open(t0), { unlocked: {} }), t0), null);   // 잠김
@@ -71,7 +74,7 @@ test('delve_window_48h', () => {
   // 같은 창 · 같은 시드는 같은 판(다른 팬에서 만들어도)
   assert.equal(JSON.stringify(Fan.delveStart(open(t0), t0 + DAY).grid), JSON.stringify(r1.grid));
   // 창이 바뀌면 새 판
-  const t2 = t0 + 2 * DAY;
+  const t2 = t0 + 3 * DAY;
   Fan.delveRoll(f, t2);
   assert.equal(f.delve.run, null);
   const r3 = Fan.delveStart(f, t2);
@@ -85,7 +88,7 @@ test('delve_window_48h', () => {
   Fan.delveQuit(f);
   assert.equal(f.delve.run, null);
   assert.equal(Fan.delveStart(f, t2), null);
-  assert.ok(Fan.delveStart(f, t2 + 2 * DAY));
+  assert.ok(Fan.delveStart(f, t2 + 3 * DAY));
 });
 
 test('delve_grid_shape', () => {
@@ -204,13 +207,13 @@ test('delve_dead_stay_dead', () => {
   assert.equal(Fan.delvePickRevive(f, id), false);
 });
 
-test('delve_boon_pick_1_of_3', () => {
+test('delve_boon_pick_1_of_4', () => {
   const f = started();
   const res = go(f, 1, 'boon');
   assert.equal(res.kind, 'boon');
   const R = run(f);
-  assert.equal(R.offer.length, 3);
-  assert.equal(new Set(R.offer).size, 3);
+  assert.equal(R.offer.length, 4);
+  assert.equal(new Set(R.offer).size, 4);
   for (const b of R.offer) assert.ok(FD.BOONS.some(x => x.id === b));
   const offer = R.offer.slice();
   assert.equal(Fan.delvePickBoon(f, 5), false);
@@ -313,15 +316,15 @@ test('delve_floor_boss_rewards_once', () => {
       floors.push(fl);
       const want = Object.assign({ coin: Fan.DELVE.coin.boss[fl] }, Fan.DELVE.ess[fl]);
       assert.deepEqual(P(out.rewards), P(want));
-      if (fl < 2) { assert.equal(run(f).floor, fl + 1); assert.equal(run(f).r, -1); assert.equal(run(f).grid.length, Fan.DELVE.rows[fl + 1]); }
+      if (fl < 3) { assert.equal(run(f).floor, fl + 1); assert.equal(run(f).r, -1); assert.equal(run(f).grid.length, Fan.DELVE.rows[fl + 1]); }
     }
   }
-  assert.deepEqual(floors, [0, 1, 2]);
-  assert.equal(f.cur.coin - cur0.coin, 90 + 130 + 180);
-  assert.equal(f.cur.ess1 - cur0.ess1, 20);
-  assert.equal(f.cur.ess2 - cur0.ess2, 16);
-  assert.equal(f.cur.ess3 - cur0.ess3, 10);
-  assert.equal(f.delve.runs, 1); assert.equal(f.delve.bestFloor, 3);
+  assert.deepEqual(floors, [0, 1, 2, 3]);
+  assert.equal(f.cur.coin - cur0.coin, 80 + 120 + 160 + 240);
+  assert.equal(f.cur.ess1 - cur0.ess1, 30);
+  assert.equal(f.cur.ess2 - cur0.ess2, 24);
+  assert.equal(f.cur.ess3 - cur0.ess3, 15);
+  assert.equal(f.delve.runs, 1); assert.equal(f.delve.bestFloor, 4);
   assert.deepEqual(P(Fan.delveMoves(f)), []);
   assert.equal(Fan.delveMove(f, 1, NOW), null);
   assert.equal(Fan.delveBattle(f, NOW), null);

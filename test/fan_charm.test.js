@@ -5,7 +5,7 @@ const assert = require('node:assert');
 const { loadAll, P } = require('./helpers');
 const G = loadAll();
 const Fan = G.Fan, FD = G.FD, FB = G.FB, S = G.Save;
-const mk = (best = '6-4') => {
+const mk = (best = '6-10') => {
   const f = Fan.newGame(1, Date.now());
   f.best = best; Fan.syncUnlocks(f);
   const ids = FD.HEROES.slice(0, 6).map(h => h.id);
@@ -44,12 +44,12 @@ test('charm_equip_one_per_hero', () => {
 });
 
 test('charm_lock', () => {
-  const { f, ids } = mk('6-3');
+  const { f, ids } = mk('6-9');
   assert.ok(!f.unlocked.charm);
   const u = Fan.charmGain(f, 'ember_locket');
   assert.ok(u > 0);
   assert.equal(Fan.charmEquip(f, ids[0], u), false);
-  f.best = '6-4'; Fan.syncUnlocks(f);
+  f.best = '6-10'; Fan.syncUnlocks(f);
   assert.equal(Fan.charmEquip(f, ids[0], u), true);
 });
 
@@ -154,7 +154,7 @@ test('save_compat_charm', () => {
   let o = base(); let r = load(o);
   assert.equal(r.charms.worn[ids[0]], u); assert.equal(r.charms.inv[0].lv, 3);
   o = base(); delete o.fan.charms; r = load(o);
-  assert.deepEqual(P(r.charms), { inv: [], next: 1, worn: {} }); assert.equal(r.best, '6-4');
+  assert.deepEqual(P(r.charms), { inv: [], next: 1, worn: {} }); assert.equal(r.best, '6-10');
   o = base(); o.fan.charms.worn[ids[1]] = 777; r = load(o);
   assert.deepEqual(P(r.charms), { inv: [], next: 1, worn: {} }); assert.equal(r.heroes[ids[0]].lv, 30);
   o = base(); o.fan.charms.inv[0].id = 'ghost'; r = load(o);
@@ -190,7 +190,7 @@ test('delve_fight_cell_no_charm', () => {
   assert.equal(f.charms.inv.length, 0); assert.equal(r.charm, null);
 });
 
-test('delve_floor3_boss_charm', () => {
+test('delve_last_floor_boss_charm', () => {
   const f = dstart(); const R = f.delve.run;
   let bosses = 0;
   while (!R.done) {
@@ -199,9 +199,9 @@ test('delve_floor3_boss_charm', () => {
     const before = f.charms.inv.length;
     const r = dwin(f);
     if (r.charm && r.charm.uid) assert.ok(f.charms.inv.length === before + 1);
-    if (last) { bosses++; if (r.floor < 2) assert.equal(r.charm, null); else assert.ok(r.charm && r.charm.uid); }
+    if (last) { bosses++; if (r.floor < Fan.DELVE.rows.length - 1) assert.equal(r.charm, null); else assert.ok(r.charm && r.charm.uid); }
   }
-  assert.equal(bosses, 3);
+  assert.equal(bosses, Fan.DELVE.rows.length);
   assert.ok(f.charms.inv.length >= 1);
 });
 

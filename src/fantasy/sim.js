@@ -80,7 +80,36 @@ G.Fan = G.Fan || {};
       if (!('retryEvery' in a)) a.retryEvery = 'retry' in a ? !!a.retry : true;
       delete a.retry;
     }
+    if (f && typeof f === 'object' && f.layout !== Fan.LAYOUT) migrateLayout(f);
     return f;
+  };
+
+  // 판 배치 2(2026-12-04): 장 크기 12 · 28 · 36 · 40 → 15 · 25 · 35 · 45, 각성 ★1~5 → ★1~4, 첨탑 300 → 250층, 애장 +30 → +24.
+  //   옛 스테이지는 같은 장 안의 비율 자리로(장 끝 보스는 장 끝 보스로), 넘치는 값은 새 상한으로 자른다.
+  Fan.LAYOUT = 2;
+  const OLD_SIZE = ch => (ch === 1 ? 12 : ch === 2 ? 28 : ch === 3 ? 36 : 40);
+  Fan.mapOldStage = id => {
+    const m = /^(\d+)-(\d+)$/.exec(String(id));
+    if (!m) return id;
+    const ch = +m[1], st = +m[2];
+    if (ch < 1 || ch > FD.CHAPTERS || st < 1) return id;
+    const n = FD.chapterSize(ch), o = OLD_SIZE(ch);
+    return ch + '-' + Math.max(1, Math.min(n, st >= o ? n : Math.round(st * n / o)));
+  };
+  const migrateLayout = f => {
+    for (const k of ['best', 'stage']) if (typeof f[k] === 'string' && f[k] !== '0-0') f[k] = Fan.mapOldStage(f[k]);
+    const top = FD.TIERS.length - 1;
+    if (f.heroes && typeof f.heroes === 'object') {
+      for (const id in f.heroes) {
+        const h = f.heroes[id];
+        if (!h || typeof h !== 'object' || !Number.isInteger(h.tier)) continue;
+        if (h.tier > top) h.tier = top;
+        if (FD.TIERS[h.tier]) { h.star = FD.TIERS[h.tier].star; if (Number.isFinite(h.lv) && h.lv > FD.TIERS[h.tier].cap) h.lv = FD.TIERS[h.tier].cap; }
+      }
+    }
+    if (f.spire && typeof f.spire === 'object') for (const k in f.spire) if (Number.isInteger(f.spire[k]) && f.spire[k] > Fan.SPIRE.floors) f.spire[k] = Fan.SPIRE.floors;
+    if (f.keepsake && typeof f.keepsake === 'object') for (const k in f.keepsake) if (Number.isInteger(f.keepsake[k]) && f.keepsake[k] > Fan.KEEPSAKE.max) f.keepsake[k] = Fan.KEEPSAKE.max;
+    f.layout = Fan.LAYOUT;
   };
 
   // sec초 진행. dt = sec × battleSpeed. 사건: fanClear · fanFarm · fanUnlock · fanLose · fanFallback · fanChallenge

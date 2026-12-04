@@ -48,10 +48,10 @@ test('base stats are positive numbers', () => {
   for (const h of FD.HEROES) for (const k of ['hp', 'atk', 'def', 'spd']) assert.ok(h.base[k] > 0 && Number.isFinite(h.base[k]), h.id + k);
 });
 
-test('every hero has 4 skills unlocking at 1/11/41/61', () => {
+test('every hero has 4 skills unlocking at 1/10/30/70', () => {
   for (const h of FD.HEROES) {
     assert.equal(h.skills.length, 4, h.id);
-    assert.deepStrictEqual(P(h.skills.map(s => s.unlock)), [1, 11, 41, 61], h.id);
+    assert.deepStrictEqual(P(h.skills.map(s => s.unlock)), [1, 10, 30, 70], h.id);
     assert.deepStrictEqual(P(h.skills.map(s => s.kind)), ['ult', 'active', 'passive', 'passive'], h.id);
     h.skills.forEach((s, n) => assert.equal(s.key, `fan.sk.${h.id}.${n}`));
     for (const s of h.skills.slice(2)) assert.ok(FD.TRIGGERS.includes(s.on), h.id + ' trigger ' + s.on);
@@ -87,24 +87,27 @@ test('same role + faction never share a part list', () => {
   }
 });
 
-test('awaken ladder: 9 steps + 5 stars, caps and cumulative copies', () => {
+// 다른 게임의 등급 이름은 해시로만(test/banned_terms.js)
+const TIER_WORDS = ['6.ba29297b6c4f8486', '6.ad883743f3455653', '6.2ea802eeb4485cf3'];
+
+test('awaken ladder: 9 steps + 4 stars, caps and cumulative copies', () => {
   const T = FD.TIERS;
-  assert.equal(T.length, 14);
-  assert.equal(new Set(T.map(t => t.id)).size, 14);
-  const caps = [...new Set(T.map(t => t.cap).filter(c => c >= 100))];
-  assert.deepStrictEqual(P(caps), [100, 120, 140, 160, 180, 200, 240]);
+  assert.equal(T.length, 13);
+  assert.equal(new Set(T.map(t => t.id)).size, 13);
+  assert.deepStrictEqual(P([...new Set(T.map(t => t.cap))]), [50, 70, 90, 110, 130, 150, 170, 190, 230]);
   for (let i = 1; i < T.length; i++) assert.ok(T[i].cap >= T[i - 1].cap, 'cap order ' + i);
   const sum = n => T.slice(0, n).reduce((s, t) => s + t.copies, 0);
-  assert.equal(T[8].cap, 240);
-  assert.equal(sum(9), 8, 'copies to top step');
-  assert.equal(sum(14), 18, 'copies to star 5');
-  assert.deepStrictEqual(P(T.slice(9).map(t => t.star)), [1, 2, 3, 4, 5]);
+  assert.equal(T[8].id, 'apex'); assert.equal(T[8].cap, 230);
+  assert.equal(sum(9), 10, 'copies to top step');
+  assert.equal(sum(13), 22, 'copies to star 4');
+  assert.deepStrictEqual(P(T.slice(9).map(t => t.star)), [1, 2, 3, 4]);
   assert.deepStrictEqual(P(T.slice(0, 9).map(t => t.star)), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
-  assert.equal(FD.RARITY.r.maxTier, 3, 'R caps at adept_p (index 3, max level 120)');
-  assert.equal(FD.TIERS[FD.RARITY.r.maxTier].cap, 120);
-  assert.equal(FD.RARITY.ssr.maxTier, 13);
-  assert.equal(FD.RARITY.wanderer.maxTier, 13);
-  for (const t of T) for (const bad of ['elite', 'legend', 'mythic', 'ascend']) assert.ok(!t.id.includes(bad), t.id);
+  assert.equal(FD.RARITY.r.maxTier, 3, 'R caps at seasoned (index 3, max level 110)');
+  assert.equal(FD.TIERS[FD.RARITY.r.maxTier].cap, 110);
+  assert.equal(FD.RARITY.ssr.maxTier, 12);
+  assert.equal(FD.RARITY.wanderer.maxTier, 12);
+  for (const t of T) assert.ok(!t.id.includes('elite') && !t.id.endsWith('_p'), t.id);
+  assert.deepStrictEqual(BT.findSub(T.map(t => t.id).join(' '), TIER_WORDS), []);
 });
 
 test('advantage: 4-way wheel, no reverse, no self', () => {
@@ -116,7 +119,7 @@ test('advantage: 4-way wheel, no reverse, no self', () => {
     assert.equal(FD.advantage(B[i], B[i]), 0);
     assert.equal(FD.advantage(B[i], B[(i + 2) % 4]), 0);
   }
-  assert.equal(FD.ADV.dmg, 0.25); assert.equal(FD.ADV.hit, 0.25);
+  assert.equal(FD.ADV.dmg, 0.30); assert.equal(FD.ADV.hit, 0.15);
 });
 
 test('wanderer has no advantage over or from anyone', () => {
@@ -125,36 +128,38 @@ test('wanderer has no advantage over or from anyone', () => {
 
 test('teamBonus table (atk/hp)', () => {
   const [a, b, c, d] = BASE();
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, b, c])), { atk: 0.10, hp: 0.10 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, b, b])), { atk: 0.15, hp: 0.15 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, a, b])), { atk: 0.15, hp: 0.20 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, a, a])), { atk: 0.20, hp: 0.25 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, b, c, d, a])), { atk: 0, hp: 0 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, null, null])), { atk: 0.10, hp: 0.10 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, b, c, d, a])), { atk: 0.05, hp: 0.05 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, b, b, c])), { atk: 0.08, hp: 0.08 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, b, c])), { atk: 0.12, hp: 0.12 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, b, b])), { atk: 0.16, hp: 0.16 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, a, b])), { atk: 0.18, hp: 0.24 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, a, a])), { atk: 0.24, hp: 0.30 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, b, c, d, null])), { atk: 0, hp: 0 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, null, null])), { atk: 0.12, hp: 0.12 });
 });
 
 test('teamBonus counts wanderers as wildcards (best assignment)', () => {
   const [a, b, c, d] = BASE(), w = 'wanderer';
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, w, b, c])), { atk: 0.10, hp: 0.10 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, b, w])), { atk: 0.15, hp: 0.20 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, a, b, b, w])), { atk: 0.15, hp: 0.15 });
-  assert.deepStrictEqual(P(FD.teamBonus([w, w, w, w, w])), { atk: 0.20, hp: 0.25 });
-  assert.deepStrictEqual(P(FD.teamBonus([a, b, c, d, w])), { atk: 0, hp: 0 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, w, b, c])), { atk: 0.12, hp: 0.12 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, a, b, w])), { atk: 0.18, hp: 0.24 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, a, b, b, w])), { atk: 0.16, hp: 0.16 });
+  assert.deepStrictEqual(P(FD.teamBonus([w, w, w, w, w])), { atk: 0.24, hp: 0.30 });
+  assert.deepStrictEqual(P(FD.teamBonus([a, b, c, d, w])), { atk: 0.05, hp: 0.05 });
 });
 
-test('stageList: 12+28+36+40x17 = 756, boss last, elite every 4', () => {
+test('stageList: 15+25+35+45x17 = 840, boss last, elite every 4', () => {
   const L = FD.stageList();
-  assert.equal(L.length, 756);
+  assert.equal(L.length, 840);
   const per = count(L, s => s.ch);
   assert.equal(Object.keys(per).length, 20);
-  assert.equal(per[1], 12); assert.equal(per[2], 28); assert.equal(per[3], 36);
-  for (let ch = 4; ch <= 20; ch++) assert.equal(per[ch], 40);
+  assert.equal(per[1], 15); assert.equal(per[2], 25); assert.equal(per[3], 35);
+  for (let ch = 4; ch <= 20; ch++) assert.equal(per[ch], 45);
   for (const s of L) {
     assert.equal(s.id, `${s.ch}-${s.st}`);
     assert.equal(s.boss, s.st === per[s.ch], s.id);
     assert.equal(s.elite, s.st % 4 === 0 && !s.boss, s.id);
   }
-  assert.equal(L[0].id, '1-1'); assert.equal(L[755].id, '20-40');
+  assert.equal(L[0].id, '1-1'); assert.equal(L[839].id, '20-45');
 });
 
 // 권장 전투력은 실제 적 무리에서 나온다(Task 14) → 정예 · 보스 뒤에는 다시 낮아질 수 있다.
@@ -209,20 +214,21 @@ test('gear: 4 slots, 6 qualities, faction imprint on top two, star cost', () => 
   assert.equal(GR.QUALITY.length, 6);
   assert.deepStrictEqual(P(GR.QUALITY.map(q => !!q.faction)), [false, false, false, false, true, true]);
   for (let i = 1; i < 6; i++) assert.ok(GR.QUALITY[i].mul > GR.QUALITY[i - 1].mul);
-  assert.equal(GR.factionBonus, 0.3);
-  assert.equal(GR.MAX_STAR, 5);
+  assert.equal(GR.factionBonus, 0.2);
+  assert.equal(GR.MAX_STAR, 6);
   for (let q = 0; q < 6; q++) {
     let prev = 0;
-    for (let s = 1; s <= 5; s++) { const c = GR.starCost(q, s); assert.ok(c.stone > prev && c.gold > 0); prev = c.stone; }
-    assert.equal(GR.starCost(q, 6), null); assert.equal(GR.starCost(q, 0), null);
+    for (let s = 1; s <= 6; s++) { const c = GR.starCost(q, s); assert.ok(c.stone > prev && c.gold > 0); prev = c.stone; }
+    assert.equal(GR.starCost(q, 7), null); assert.equal(GR.starCost(q, 0), null);
   }
   assert.ok(GR.SETS.length >= 3);
-  for (const q of GR.QUALITY) for (const bad of ['elite', 'legend', 'mythic', 'ascend']) assert.ok(!q.id.includes(bad), q.id);
+  for (const q of GR.QUALITY) assert.ok(!q.id.includes('elite') && !q.id.endsWith('_p'), q.id);
+  assert.deepStrictEqual(BT.findSub(GR.QUALITY.map(q => q.id).join(' '), TIER_WORDS), []);
 });
 
 test('core lists: currencies, skill unlock, formation', () => {
-  assert.deepStrictEqual(P(FD.SKILL_UNLOCK), [1, 11, 41, 61]);
-  assert.equal(FD.SKILL_LV_STEP, 20);
+  assert.deepStrictEqual(P(FD.SKILL_UNLOCK), [1, 10, 30, 70]);
+  assert.equal(FD.SKILL_LV_STEP, 25);
   assert.deepStrictEqual(P(FD.FRONT), [0, 1]); assert.deepStrictEqual(P(FD.BACK), [2, 3, 4]);
   for (const c of ['gold', 'xp', 'dust', 'dia', 'badge']) assert.ok(FD.CURRENCIES.includes(c), c);
 });

@@ -28,34 +28,32 @@ test('keepsake_gate', () => {
 });
 
 test('keepsake_costs', () => {
-  assert.deepEqual(P(Fan.keepsakeCost(1)), { cur: 'ess1', n: 3 });
-  assert.deepEqual(P(Fan.keepsakeCost(11)), { cur: 'ess2', n: 7 });
-  assert.deepEqual(P(Fan.keepsakeCost(30)), { cur: 'ess3', n: 29 });
-  assert.equal(Fan.keepsakeCost(0), null); assert.equal(Fan.keepsakeCost(31), null);
-  const sum = b => { let s = 0; for (let k = b * 10 + 1; k <= b * 10 + 10; k++) s += Fan.keepsakeCost(k).n; return s; };
+  assert.deepEqual(P(Fan.keepsakeCost(1)), { cur: 'ess1', n: 8 });
+  assert.deepEqual(P(Fan.keepsakeCost(9)), { cur: 'ess2', n: 13 });
+  assert.deepEqual(P(Fan.keepsakeCost(24)), { cur: 'ess3', n: 32 });
+  assert.equal(Fan.keepsakeCost(0), null); assert.equal(Fan.keepsakeCost(25), null);
+  const sum = b => { let s = 0; for (let k = b * 8 + 1; k <= b * 8 + 8; k++) s += Fan.keepsakeCost(k).n; return s; };
   assert.equal(sum(0), 120); assert.equal(sum(1), 160); assert.equal(sum(2), 200);
-  let t = 0; for (let k = 1; k <= 10; k++) t += Fan.keepsakeCost(k).n;
-  assert.equal(t, 120);
   // 실제로 쓴다 + 모자라면 안 오른다 + ksCost
-  const f = mk(); f.cur.ess1 = 2;
-  assert.equal(Fan.keepsakeUp(f, IDS[0]), false); assert.equal(f.cur.ess1, 2);
-  f.cur.ess1 = 3; assert.equal(Fan.keepsakeUp(f, IDS[0]), true); assert.equal(f.cur.ess1, 0);
-  const g = mk(); g.cur.ess1 = 3;
+  const f = mk(); f.cur.ess1 = 7;
+  assert.equal(Fan.keepsakeUp(f, IDS[0]), false); assert.equal(f.cur.ess1, 7);
+  f.cur.ess1 = 8; assert.equal(Fan.keepsakeUp(f, IDS[0]), true); assert.equal(f.cur.ess1, 0);
+  const g = mk(); g.cur.ess1 = 8;
   assert.equal(Fan.keepsakeUp(g, IDS[0], { mul: k => (k === 'ksCost' ? 0.5 : 1) }), true);
-  assert.equal(g.cur.ess1, 1);
+  assert.equal(g.cur.ess1, 4);
   const h = mk(); fill(h); for (let i = 0; i < 40; i++) Fan.keepsakeUp(h, IDS[0]);
-  assert.equal(Fan.keepsakeLv(h, IDS[0]), 30);
+  assert.equal(Fan.keepsakeLv(h, IDS[0]), 24);
   assert.equal(h.cur.ess1, 1e6 - 120); assert.equal(h.cur.ess2, 1e6 - 160); assert.equal(h.cur.ess3, 1e6 - 200);
 });
 
 test('keepsake_milestones', () => {
   const f = mk(); fill(f);
   const up = n => { while (Fan.keepsakeLv(f, IDS[0]) < n) assert.ok(Fan.keepsakeUp(f, IDS[0])); return Fan.keepsakeEff(f, IDS[0]); };
-  assert.deepEqual(P(up(9)), { atk: 0.09, hp: 0.09, ultMul: 1, energy: 0 });
-  assert.equal(up(10).ultMul, 1.2);
-  assert.equal(up(19).energy, 0);
-  assert.equal(up(20).energy, 250);
-  const e = up(30);
+  { const e7 = up(7); assert.ok(Math.abs(e7.atk - 0.0875) < 1e-9 && Math.abs(e7.hp - 0.0875) < 1e-9); assert.equal(e7.ultMul, 1); assert.equal(e7.energy, 0); }
+  assert.equal(up(8).ultMul, 1.2);
+  assert.equal(up(15).energy, 0);
+  assert.equal(up(16).energy, 250);
+  const e = up(24);
   assert.equal(e.ultMul, 1.4); assert.ok(Math.abs(e.atk - 0.4) < 1e-9); assert.ok(Math.abs(e.hp - 0.3) < 1e-9);
   const m = Fan.heroMod(f, IDS[0]);
   assert.deepEqual(P(m.ks), { ultMul: 1.4, energy: 250 });
@@ -64,7 +62,7 @@ test('keepsake_milestones', () => {
 test('keepsake_no_effect_is_null', () => {
   const f = mk();
   assert.equal(Fan.heroMod(f, IDS[0]), null);
-  f.keepsake[IDS[0]] = 5;   // 단계 효과 없음(+10 전)
+  f.keepsake[IDS[0]] = 5;   // 단계 효과 없음(+8 전)
   assert.equal(Fan.heroMod(f, IDS[0]), null);
 });
 
@@ -77,8 +75,8 @@ test('keepsake_bonded_hero', () => {
   Fan.addCopy(f, ad); f.heroes[ad].tier = 2;
   assert.equal(Fan.bondPut(f, 0, sg, 1), true);
   assert.equal(Fan.bondPut(f, 1, ad, 1), true);
-  assert.equal(Fan.bondLevel(f), 80);
-  assert.equal(Fan.levelOf(f, sg), 80);
+  assert.equal(Fan.bondLevel(f), 90);
+  assert.equal(Fan.levelOf(f, sg), 90);
   assert.equal(Fan.keepsakeOpen(f, sg), true);
   assert.equal(Fan.keepsakeUp(f, sg), true);
   assert.equal(Fan.keepsakeUp(f, sg), true);
@@ -97,7 +95,7 @@ test('keepsake_bonded_hero', () => {
 test('keepsake_power', () => {
   const f = mk(); fill(f);
   const id = IDS[0], s0 = Fan.stats(f, id), p0 = Fan.power(f, id);
-  for (let i = 0; i < 10; i++) Fan.keepsakeUp(f, id);
+  for (let i = 0; i < 8; i++) Fan.keepsakeUp(f, id);
   const s1 = Fan.stats(f, id);
   assert.equal(s1.atk, Math.round(s0.atk * 1.1)); assert.equal(s1.hp, Math.round(s0.hp * 1.1));
   assert.equal(s1.def, s0.def);
@@ -159,14 +157,14 @@ test('keepsake_cost_for_matches_charge', () => {
   for (const mul of [1, 0.5, 0.01]) {
     const mods = { mul: k => (k === 'ksCost' ? mul : 1), flag: () => false };
     const f = mk(); fill(f);
-    for (let lv = 1; lv <= 30; lv++) {
+    for (let lv = 1; lv <= 24; lv++) {
       const c = Fan.keepsakeCostFor(lv, mods), before = f.cur[c.cur];
       assert.ok(Fan.keepsakeUp(f, IDS[0], mods));
       assert.equal(before - f.cur[c.cur], c.n, 'lv ' + lv + ' ×' + mul);
       if (mul === 1) assert.deepEqual(P(c), P(Fan.keepsakeCost(lv)));
       assert.ok(c.n >= 1);
     }
-    assert.equal(Fan.keepsakeCostFor(31, mods), null);
+    assert.equal(Fan.keepsakeCostFor(25, mods), null);
   }
   assert.deepEqual(P(Fan.keepsakeCostFor(5)), P(Fan.keepsakeCost(5)));
 });

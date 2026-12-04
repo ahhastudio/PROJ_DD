@@ -20,13 +20,13 @@ G.Fan = G.Fan || {};
     const cur = {};
     for (const c of FD.CURRENCIES) cur[c] = 0;
     return {
-      seed, rs: seed,
+      seed, rs: seed, layout: 2,                  // 판 배치 판(sim.js Fan.LAYOUT — 옛 저장 옮기기)
       heroes: {}, bag: {}, cur, gearInv: [], nextUid: 0,
       team: [null, null, null, null, null],
       best: '0-0', stage: '1-1',
       supplyAt: 0, day: 0, daily: {},
       clockOff: 0,                                // 게임 시계: 배속만큼 실제보다 앞선 ms(앞으로만, clock.js)
-      focus: {},                                  // 관심 명단: 진영별 영웅 5명
+      focus: {},                                  // 관심 명단: 진영별 영웅 4명(RECRUIT.focusMax)
       auto: { ult: false, push: true, retryEvery: true },   // push: 이기면 다음으로 · retryEvery: 물러난 뒤 자동 재도전
       unlocked: {}, stats: {},
       spire: Fan.newSpire(),                      // 첨탑 층 기록 + 진영 첨탑 하루 사용량(spire.js)
@@ -96,7 +96,7 @@ G.Fan = G.Fan || {};
     const h = fan.heroes[id];
     if (h.copies < need) return false;
     h.copies -= need; h.tier++; h.star = FD.TIERS[h.tier].star;
-    if (Fan.bondSync) Fan.bondSync(fan);   // 각성으로 기준 5명에 들면 유대 칸이 빈다
+    if (Fan.bondSync) Fan.bondSync(fan);   // 각성으로 기준 4명에 들면 유대 칸이 빈다
     if (Fan.count) Fan.count(fan, 'awaken');
     return true;
   };
@@ -140,7 +140,7 @@ G.Fan = G.Fan || {};
     return FD.powerOf(Fan.stats(fan, id));   // 권장 전투력(적 무리)과 같은 식
   };
   // 최강 자동 편성: 전투력 상위 5명, 앞줄(0 · 1)은 탱커 · 전사 우선, 남는 자리는 null
-  //   유대 칸의 영웅은 넣지 않는다 — 진형에 들면 직접 레벨업이 막혀(기준 5명 최저 레벨을 따름) 진형이 조용히 멈춘다
+  //   유대 칸의 영웅은 넣지 않는다 — 진형에 들면 직접 레벨업이 막혀(기준 4명 최저 레벨을 따름) 진형이 조용히 멈춘다
   Fan.bestTeam = fan => {
     const ids = Object.keys(fan.heroes).filter(id => FD.HERO[id] && !(Fan.isBonded && Fan.isBonded(fan, id))).sort((a, b) => Fan.power(fan, b) - Fan.power(fan, a) || (a < b ? -1 : 1)).slice(0, 5);
     const front = ids.filter(id => ['tank', 'warrior'].includes(FD.HERO[id].role)).slice(0, 2);

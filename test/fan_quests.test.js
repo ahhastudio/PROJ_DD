@@ -122,16 +122,16 @@ test('quest_level_and_rewards_by_tier', () => {
 
 test('quest_refresh_cost', () => {
   const f = setup(); Fan.questRoll(f, NOW);
-  f.cur.dia = 49;
+  f.cur.dia = 59;
   const a = JSON.stringify(f.quests.list);
   assert.equal(Fan.questRefresh(f, NOW), false);
-  assert.equal(JSON.stringify(f.quests.list), a); assert.equal(f.cur.dia, 49);
+  assert.equal(JSON.stringify(f.quests.list), a); assert.equal(f.cur.dia, 59);
   f.cur.dia = 120;
   const q = f.quests.list.find(x => !x.team);
   q.need = 1; q.minRar = 'r'; q.faction = null;
   const h = Object.keys(f.heroes)[0]; Fan.questStart(f, q.id, [h], NOW);
   assert.ok(Fan.questRefresh(f, NOW));
-  assert.equal(f.cur.dia, 70);
+  assert.equal(f.cur.dia, 60);
   assert.ok(f.quests.list.some(x => x.id === q.id && x.startedAt === NOW));
   assert.equal(f.quests.list.filter(x => x.startedAt == null && !x.team).length, Fan.QUESTS.levels[0].solo);
   assert.notEqual(JSON.stringify(f.quests.list.filter(x => x.startedAt == null).map(x => x.id)), JSON.stringify(JSON.parse(a).filter(x => x.id !== q.id).map(x => x.id)));
@@ -154,8 +154,8 @@ test('quest_auto_pick_weakest', () => {
 });
 
 test('quest_unlock_in_campaign', () => {
-  assert.equal(Fan.UNLOCK.quests, '3-12');
-  const f = Fan.newState(1); f.best = '3-12'; Fan.syncUnlocks(f);
+  assert.equal(Fan.UNLOCK.quests, '3-10');
+  const f = Fan.newState(1); f.best = '3-10'; Fan.syncUnlocks(f);
   assert.ok(f.unlocked.quests);
 });
 

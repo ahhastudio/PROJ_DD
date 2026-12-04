@@ -7,11 +7,11 @@ const { runFanBot, makePlayer } = require(path.join(__dirname, '..', 'tools', 'f
 
 const sha = x => crypto.createHash('sha1').update(JSON.stringify(x)).digest('hex');
 
-// 봇 결과 해시. 게임 데이터를 바꾸면 다시 고정한다(2026-12-03: 장비 드롭 · 영웅 하나로 시작). 정책 코드는 리팩터 전과 같은 값임을 확인했다. 정책을 바꾸면 이 값이 바뀐다 — 바꿨다면 원장에 이유를 적는다
+// 봇 결과 해시. 게임 데이터를 바꾸면 다시 고정한다(2026-12-03: 장비 드롭 · 영웅 하나로 시작. 2026-12-04: removed commercial-game-derived values — 상용 게임에서 온 값(모집 · 각성 사다리 · 장 크기 · 해금 · 상성 · 진영 보너스 · 방치 · 탐사 · 첨탑 등)을 우리 값으로 바꿈). 정책 코드는 리팩터 전과 같은 값임을 확인했다. 정책을 바꾸면 이 값이 바뀐다 — 바꿨다면 원장에 이유를 적는다
 test('automgr_policy_matches_bot', () => {
-  assert.strictEqual(sha(runFanBot({ seed: 1, days: 2 })), '6ac7d6db5fb3d271818aaa39ade8057d09ec6747');
-  assert.strictEqual(sha(runFanBot({ seed: 2, days: 2, skip: ['duel', 'charm'] })), 'd4a0839e9b1c9da8398190f70357574d188f7279');
-  assert.strictEqual(sha(runFanBot({ seed: 3, days: 2, noStage3: true })), '713a66b9b7247ea05e9caba6dcdfb64ddc001ba6');
+  assert.strictEqual(sha(runFanBot({ seed: 1, days: 2 })), 'cd6eace2e39354107a7b002572fbdc13faac37b9');
+  assert.strictEqual(sha(runFanBot({ seed: 2, days: 2, skip: ['duel', 'charm'] })), '66ba93a4aa90bf3570e50ae182e123069e856f53');
+  assert.strictEqual(sha(runFanBot({ seed: 3, days: 2, noStage3: true })), '9f0404f3cd866fcd77dfb83bac3d49aa89c3fc6a');
 });
 
 test('automgr_bot_uses_module', () => {

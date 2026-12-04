@@ -1,5 +1,5 @@
 'use strict';
-// 유대 화면: 기준 5명(초상 · 레벨) · 유대 레벨 · 칸 목록(넣기 · 빼기 · 쿨타임 · 다이아로 건너뛰기) · 장마다 늘어나는 칸.
+// 유대 화면: 기준 4명(초상 · 레벨) · 유대 레벨 · 칸 목록(넣기 · 빼기 · 쿨타임 · 다이아로 건너뛰기) · 장마다 늘어나는 칸.
 // 모험 탭과 영웅 탭(목록 위 버튼)에서 연다. 규칙은 bond.js(bondAnchors · bondLevel · levelOf · bondPut · bondTake · bondSkip · bondSlots).
 G.FanBondView = G.FanBondView || {};
 (() => {
@@ -42,7 +42,7 @@ G.FanBondView = G.FanBondView || {};
       h('div.fan-card.fan-bdtop', null,
         h('div.fan-h', null, V.icon('crown'), G.t('fan.bd.anchors'), h('span.grow'), h('span.fan-bdlv', null, G.t('fan.bd.level'), h('b', null, String(lv)))),
         h('div.fan-bdans', null, ...anchorEls),
-        h('div.fan-sub', null, G.t(anchors.length < B.anchors ? 'fan.bd.needFive' : 'fan.bd.rule', { lv }))),
+        h('div.fan-sub', null, G.t(anchors.length < B.anchors ? 'fan.bd.needAll' : 'fan.bd.rule', { lv }))),
       h('div.fan-card', null,
         h('div.fan-h', null, V.icon('bond'), G.t('fan.bd.slots'), h('span.grow'), h('span.fan-sub', null, G.t('fan.bd.slotN', { n: slotsUsed(fan, n), all: n }))),
         h('div.fan-bdgrid', null, ...slotEls),
@@ -80,7 +80,7 @@ G.FanBondView = G.FanBondView || {};
         h('button.fan-btn.r', { onclick: () => { if (G.Fan.bondTake(fan, i, G.FanView.gnow())) { A.forget(); V.dirty(); } close(); } }, G.t('fan.bd.take')))));
   };
 
-  // 넣을 영웅 고르기: 기준 5명 · 이미 칸에 있는 영웅은 못 넣는다. 레벨 낮은 순(공유 이득이 큰 쪽 먼저)
+  // 넣을 영웅 고르기: 기준 4명 · 이미 칸에 있는 영웅은 못 넣는다. 레벨 낮은 순(공유 이득이 큰 쪽 먼저)
   const pick = (V, i) => {
     const fan = V.world.fan;
     const ids = Object.keys(fan.heroes).filter(id => G.Fan.bondCanPut(fan, id))

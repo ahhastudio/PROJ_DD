@@ -20,8 +20,8 @@ const hero = (f, id, lv = 1) => { Fan.addCopy(f, id); f.heroes[id].lv = lv; };
 test('spire_unlock', () => {
   const f = Fan.newGame(1, NOW);
   assert.equal(Fan.spireBattle(f, 'main', 1, NOW), null);
-  assert.equal(Fan.UNLOCK.spire, '2-12'); assert.equal(Fan.UNLOCK.spireFaction, '10-1');
-  f.best = '2-11'; Fan.clearStage(f, '2-12');
+  assert.equal(Fan.UNLOCK.spire, '2-15'); assert.equal(Fan.UNLOCK.spireFaction, '10-1');
+  f.best = '2-14'; Fan.clearStage(f, '2-15');
   assert.ok(f.unlocked.spire);
   assert.ok(Fan.spireBattle(f, 'main', 1, NOW));
   assert.equal(Fan.spireBattle(f, 'tide', 1, NOW), null);   // 진영 첨탑은 10-1부터
@@ -30,12 +30,13 @@ test('spire_unlock', () => {
 test('spire_floor_enemies_deterministic_and_rising', () => {
   assert.deepEqual(P(Fan.spireFloorEnemies('main', 7)), P(Fan.spireFloorEnemies('main', 7)));
   let prev = 0;
-  for (const fl of [1, 10, 50, 100, 200, 300]) {
+  for (const fl of [1, 10, 50, 100, 200, 250]) {
     const p = Fan.spirePower('main', fl);
     assert.ok(p > prev, 'floor ' + fl); prev = p;
   }
   assert.ok(Fan.spirePower('main', 1) <= FD.stagePower('3-1') && Fan.spirePower('main', 1) >= FD.stagePower('2-1') * 0.8);
-  assert.ok(Fan.spirePower('main', 300) > FD.stagePower('20-40'));
+  assert.ok(Fan.spirePower('main', 250) > FD.stagePower('20-45'));
+  assert.equal(Fan.spireFloorEnemies('main', 251), null);
   assert.equal(Fan.spireFloorEnemies('main', 10).some(e => e.tier === 'boss'), true);
   for (const k of FD.BASE_FACTIONS) assert.ok(Fan.spireFloorEnemies(k, 1).length >= 2);
   assert.equal(Fan.spireFloorEnemies('bogus', 1), null);
@@ -73,20 +74,20 @@ test('spire_milestone_10', () => {
 });
 
 test('spire_ceiling_chapter_clamp', () => {
-  // 286~300층도 20장 무리(1장 몬스터로 돌아가지 않는다)
+  // 235~250층도 20장 무리(1장 몬스터로 돌아가지 않는다)
   const pool = FD.chapterPool(20);
-  for (const fl of [286, 295, 299]) assert.ok(Fan.spireFloorEnemies('main', fl).every(e => pool.includes(e.mon)), 'floor ' + fl);
+  for (const fl of [236, 245, 249]) assert.ok(Fan.spireFloorEnemies('main', fl).every(e => pool.includes(e.mon)), 'floor ' + fl);
 });
 
-test('spire_300_cap', () => {
+test('spire_250_cap', () => {
   const f = open();
-  f.spire.main = 299;
-  const bt300 = won(f, 'main');
-  assert.ok(Fan.spireWin(f, 'main', bt300, NOW));
-  assert.equal(f.spire.main, 300);
+  f.spire.main = 249;
+  const btTop = won(f, 'main');
+  assert.ok(Fan.spireWin(f, 'main', btTop, NOW));
+  assert.equal(f.spire.main, 250);
   assert.equal(Fan.spireBattle(f, 'main', 1, NOW), null);
-  assert.equal(Fan.spireWin(f, 'main', bt300, NOW), null);
-  assert.equal(f.spire.main, 300);
+  assert.equal(Fan.spireWin(f, 'main', btTop, NOW), null);
+  assert.equal(f.spire.main, 250);
 });
 
 test('faction_spire_team_filter', () => {
@@ -157,7 +158,7 @@ test('spire_view_helpers', () => {
   const f = open();
   assert.equal(Fan.spireNext(f, 'main'), 1);
   assert.equal(Fan.spireMilestone(1), 10); assert.equal(Fan.spireMilestone(10), 10); assert.equal(Fan.spireMilestone(11), 20);
-  assert.equal(Fan.spireMilestone(300), 300); assert.equal(Fan.spireMilestone(301), null);
+  assert.equal(Fan.spireMilestone(250), 250); assert.equal(Fan.spireMilestone(251), null);
   assert.equal(Fan.spireTeamPower(f, 'main'), Fan.teamPower(f));
   // 진영 첨탑 진형은 그 진영 + 떠돌이만
   for (const k of FD.BASE_FACTIONS) for (const id of Fan.spireTeam(f, k)) if (id) assert.ok([k, 'wanderer'].includes(FD.HERO[id].faction));
@@ -166,7 +167,7 @@ test('spire_view_helpers', () => {
   assert.equal(Fan.spireReady(f, 'main', NOW), true);
   f.unlocked.spire = false;
   assert.equal(Fan.spireReady(f, 'main', NOW), false);
-  f.unlocked.spire = true; f.spire.main = 300;
+  f.unlocked.spire = true; f.spire.main = 250;
   assert.equal(Fan.spireNext(f, 'main'), null); assert.equal(Fan.spireReady(f, 'main', NOW), false);
 });
 

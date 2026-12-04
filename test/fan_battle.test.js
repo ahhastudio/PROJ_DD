@@ -94,7 +94,7 @@ test('front_first: 근접 적은 앞줄을 먼저 노린다', () => {
   assert.ok(run(b2, NO, 5).filter(e => e.t === 'hit' && e.src[0] === 'f').every(h => h.dst === 'a0'));
 });
 
-test('advantage_25: 상성이면 같은 조건 피해가 1.25배', () => {
+test('advantage_30: 상성이면 같은 조건 피해가 1.3배', () => {
   assert.equal(FD.advantage('tide', 'cog'), 1);
   const first = defFac => {
     const bt = FB.create([U({ faction: 'tide', stats: { atk: 1000 } })], [U({ faction: defFac, stats: { hp: 1e7, atk: 0, def: 50 } })], 9, {});
@@ -102,21 +102,23 @@ test('advantage_25: 상성이면 같은 조건 피해가 1.25배', () => {
   };
   const adv = first('cog'), even = first('dune'), wand = first('wanderer');
   assert.ok(even > 0);
-  assert.ok(Math.abs(adv / even - 1.25) < 0.01, adv + ' / ' + even);
+  assert.ok(Math.abs(adv / even - 1.3) < 0.01, adv + ' / ' + even);
   assert.equal(wand, even);
 });
 
-test('team_bonus: 5 같은 진영이면 공격 +20%가 능력치에 반영', () => {
+test('team_bonus: 5 같은 진영이면 공격 +24% · 체력 +30%가 능력치에 반영', () => {
   const five = [0, 1, 2, 3, 4].map(pos => U({ faction: 'frost', pos }));
   const bt = FB.create(five, [U()], 1, {});
-  assert.equal(bt.allies[0].base.atk, 120);
-  assert.equal(bt.allies[0].maxHp, 1250);
+  assert.equal(bt.allies[0].base.atk, 124);
+  assert.equal(bt.allies[0].maxHp, 1300);
   const mixed = ['frost', 'tide', 'cog', 'dune', 'frost'].map((faction, pos) => U({ faction, pos }));
   const b2 = FB.create(mixed, [U()], 1, {});
-  assert.equal(b2.allies[0].base.atk, 100);
+  assert.equal(b2.allies[0].base.atk, 105);   // 같은 진영 2명 +5%
+  const all4 = ['frost', 'tide', 'cog', 'dune', null].map((faction, pos) => faction && U({ faction, pos })).filter(Boolean);
+  assert.equal(FB.create(all4, [U()], 1, {}).allies[0].base.atk, 100);
   // 떠돌이는 아무 진영으로나 친다
   const wild = ['frost', 'frost', 'frost', 'frost', 'wanderer'].map((faction, pos) => U({ faction, pos }));
-  assert.equal(FB.create(wild, [U()], 1, {}).allies[4].base.atk, 120);
+  assert.equal(FB.create(wild, [U()], 1, {}).allies[4].base.atk, 124);
 });
 
 test('god_mode: 아군이 죽지 않는다', () => {

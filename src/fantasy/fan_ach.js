@@ -20,7 +20,7 @@ G.Fan = G.Fan || {};
   const A = (id, kind, need, dia) => ({ id, kind, need, dia });
   Fan.FAN_ACH = [
     A('ch2', 'chapter', 2, 50), A('ch5', 'chapter', 5, 100), A('ch10', 'chapter', 10, 200), A('ch15', 'chapter', 15, 300), A('ch20', 'chapter', 20, 500),
-    A('spire1', 'spire', 10, 50), A('spire2', 'spire', 50, 100), A('spire3', 'spire', 100, 200), A('spire4', 'spire', 200, 300), A('spire5', 'spire', 300, 500),
+    A('spire1', 'spire', 10, 50), A('spire2', 'spire', 50, 100), A('spire3', 'spire', 100, 200), A('spire4', 'spire', 200, 300), A('spire5', 'spire', 250, 500),
     A('faction1', 'faction', 20, 100), A('faction2', 'faction', 200, 300),
     A('heroes1', 'heroes', 10, 50), A('heroes2', 'heroes', 25, 100), A('heroes3', 'heroes', 40, 200), A('heroes4', 'heroes', 60, 500),
     A('awaken1', 'awaken', 5, 50), A('awaken2', 'awaken', 25, 150), A('awaken3', 'awaken', 100, 300),

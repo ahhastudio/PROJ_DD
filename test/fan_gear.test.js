@@ -49,15 +49,15 @@ test('equip_moves: 다른 영웅이 낀 장비는 옮겨 온다', () => {
   assert.strictEqual(f.heroes[b.id].gear.weapon, undefined);
 });
 
-test('faction_bonus: 같은 신화 장비를 같은 진영이 끼면 1.3배', () => {
+test('faction_bonus: 같은 각인 장비를 같은 진영이 끼면 1.2배', () => {
   const h = heroOf('str', FD.BASE_FACTIONS[0]);
   const it = { slot: 'weapon', type: 'str', q: 4, star: 0, faction: h.faction, set: null };
   const same = Fan.itemStats(it, h.faction), other = Fan.itemStats(it, FD.BASE_FACTIONS[1]), wand = Fan.itemStats(it, 'wanderer');
-  assert.ok(Math.abs(same.atk / other.atk - 1.3) < 0.03);
+  assert.ok(Math.abs(same.atk / other.atk - 1.2) < 0.03);
   assert.strictEqual(wand.atk, other.atk);
 });
 
-test('star_cap_5: 별은 5까지, 강화석과 골드를 쓴다', () => {
+test('star_cap_6: 별은 6까지, 강화석과 골드를 쓴다', () => {
   const h = heroOf('str'), f = mkFan(h.id), it = item(f, { q: 1 });
   assert.strictEqual(Fan.starRise(f, it.uid), false);   // 재료 없음
   f.cur.stone = 1e6; f.cur.gold = 1e9;
@@ -66,7 +66,7 @@ test('star_cap_5: 별은 5까지, 강화석과 골드를 쓴다', () => {
   assert.strictEqual(f.cur.stone, 1e6 - cost.stone);
   assert.strictEqual(f.cur.gold, 1e9 - cost.gold);
   for (let i = 0; i < 10; i++) Fan.starRise(f, it.uid);
-  assert.strictEqual(it.star, 5);
+  assert.strictEqual(it.star, 6);
   assert.strictEqual(Fan.starRise(f, it.uid), false);
 });
 

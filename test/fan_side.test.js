@@ -22,12 +22,13 @@ const GOD = { mul: k => (k === 'enemyHp' ? 1000 : 1), flag: k => k === 'godMode'
 const TIDE5 = ['bram', 'sunny', 'moro', 'kiki', 'pella'];
 
 // 넓히기 전 엔진으로 잰 값(2026-12-02, Stage 3 Task 1 전). 옵션 없이 부르면 한 틱도 달라지면 안 된다.
+//   2026-12-04 다시 잼: 상용 게임에서 온 값을 걷어내며 상성 · 진영 보너스 · 스킬 해금 · 적 레벨 · 첨탑 난도를 바꿨다(엔진은 그대로).
 test('fb_no_opts_unchanged', () => {
   const f = goldenFan();
-  assert.deepEqual(P(run(FB.fromStage(f, '1-12', 7, { autoUlt: true }))), [44, 'win', 35, 11296]);
-  assert.deepEqual(P(run(FB.fromStage(f, '5-40', 7, { autoUlt: true }))), [322, 'lose', 149, 133997]);
-  assert.deepEqual(P(run(FB.fromSetup(f, f.team, Fan.spireFloorEnemies('main', 50), 7, { autoUlt: true }))), [278, 'lose', 126, 121744]);
-  assert.deepEqual(P(run(FB.fromStage(f, '5-40', 7))), [276, 'lose', 140, 104383]);
+  assert.deepEqual(P(run(FB.fromStage(f, '1-12', 7, { autoUlt: true }))), [30, 'win', 24, 8417]);
+  assert.deepEqual(P(run(FB.fromStage(f, '5-40', 7, { autoUlt: true }))), [223, 'win', 115, 91372]);
+  assert.deepEqual(P(run(FB.fromSetup(f, f.team, Fan.spireFloorEnemies('main', 50), 7, { autoUlt: true }))), [255, 'lose', 124, 131693]);
+  assert.deepEqual(P(run(FB.fromStage(f, '5-40', 7))), [240, 'lose', 157, 89381]);
 });
 
 test('fb_specs_deterministic', () => {
@@ -66,14 +67,14 @@ test('fb_allymod_additive_team_bonus', () => {
   const bt = FB.fromSpecs(allies, foes, 1, { allyMod: { atk: 0.10 } });
   for (let i = 0; i < 5; i++) {
     const s = allies[i].stats, u = bt.allies[i];
-    assert.equal(u.base.atk, Math.round(s.atk * 1.30), 'atk ' + i);
-    assert.equal(u.base.hp, Math.round(s.hp * 1.25), 'hp ' + i);
+    assert.equal(u.base.atk, Math.round(s.atk * 1.34), 'atk ' + i);
+    assert.equal(u.base.hp, Math.round(s.hp * 1.30), 'hp ' + i);
   }
   // 다른 키: crit 더하기 · energy · shield · steal · healIn · spec.mod(그 영웅만)
   const al2 = allies.map((s, i) => (i === 0 ? Object.assign({}, s, { mod: { atk: 0.05, def: 0.5, energy: 100 } }) : s));
   const bt2 = FB.fromSpecs(al2, foes, 1, { allyMod: { crit: 0.1, energy: 200, shield: 0.2, steal: 0.15, healIn: 0.3, spd: 0.1 } });
   const u = bt2.allies[0], s0 = allies[0].stats;
-  assert.equal(u.base.atk, Math.round(s0.atk * 1.25));
+  assert.equal(u.base.atk, Math.round(s0.atk * 1.29));
   assert.equal(u.base.def, Math.round(s0.def * 1.5));
   assert.ok(Math.abs(u.base.crit - (s0.crit + 0.1)) < 1e-9);
   assert.ok(Math.abs(u.base.spd - s0.spd * 1.1) < 1e-9);
@@ -154,7 +155,7 @@ test('side_slot_one_at_a_time', () => {
 test('unlock_stage3_catchup', () => {
   const U = Fan.UNLOCK;
   assert.deepEqual(P({ journal: U.journal, delve: U.delve, duel: U.duel, charm: U.charm, puzzle: U.puzzle, hunt: U.hunt, familiar: U.familiar, keepsake: U.keepsake }),
-    { journal: '2-1', delve: '2-4', duel: '2-28', charm: '6-4', puzzle: '6-40', hunt: '8-1', familiar: '8-1', keepsake: '10-1' });
+    { journal: '2-1', delve: '2-10', duel: '2-25', charm: '6-10', puzzle: '6-30', hunt: '8-1', familiar: '8-1', keepsake: '10-1' });
   assert.equal(Fan.UNLOCK_LATER, undefined);
   const f = Fan.starter(Fan.newGame(1, NOW), 5);
   f.best = '9-1'; f.stage = '9-1';
