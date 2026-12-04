@@ -2991,6 +2991,10 @@
     "ach.r.payFail5.d": "가짜 결제를 다섯 번 누르다. 다섯 번 다 실패했다. 다행이다.",
     "ach.r.offerMute": "다시 보지 않기",
     "ach.r.offerMute.d": "결제 팝업에 「다시 보지 않기」를 누르다. 영업팀이 울고 있다.",
+    "ach.r.usbFirst": "연결됨",
+    "ach.r.usbFirst.d": "핸드폰을 USB로 처음 꽂다. 트레이너가 게임을 찾았다.",
+    "ach.r.payBypass": "₩0 결제 완료",
+    "ach.r.payBypass.d": "결제 우회로 처음 상품을 받다. 영수증에는 0원이 찍혀 있다.",
   });
   G.LANG.ko = L;
 })();

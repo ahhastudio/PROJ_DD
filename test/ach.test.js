@@ -36,6 +36,8 @@ const CRAFT = {
   ending: w => { w.dev.ended = true; },
   payFail5: w => { for (let i = 0; i < 5; i++) G.Fan.fakePurchase(w.fan, 'growth'); },
   offerMute: w => { G.Fan.offerMute(w.fan, 'growth'); },
+  usbFirst: w => { G.Usb.newGame(w); G.Usb.plug(w); },
+  payBypass: w => { assert.ok(G.Fan.purchase(w.fan, 'growth', { flag: k => k === 'payBypass', mul: () => 1 }, NOW).ok); },
 };
 // 함께 열리는 게 당연한 것(낮은 문턱 · 상위 조건)
 const ALSO = {
@@ -46,7 +48,7 @@ const ALSO = {
 };
 
 test('ach_list_shape_and_unique_api_names', () => {
-  assert.ok(A.LIST.length >= 20 && A.LIST.length <= 25, 'count ' + A.LIST.length);
+  assert.ok(A.LIST.length >= 20 && A.LIST.length <= 27, 'count ' + A.LIST.length);
   const ids = A.LIST.map(a => a.id), apis = A.LIST.map(a => a.api);
   assert.equal(new Set(ids).size, ids.length, 'ids unique');
   assert.equal(new Set(apis).size, apis.length, 'API names unique');
@@ -160,4 +162,26 @@ test('ach_view_rows_veil_hidden_until_done', () => {
   assert.equal(r2.done, true); assert.equal(r2.name, G.t('ach.r.offerMute')); assert.equal(r2.at, NOW);
   assert.equal(rows.find(x => x.id === 'firstShip').name, G.t('ach.r.firstShip'));   // 숨김 아닌 것은 늘 보인다
   assert.equal(A.steamUnlocked(w).join(), 'ACH_OFFER_MUTE');
+});
+
+test('ach_pay_bypass_needs_a_real_bypassed_purchase', () => {
+  const w = world();
+  for (let i = 0; i < 3; i++) G.Fan.purchase(w.fan, 'growth', { flag: () => false, mul: () => 1 }, NOW);   // 우회 꺼짐 = 농담 오류
+  assert.ok(!A.check(w, NOW).some(a => a.id === 'payBypass'));
+  assert.equal(A.BY.payBypass.hidden, true);
+  assert.equal(A.BY.payBypass.api, 'ACH_PAY_BYPASS');
+  assert.ok(G.Fan.purchase(w.fan, 'growth', { flag: k => k === 'payBypass', mul: () => 1 }, NOW).ok);
+  assert.ok(A.check(w, NOW).some(a => a.id === 'payBypass'));
+});
+
+test('ach_usb_first_only_after_a_real_plug_and_survives_save', () => {
+  const old = world();   // 칸 없는 세계(옛 저장 · 봇) = 꽂힘으로 보지만 직접 꽂은 적은 없다
+  assert.ok(G.Usb.on(old));
+  assert.ok(!A.check(G.Save.deserialize(G.Save.serialize(old)), NOW).some(a => a.id === 'usbFirst'));
+  const w = world(); G.Usb.newGame(w);
+  assert.ok(!A.BY.usbFirst.test(w));
+  G.Usb.plug(w); G.Usb.unplug(w);
+  const back = G.Save.deserialize(G.Save.serialize(w));
+  assert.equal(G.Usb.on(back), false);
+  assert.ok(A.check(back, NOW).some(a => a.id === 'usbFirst'), '뺐다가 불러와도 꽂은 적은 남는다');
 });

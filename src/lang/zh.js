@@ -2992,6 +2992,10 @@
     "ach.r.payFail5.d": "Tried the fake payment five times. All five failed. Thankfully.",
     "ach.r.offerMute": "Don't Show Again",
     "ach.r.offerMute.d": "Hit \"Don't show again\" on a payment pop-up. Somewhere, a sales team is crying.",
+    "ach.r.usbFirst": "Connected",
+    "ach.r.usbFirst.d": "Plug the phone in over USB for the first time. The trainer found the game.",
+    "ach.r.payBypass": "Paid ₩0",
+    "ach.r.payBypass.d": "Get your first item through the payment bypass. The receipt says zero.",
   });
   G.LANG.zh = L;
 })();

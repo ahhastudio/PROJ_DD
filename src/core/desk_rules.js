@@ -9,12 +9,13 @@ G.DeskRule = G.DeskRule || {};
 (() => {
   const U = G.Usb, R = G.DeskRule;
   // 저장 정리: 칸이 없으면(옛 저장) 꽂힘. on만 본다
-  U.clean = o => ({ on: !(o && typeof o === 'object' && o.on === false) });
+  //   ever = 직접 꽂은 적이 있다(업적 ACH_USB_FIRST) — true일 때만 남긴다
+  U.clean = o => { const r = { on: !(o && typeof o === 'object' && o.on === false) }; if (o && typeof o === 'object' && o.ever === true) r.ever = true; return r; };
   U.newGame = w => { if (w) w.usb = { on: false }; return w; };
   U.on = w => !(w && w.usb && w.usb.on === false);
   // 꽂기 · 빼기: 바뀌었으면 true
-  U.plug = w => { if (!w || U.on(w)) return false; w.usb = { on: true }; return true; };
-  U.unplug = w => { if (!w || !U.on(w)) return false; w.usb = { on: false }; return true; };
+  U.plug = w => { if (!w || U.on(w)) return false; w.usb = { on: true, ever: true }; return true; };
+  U.unplug = w => { if (!w || !U.on(w)) return false; w.usb = w.usb && w.usb.ever === true ? { on: false, ever: true } : { on: false }; return true; };
   U.attached = w => U.on(w) && !!(G.Clock && G.Clock.fanRunning ? G.Clock.fanRunning(w) : true);
 
   // 사양 단계 → 물리 모양: 0 낡은 PC(CRT · 베이지 멤브레인) · 1~4 LCD · 5~7 와이드 + 기계식 · 8 최고 사양(RGB)

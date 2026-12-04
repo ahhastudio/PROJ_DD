@@ -5,8 +5,8 @@
 //   G.Ach.check(w, now)  새로 달성한 출시판 업적 목록. done[id] = 달성 시각(ms). 시계 사건마다 main.js가 부른다(오프라인 정산 뒤에도)
 //   G.Ach.XIU · G.Ach.checkXiu(w)  숨긴 수선 모드(?legacy=1) 업적 — 예전 그대로(MP 보상 · 도감). 수선이 보일 때만 main.js가 부른다
 //   옛 저장: 이미 받은 수선 업적(realm1 …)은 그대로 남고, 출시판 업적은 다음 확인 때 지금 상태로 한꺼번에 채점된다
-// TODO(payBypass 가지): 「결제 우회」 기능이 합쳐지면 ACH_PAY_BYPASS(처음 써 보기, hidden)를 넣는다 — 그 기능의 사용 횟수 카운터를 읽게.
-// TODO(책상 · USB 틀 가지): 책상 · USB 틀이 합쳐지면 그쪽 첫 사건(예: USB 꽂기)을 업적 후보로 본다.
+//   결제 우회(src/fantasy/pay.js): 처음 ₩0 결제 성공 = fan.vip.paidN ≥ 1(숨김). 책상 USB(src/core/desk_rules.js): 처음 꽂기 = w.usb.ever
+//   (옛 저장 · 봇 세계처럼 칸 없이 「꽂힘」으로 보는 세계는 직접 꽂은 적이 없으니 열리지 않는다)
 G.Ach = G.Ach || {};
 G.Codex = G.Codex || {};
 (() => {
@@ -62,9 +62,12 @@ G.Codex = G.Codex || {};
   add('fanCh10', 'ACH_FAN_CHAPTER_10', chClear(10));
   add('fanCh20', 'ACH_FAN_CHAPTER_20', chClear(20));
   add('ending', 'ACH_ENDING', w => dev(w).ended === true);
+  // 책상: 핸드폰을 처음 USB로 꽂다
+  add('usbFirst', 'ACH_USB_FIRST', w => !!(w && w.usb && w.usb.ever === true));
   // 숨김 · 장난
   add('payFail5', 'ACH_FAKE_PAY_FAIL_5', w => num(vip(w).fakeN) >= 5, true);
   add('offerMute', 'ACH_OFFER_MUTE', w => vip(w).mute === true || Object.keys(obj(vip(w).offerMute)).length > 0, true);
+  add('payBypass', 'ACH_PAY_BYPASS', w => num(vip(w).paidN) >= 1, true);   // 처음 ₩0 결제(결제 우회로 상품을 받음)
   A.LIST = L;
   A.BY = {};
   for (const a of L) A.BY[a.id] = a;
