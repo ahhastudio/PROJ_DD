@@ -109,6 +109,7 @@ G.FanAdv = G.FanAdv || {};
   A.head = (V, title, ...extra) => h('div.fan-advhead', null,
     h('button.fan-btn.b.sm', { onclick: () => A.back(V) }, V.icon('back')), h('b', null, title), h('span.grow'), ...extra);
 
+  const GEM = { spireFaction: 'spire2' };   // 큰 아이콘 이름(없으면 카드 id)
   const tapCard = (V, fan, c) => {
     if (!isOpen(fan, c)) { V.toast(V.lockMsg(c.unlock)); return; }
     A.open(V, c.screen || c.id, c.arg);
@@ -143,12 +144,14 @@ G.FanAdv = G.FanAdv || {};
     });
     const sig = JSON.stringify([G.lang, rows.map(r => [r.open, r.has, r.dot, r.info])]);
     V.rebuild(A.list, sig, () => [
-      h('div.fan-advtitle', null, V.icon('compass'), h('b', null, G.t('fan.adv.title')), h('span.fan-sub', null, G.t('fan.adv.sub'))),
+      h('div.fan-ribbon', null, h('b', null, G.t('fan.adv.title'))),
+      // 입구 칸: 큰 아이콘 · 이름 · (있으면) 짧은 수 한 줄. 잠긴 칸은 자물쇠 + 여는 스테이지
       h('div.fan-advgrid', null, ...rows.map(r => h('button.fan-advcard' + (r.open ? '' : '.lock') + (r.dot ? '.dot' : '') + (r.open && !r.has ? '.soon' : ''), { 'data-ac': r.c.id,
-        style: { '--ac': r.c.color }, onclick: () => tapCard(V, fan, r.c),
-      }, h('span.ai', null, V.icon(r.open ? r.c.icon : 'lock')),
-      h('span.at', null, h('b', null, G.t('fan.adv.' + r.c.id)),
-        h('span', null, !r.open ? V.lockMsg(r.c.unlock) : r.info != null ? r.info : G.t(r.has ? 'fan.adv.d.' + r.c.id : 'fan.adv.soonS')))))),
+        style: { '--ac': r.c.color }, title: !r.open ? V.lockMsg(r.c.unlock) : r.info != null ? r.info : G.t(r.has ? 'fan.adv.d.' + r.c.id : 'fan.adv.soonS'),
+        onclick: () => tapCard(V, fan, r.c),
+      }, h('span.ai', null, V.gem(GEM[r.c.id] || r.c.id), !r.open ? V.gem('lock', 'lk') : null),
+      h('b.at', null, G.t('fan.adv.' + r.c.id)),
+      !r.open ? h('span.ainfo.lk', null, G.Fan.UNLOCK[r.c.unlock]) : r.info != null ? h('span.ainfo', null, r.info) : null))),
     ], 'list');
   };
 })();

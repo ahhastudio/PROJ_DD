@@ -75,6 +75,8 @@ G.FanView = G.FanView || {};
     s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (SVG[name] || '') + '</svg>';
     return s;
   };
+  // 큰 「그려진」 아이콘(view_icons.js): 아래 탭 · 모험 입구 · 전투 바로 가기
+  V.gem = (name, cls) => G.FanIcons.el(name, cls);
   V.CUR_ICON = { gold: 'gold', xp: 'xp', dust: 'dust', dia: 'dia', flyer: 'flyer', badge: 'badge', stone: 'stone', coin: 'coin', trophy: 'trophy', medal: 'medal', treat: 'treat', ess1: 'ess1', ess2: 'ess2', ess3: 'ess3' };
   V.SLOT_ICON = { weapon: 'weapon', head: 'head', chest: 'chest_s', boots: 'boots' };
   V.Q_COLOR = ['#9aa5b1', '#4cbb5e', '#3a8ee6', '#a35ee8', '#f39a1c', '#ff4f6a'];
@@ -158,7 +160,7 @@ G.FanView = G.FanView || {};
     { id: 'battle', icon: 'battle', mod: () => G.FanBattleView },
     { id: 'heroes', icon: 'heroes', mod: () => G.FanHeroView },
     { id: 'recruit', icon: 'recruit', mod: () => G.FanRecruitView },
-    { id: 'adv', icon: 'compass', mod: () => G.FanAdv },
+    { id: 'adv', icon: 'adv', mod: () => G.FanAdv },
     { id: 'bag', icon: 'bag', mod: () => G.FanMisc.bag },
   ];
 
@@ -207,7 +209,8 @@ G.FanView = G.FanView || {};
     const mails = G.Fan.mailPending(fan);
     const whale = G.Fan.whaleOn(G.Clock.fanMods(w, Date.now()));   // ModPal 큰손 띠: 연출만
     const mx = G.FanModFx ? G.FanModFx.now() : {};   // ModPal 골드 · 경험치 배수: 재화 옆 초록 ×N
-    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails, whale, mx.gold, mx.xp]);
+    const lead0 = fan.team.find(id => id && fan.heroes[id]);
+    const sig = JSON.stringify([G.lang, ['gold', 'xp', 'dia', 'flyer'].map(c => V.fmt(fan.cur[c])), G.Fan.teamPower(fan), mails, whale, mx.gold, mx.xp, lead0, lead0 && G.Fan.levelOf(fan, lead0), G.Fan.vipLevel(fan, G.Clock.fanMods(w, Date.now())), V.partsTick || 0, V.tab]);
     if (V.sig.top === sig) return;
     V.sig.top = sig;
     V.whale.hidden = !whale;
@@ -215,11 +218,18 @@ G.FanView = G.FanView || {};
       const msg = G.t('fan.whale.banner', { name: G.t('fan.whale.me') });
       V.whale.replaceChildren(h('div.run', null, h('span', null, msg), h('span', { 'aria-hidden': 'true' }, msg)));
     }
+    // 왼쪽: 대장 초상(테두리 · 레벨 띠) + 전투력 · 오른쪽: 재화 알약(다이아 「+」 → 상점)
+    const lead = fan.team.find(id => id && fan.heroes[id]);
+    const vip = G.Fan.vipLevel(fan, G.Clock.fanMods(w, Date.now()));
+    const plus = (c, fn) => h('button.plus', { title: G.t('fan.adv.shop'), onclick: e => { e.stopPropagation(); fn(); } }, '+');
+    const plusFn = { dia: () => G.FanAdv.open(V, 'shop', null, V.tab === 'adv' ? null : V.tab) };
     V.top.replaceChildren(
-      h('div.fan-power' + (whale ? '.whale' : ''), { title: G.t('fan.ui.teamPower') }, whale ? h('i.crown', { title: G.t('fan.whale.crown') }, V.icon('crown')) : null, h('b', null, '⚡'), V.fmt(G.Fan.teamPower(fan))),
-      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur' + (mx[c] ? '.modded' : ''), { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c])), mx[c] ? h('i.fan-modx', null, '×' + mx[c]) : null))),
-      // 우편: 안 받은 보상 수 배지
-      h('button.fan-topmail', { title: G.t('fan.mail.title'), onclick: () => G.FanAdv.open(V, 'mail') }, V.icon('mail'), mails ? h('span.n', null, mails > 99 ? '99+' : String(mails)) : null));
+      h('button.fan-me', { title: lead ? V.heroName(lead) : '', onclick: () => V.navTo(TABS[1]) },
+        h('span.av', null, lead ? V.portrait(lead, 40) : null, lead ? h('span.lv', null, String(G.Fan.levelOf(fan, lead))) : null),
+        h('span.info', null,
+          vip ? h('span.vip', null, 'VIP ' + vip) : null,
+          h('span.fan-power' + (whale ? '.whale' : ''), { title: G.t('fan.ui.teamPower') }, whale ? h('i.crown', { title: G.t('fan.whale.crown') }, V.icon('crown')) : null, V.gem('power', 'pw'), V.fmt(G.Fan.teamPower(fan))))),
+      h('div.fan-curs', null, ...['gold', 'xp', 'dia', 'flyer'].map(c => h('span.fan-cur' + (mx[c] ? '.modded' : '') + (plusFn[c] ? '.hasplus' : ''), { title: G.t('fan.cur.' + c) }, V.icon(V.CUR_ICON[c]), h('b', null, V.fmt(fan.cur[c])), mx[c] ? h('i.fan-modx', null, '×' + mx[c]) : null, plusFn[c] ? plus(c, plusFn[c]) : null))));
   };
 
   const dots = w => {
@@ -239,6 +249,8 @@ G.FanView = G.FanView || {};
 
   V.render = w => {
     if (!V.root) return;
+    // 꾸밈 움직임(반짝 띠 · 배지 맥박): 「화면 효과 끄기」면 멈춘다(사양 fx · 움직임 줄이기는 CSS가 본다)
+    V.root.classList.toggle('calm', !!(G.Desktop && G.Desktop.fxOff && G.Desktop.fxOff()));
     if (G.FanModFx) G.FanModFx.frame(V, w);   // ModPal 주입 연출(켜진 기능 → class · 값)
     // 자동 관리(ModPal 자동 기능): 창이 (다시) 보이는 순간 한 번 돈다(10분 시계와 따로)
     const shownNow = V.shown();
@@ -259,7 +271,7 @@ G.FanView = G.FanView || {};
     if (V.sig.nav !== navSig) {
       V.sig.nav = navSig;
       V.nav.replaceChildren(...TABS.map(t => h('button.fan-tab' + (t.id === V.tab ? '.on' : '') + (d[t.id] && t.id !== V.tab ? '.dot' : ''), { 'data-tab': t.id, onclick: () => V.navTo(t) },
-        V.icon(t.icon), h('span', null, G.t('fan.ui.tab.' + t.id)))));
+        h('span.tb', null, V.gem(t.icon)), h('span.tl', null, G.t('fan.ui.tab.' + t.id)))));
     }
     for (const t of TABS) V.panes[t.id].hidden = t.id !== V.tab;
     TABS.find(t => t.id === V.tab).mod().render(V, w);

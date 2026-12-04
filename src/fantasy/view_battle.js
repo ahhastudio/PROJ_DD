@@ -267,7 +267,9 @@ G.FanBattleView = G.FanBattleView || {};
     // 전투 기록은 메인 화면에 늘어놓지 않고 버튼 → 팝업(장면을 크게 쓴다)
     const statBtn = h('button.fan-statbtn', { onclick: () => openStats(V), title: G.t('fan.ui.bstats') }, V.icon('stats'));
     // 왼쪽 위: 스테이지 이름표 + 그 아래 ModPal 오버레이(트레이너 패널)
-    const tl = h('div.fan-tl', null, S.banner, G.FanModFx ? G.FanModFx.ovEl() : null);
+    // 그 아래: 둥근 바로 가기(우편 · 임무 · 출석 · 상점 · 의뢰) — 모험 탭의 같은 화면을 연다(돌아가면 전투)
+    S.short = h('div.fan-short');
+    const tl = h('div.fan-tl', null, S.banner, S.short, G.FanModFx ? G.FanModFx.ovEl() : null);
     const scene = h('div.fan-scene', null, S.canvas, tl, S.ctrl, S.chest, statBtn, S.endEl);
     S.act = h('div.fan-actbar');
     S.pt = h('div.fan-ptbar');
@@ -387,6 +389,15 @@ G.FanBattleView = G.FanBattleView || {};
       }, !U.autoUlt, G.t('fan.ui.autoUltT'), 'ult'),
       tog(a.retryEvery, G.t('fan.ui.retryEvery'), () => { a.retryEvery = !a.retryEvery; V.dirty(); }, false, G.t('fan.ui.retryEveryT', { n: G.Fan.FARM.retryEvery })),
     ]);
+    // 바로 가기: 열린 것만. 우편은 받을 수, 나머지는 빨간 점
+    const ad = G.FanAdv.dots(fan), mails = G.Fan.mailPending(fan);
+    const SHORT = [['mail', 'mail'], ['tasks', 'tasks'], ['checkin', 'checkin'], ['shop', 'shop'], ['quests', 'quests', 'quests']]
+      .filter(x => !x[2] || U[x[2]]);
+    V.rebuild(S.short, JSON.stringify([G.lang, SHORT.map(x => x[0]), SHORT.map(x => ad[x[0]]), mails]), () => SHORT.map(([id, ic]) =>
+      h('button.fan-sc' + (ad[id] ? '.dot' : ''), { 'data-sc': id, title: G.t('fan.adv.' + id), onclick: () => G.FanAdv.open(V, id, null, 'battle') },
+        h('span.ring', null, V.gem(ic)),
+        id === 'mail' && mails ? h('span.n', null, mails > 99 ? '99+' : String(mails)) : null,
+        h('span.lb', null, G.t(id === 'quests' ? 'fan.sc.quests' : 'fan.adv.' + id)))));
     // 행동 줄: 스테이지 선택 · 자동 진행 스위치 · (자동 진행이 꺼져 있고 앞이 남았으면) 보스 도전
     const fr = G.Fan.frontier(fan);
     V.rebuild(S.act, JSON.stringify([G.lang, a.push, fr]), () => [
