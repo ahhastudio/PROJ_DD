@@ -134,15 +134,17 @@
 /* 좁은 화면: 사이드바가 위쪽 띠로 */
 @media (max-width: 760px) {
   .modpal { flex-direction: column; }
-  .mp-side { width: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--mp-line); overflow-x: auto; }
+  .mp-side { width: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--mp-line); flex-wrap: wrap; }
   .mp-logo { padding: 0; }
   .mp-word { font-size: 16px; }
   .mp-mark { width: 16px; height: 16px; } .mp-mark::after { inset: 4px; }
   .mp-sec, .mp-game.soon { display: none; }
-  .mp-games { flex: 1; min-width: 0; }
+  .mp-games { order: 3; flex: 1 0 100%; min-width: 0; }
+  .mp-game { width: 100%; }
+  .mp-gname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
   .mp-game { padding: 4px 6px; }
   .mp-gico { width: 24px; height: 24px; }
-  .mp-wallet { margin: 0; padding: 4px 8px; flex: none; }
+  .mp-wallet { margin: 0 0 0 auto; padding: 4px 8px; flex: none; }
   .mp-wallet small { display: none; }
   .mp-bal b { font-size: 14px; }
   .mp-main { padding: 0 12px 14px; }
@@ -220,3 +222,4 @@
 .mp-am-g.neg { color: #ff7a85; }
 .mp-am-g svg, .mp-am-g .fan-ico { width: 13px; height: 13px; }
 .mp-am-empty { margin: 2px 0; font-size: 12px; color: var(--mp-ink2); }
+@media (max-width: 760px) { .mp-side { width: auto; } }

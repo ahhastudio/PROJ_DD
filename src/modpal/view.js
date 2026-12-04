@@ -129,12 +129,12 @@ G.MPView = G.MPView || {};
       const dc = G.Dev && w.dev && G.Dev.card(w, f.id);
       if (dc && dc.need > 0) foot.push(h('small.mp-devprog', { text: G.t('mp.devProg', { pts: G.fmt(Math.floor(dc.pts)), need: G.fmt(dc.need) }) }));
     }
-    foot.push(f.hotkey ? h('kbd.mp-key', { text: f.hotkey }) : h('span'));
+    if (f.hotkey) foot.push(h('kbd.mp-key', { text: f.hotkey }));
     const fresh = own && !!(w.dev && Array.isArray(w.dev.fresh) && w.dev.fresh.includes(f.id));
     return h('div.mp-card' + (on ? '.on' : '') + (own ? '' : '.locked') + (bk ? '.broken' : '') + (f.pro ? '.pro' : '') + (fresh ? '.fresh' : '') + (autoOpen ? '.wide' : ''), { 'data-id': f.id },
       h('div.mp-card-body', null, head, h('p.mp-card-desc', { text: G.t(f.descKey) }), h('div.mp-card-ctl', null, ...ctl),
         autoOpen ? G.MPAuto.panel(w, f, () => { G.Desktop.save(); redraw(); }) : null),
-      h('div.mp-card-foot', null, ...foot));
+      foot.length ? h('div.mp-card-foot', null, ...foot) : null);
   };
 
   // ── 틀 ──
