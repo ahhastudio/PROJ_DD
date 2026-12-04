@@ -244,6 +244,7 @@ G.FanView = G.FanView || {};
 
   // 창이 실제로 보이나(닫힘 · 최소화 · 폰에서 뒤로 가려짐이 아니면)
   V.shown = () => {
+    if (G.Desk && G.Desk.on) return !!V.root && G.Desk.phoneShown();   // 책상 장면: 핸드폰 화면이 보이면
     const ws = G.WM.world && G.WM.world.wm.wins.fantasy;
     return !!(V.root && ws && ws.open && !ws.min && !document.hidden && (!G.WM.isMobile() || G.WM.top(G.WM.world.wm) === 'fantasy'));
   };

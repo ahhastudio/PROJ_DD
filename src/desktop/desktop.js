@@ -109,7 +109,8 @@ G.Desktop = G.Desktop || {};
     const dev = DK.world && DK.world.dev;
     if (!dev || !DK.envNow()) return '-1:' + G.lang;
     const nx = G.Dev.partNext ? G.Dev.partNext(DK.world) : null;
-    return [dev.env, dev.parts, nx ? (nx.ok ? 2 : nx.open ? 1 : 0) : 3, G.lang].join(':');
+    const kb = G.Keys && G.DeskRule ? G.DeskRule.switchNow(dev, G.Keys.current()) + G.DeskRule.switchesOpen(dev).length : '';
+    return [dev.env, dev.parts, nx ? (nx.ok ? 2 : nx.open ? 1 : 0) : 3, G.lang, kb].join(':');
   };
   // 다음 큰 부품 사기(패널 · 칩의 「구매」) — 사건은 개발 도구 창이 받아 큰 순간(사양 업그레이드)으로
   DK.buyPart = () => {
@@ -154,7 +155,20 @@ G.Desktop = G.Desktop || {};
     const P = G.Spec.PARTS[st], P0 = st > 0 ? G.Spec.PARTS[st - 1] : P;
     const val = k => (k === 'gpu' || k === 'cpu' ? G.t('dev.spec.' + k + '.' + P[k]) : P[k]);
     const parts = h('div.de-parts', null, ...G.Spec.PART_KEYS.map(k => h('span.de-p' + (P[k] !== P0[k] ? '.new' : ''), null, h('small', { text: G.t('dev.spec.' + k) }), h('b', { text: val(k) }))));
-    return [head, parts, ...DK.partRow(), ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : [])];
+    return [head, parts, ...DK.partRow(), ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : []), ...DK.kbdRow()];
+  };
+  // 키보드 축 고르기(책상 구도 설계서 5절): 열린 축만 누를 수 있다(소품 · 사양 단계로 하나씩 열림, 보이는 것 · 소리만). 고른 축은 settings.keySwitch
+  DK.kbdRow = () => {
+    const w = DK.world;
+    if (!G.Keys || !G.DeskRule || !w) return [];
+    const open = G.DeskRule.switchesOpen(w.dev), cur = G.DeskRule.switchNow(w.dev, G.Keys.current());
+    const pick = id => { if (!open.includes(id)) return; G.Keys.setSwitch(id); G.Keys.press('k', { sw: id }); DK.save && DK.save(); DK.renderShelf(); if (G.DevView) G.DevView.sig = null; if (G.Desk && G.Desk.render) G.Desk.render(w); };
+    return [h('div.de-kbd', null, h('small', { text: G.t('desk.kbd') + ' · ' + open.length + '/' + G.Keys.SWITCHES.length }),
+      h('div.de-sws', null, ...G.Keys.SWITCHES.map(id => {
+        const ok = open.includes(id), on = id === cur;
+        return h('button.de-sw' + (on ? '.on' : '') + (ok ? '' : '.lock'), { type: 'button', 'data-sw': id, disabled: !ok, 'aria-pressed': on ? 'true' : 'false',
+          title: ok ? G.t('keys.snd.' + id) : G.t('desk.kbd.locked'), onclick: e => { e.stopPropagation(); pick(id); } }, G.t('keys.sw.' + id));
+      })))];
   };
   // 단계 적용: 클래스 · 끊김 · 화면 틀(넓은 화면만 작게) · 창 다시 맞추기. anim = 업그레이드 순간(CRT 꺼짐 → 화면 커짐)
   DK.specScreen = null;
@@ -177,13 +191,16 @@ G.Desktop = G.Desktop || {};
       root.classList.toggle('crt-on', lk.crt);
       DK.setFrame(stage, anim);
     }
+    if (G.Desk && G.Desk.on) G.Desk.setLook(stage, anim);   // 책상 장면: 모니터 · 키보드 모양이 단계를 따른다
     DK.renderShelf();
   };
   // 화면 틀: 바탕화면 #desktop 자리 · 크기(인라인) · 테두리 모양(data-screen) — 창은 새 크기에 맞춰 다시 놓는다
   DK.setFrame = (stage, anim) => {
     const root = DK.el.root, wins = DK.el.wins, st = DK.world.wm;
-    const vw = innerWidth, vh = innerHeight, mobile = G.WM.isMobile();
-    const f = G.Spec.frame(stage, vw, vh, DK.fxOff());
+    const desk = !!(G.Desk && G.Desk.on && G.Desk.screenSize());   // 책상 장면: 모니터 화면 크기(틀은 진짜 모니터가 그린다)
+    const ds = desk ? G.Desk.screenSize() : null;
+    const vw = desk ? ds.w : innerWidth, vh = desk ? ds.h : innerHeight, mobile = G.WM.isMobile();
+    const f = desk ? { x: 0, y: 0, w: vw, h: vh, full: true } : G.Spec.frame(stage, vw, vh, DK.fxOff());
     const barH = Math.max(0, root.clientHeight - wins.clientHeight);
     const okV = v => v && v.w > 0 && v.h > 0;
     const from = okV(st.view) ? st.view : { w: wins.clientWidth || vw, h: wins.clientHeight || vh - barH };
@@ -191,7 +208,8 @@ G.Desktop = G.Desktop || {};
     root.classList.toggle('spec-anim', !!anim);
     clearTimeout(DK.animTm);
     if (anim) DK.animTm = setTimeout(() => root.classList.remove('spec-anim'), 1300);
-    if (f.full) { root.style.left = root.style.top = root.style.width = root.style.height = ''; }
+    if (desk) { /* 자리 · 크기는 desk.js가 */ }
+    else if (f.full) { root.style.left = root.style.top = root.style.width = root.style.height = ''; }
     else Object.assign(root.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px', height: f.h + 'px' });
     root.dataset.screen = f.full ? 'full' : G.Spec.look(stage, DK.fxOff()).screen;
     if (typeof document !== 'undefined') document.body.classList.toggle('framed', !f.full);
@@ -288,6 +306,7 @@ G.Desktop = G.Desktop || {};
     // 떠 있는 알림 중 글 키가 있는 것(첫 실행 안내 등)도 새 언어로
     for (const t of DK.el.toasts.children) if (t.dataset && t.dataset.key) t.textContent = G.t(t.dataset.key);
     for (const id in G.WM.els) { const app = G.WM.apps[id]; if (app.relabel) app.relabel(DK.world); }
+    if (G.Desk && G.Desk.on) { G.Desk.relabel(); if (G.FanView && G.FanView.refresh) G.FanView.refresh(); }   // 책상 장면: 방 글 · 핸드폰 게임(창이 아님)
     G.WM.renderAll(); DK.render(); DK.save();
   };
 

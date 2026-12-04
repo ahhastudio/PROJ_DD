@@ -165,6 +165,8 @@ G.DevCode = G.DevCode || {};
     for (let i = doc.ins; i < doc.base.length; i++) ctx(doc.base[i]);
     return { rows, cur, col };
   };
+  // 친 글자 수 a → b 사이의 글자(줄바꿈 = '\n'): 키보드가 누를 글자
+  C.typedText = (doc, a, b) => doc.add.join('\n').slice(Math.max(0, a), Math.max(0, b));
   // 문지르기 간격: 움직인 거리(누적) ≥ minPx 이고 지난 인정에서 minMs 이상 지났을 때만 한 번(true)
   C.SCRUB = { px: 24, ms: 150 };
   C.scrub = (st, x, y, t, minPx = C.SCRUB.px, minMs = C.SCRUB.ms) => {
@@ -234,8 +236,8 @@ G.DevCode = G.DevCode || {};
   };
   // 문지른 자리에 잠깐 빛나는 점(고정 6개를 돌려 쓴다)
   const trail = (x, y) => {
-    const r = S.body.getBoundingClientRect(), el = S.trails[S.trail++ % S.trails.length];
-    el.style.left = (x - r.left) + 'px'; el.style.top = (y - r.top) + 'px';
+    const r = S.body.getBoundingClientRect(), el = S.trails[S.trail++ % S.trails.length], k = G.uiScale ? G.uiScale(S.body) : 1;
+    el.style.left = ((x - r.left) / k) + 'px'; el.style.top = ((y - r.top) / k) + 'px';
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   };
   const crumbs = (doc, ro) => {
@@ -322,7 +324,7 @@ G.DevCode = G.DevCode || {};
     const t = now(), dt = Math.min(1, Math.max(0, (t - (S.at || t)) / 1000));
     S.at = t;
     const tapMul = Dev.tapMul ? Dev.tapMul(w, Date.now()) : 1;
-    let rate = 0, gate = null, pts = 0, run = !!(G.Clock && G.Clock.fanRunning(w));
+    let rate = 0, gate = null, pts = 0, run = !!(G.Clock && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w)));
     if (nx) {
       gate = Dev.gated(w, id, nx.step);
       rate = gate ? 0 : Dev.slotRate(w, 0, id) * Dev.runMul(w, run) * tapMul;
@@ -345,12 +347,16 @@ G.DevCode = G.DevCode || {};
     }
     const doc = S.doc, target = held ? doc.total : nx ? C.typed(pts / nx.need, doc.total) : 0;
     // 따라 치기: 목표가 다음 단어 끝을 넘으면 빠르게(×2 중이면 더 빠르게) 친다. 효과를 줄이면 바로
+    const was = Math.floor(S.shown);
     if (held || target < S.shown || calm() || !visible) S.shown = target;
     else if (target > S.shown && (S.chase || target >= C.wordEnd(doc, Math.floor(S.shown)))) {
       S.chase = true;
       S.shown = Math.min(target, S.shown + (tapMul > 1 ? 70 : 34) * dt);
       if (S.shown >= target) S.chase = false;
     }
+    // 책상 장면 키보드: 새로 친 글자마다 그 키가 눌리고 타건음(G.Desk.type → G.Keys.press). 효과를 줄였거나 안 보이면 마지막 몇 글자만
+    const typedNow = Math.floor(S.shown);
+    if (G.Desk && G.Desk.on && nx && !held && typedNow > was && S.key === key) G.Desk.type(C.typedText(doc, was, typedNow).slice(-24));
     S.el.classList.toggle('paused', !!nx && !(rate > 0));
     S.el.classList.toggle('typing', !!nx && rate > 0);
     if (visible) paint(C.view(doc, Math.floor(S.shown)), !!nx && !held && doc.total > Math.floor(S.shown));
@@ -375,6 +381,7 @@ G.DevCode = G.DevCode || {};
     const k = id + '#' + step;
     if (deployed && S.lastBuilt === k) { pushLog(C.buildLines(C.doc(id, { step }), step, true, S.w && S.w.dev && S.w.dev.users).slice(-2)); return; }
     S.lastBuilt = k;
+    if (G.Desk && G.Desk.on) G.Desk.type('\n');   // 빌드 완성 = Enter
     if (S.doc && S.doc.id === id) S.hold = { id, until: now() + 2600 };
     const lines = C.buildLines(C.doc(id, { step }), step, deployed, S.w && S.w.dev && S.w.dev.users);
     if (calm()) { pushLog(lines); S.termKey = null; return; }

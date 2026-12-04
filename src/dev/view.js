@@ -177,7 +177,7 @@ G.DevView = G.DevView || {};
   const toast = (t, c) => G.Desktop && G.Desktop.toast(t, c);
   const changed = () => { save(); V.sig = null; V.render(V.world); };
   const queueCap = dev => Dev().queueCap(dev);
-  const running = w => !!(G.Clock && G.Clock.fanRunning(w));
+  const running = w => !!(G.Clock && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w)));   // 트레이너가 붙어 있음 = USB 연결 AND 게임이 돎
 
   // ── 조작 ──
   V.setTab = tab => { uiOf(V.world.dev).tab = tab; G.Sfx && G.Sfx.play('click'); changed(); };
@@ -340,7 +340,8 @@ G.DevView = G.DevView || {};
     for (let i = 0; i < n; i++) {
       const g = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
       const el = h('span.dv-tapp' + (g[0] === '+' ? '.plus' : ''), { text: g });
-      el.style.left = (x - r.left) + 'px'; el.style.top = (y - r.top) + 'px';
+      const k = G.uiScale ? G.uiScale(E.root) : 1;
+      el.style.left = ((x - r.left) / k) + 'px'; el.style.top = ((y - r.top) / k) + 'px';
       el.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
       el.style.setProperty('--dy', -Math.round(40 + Math.random() * 70) + 'px');
       el.style.setProperty('--rot', Math.round(Math.random() * 60 - 30) + 'deg');
@@ -400,6 +401,7 @@ G.DevView = G.DevView || {};
   ICON.bolt = '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
   ICON.flag = '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
   ICON.pc = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/></svg>';
+  ICON.phone = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M10.5 18.5h3M3 12h2M19 12h2"/></svg>';
   ICON.moon = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
   const ico = (k, cls) => { const s = h('span.dv-ico' + (cls ? '.' + cls : '')); s.innerHTML = ICON[k]; return s; };
 
@@ -433,7 +435,10 @@ G.DevView = G.DevView || {};
     E.insp = h('aside.dv-insp');
     E.status = h('footer.dv-status');
     E.end = h('div.dv-endwrap');
-    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end, E.fx);
+    E.usb = h('div.dv-usb', { hidden: true }, h('div.dv-usb-in', null,
+      ico('phone', 'usb'), h('b', { text: G.t('dev.usb.title') }), h('span', { text: G.t('dev.usb.d') }),
+      h('button.dv-usb-go', { type: 'button', onclick: e => { e.stopPropagation(); if (G.Desk && G.Desk.on) G.Desk.connect(); else if (G.Usb && G.Usb.plug(V.world)) { save(); V.sig = null; V.render(V.world); } } }, G.t('desk.usb.on'))));
+    E.root = h('div.dv', null, E.kpi, h('div.dv-main', null, E.act, E.side, E.ed, E.insp), E.status, E.end, E.fx, E.usb);
     body.append(E.root);
     E.root.addEventListener('pointerdown', e => V.tapAt(e.clientX, e.clientY));
     V.installTapKeys();
@@ -535,9 +540,9 @@ G.DevView = G.DevView || {};
     else {
       const u = uiOf(V.world.dev), el = (u.sel && map.querySelector(`.dvm-node[data-id="${u.sel}"]`)) || map.querySelector('.dvm-node.st-buyable') || map.querySelector('.dvm-node');
       if (el) {
-        const a = map.getBoundingClientRect(), b = el.getBoundingClientRect();
-        map.scrollLeft += b.left + b.width / 2 - (a.left + a.width / 2);
-        map.scrollTop += b.top + b.height / 2 - (a.top + a.height / 2);
+        const a = map.getBoundingClientRect(), b = el.getBoundingClientRect(), k = G.uiScale ? G.uiScale(map) : 1;
+        map.scrollLeft += (b.left + b.width / 2 - (a.left + a.width / 2)) / k;
+        map.scrollTop += (b.top + b.height / 2 - (a.top + a.height / 2)) / k;
       }
     }
     V.mapAt = true;
@@ -822,7 +827,14 @@ G.DevView = G.DevView || {};
     if (ue && ue.title !== tip) ue.title = tip;
     kp('rating', G.t('dev.kpi.rating'), '★ ' + (Math.round((dev.rating || 0) * 10) / 10).toFixed(1), G.t('dev.kpi.crash', { n: G.fmt((w.mp2 && w.mp2.crashes) || 0) }), (dev.rating || 0) < 3 ? 'down' : '');
     if (G.DevCode) G.DevCode.frame(w, typeof document !== 'undefined' && !document.hidden && E.root.offsetParent !== null);
-    const runT = G.t(run ? 'dev.attach.on' : 'dev.attach.off');
+    const usbOff = !!(G.Usb && !G.Usb.on(w));
+    const runT = G.t(run ? 'dev.attach.on' : usbOff ? 'dev.attach.usb' : 'dev.attach.off');
+    // 책상 장면: 핸드폰이 빠져 있으면 「기기를 연결하세요」 덮개(단추 = USB 꽂기)
+    if (E.usb.hidden !== !usbOff) E.usb.hidden = !usbOff;
+    if (usbOff && E.usb.dataset.l !== G.lang) {   // 언어가 바뀌면 덮개 글도
+      E.usb.dataset.l = G.lang;
+      E.usb.querySelector('b').textContent = G.t('dev.usb.title'); E.usb.querySelector('.dv-usb-in > span:not(.dv-ico)').textContent = G.t('dev.usb.d'); E.usb.querySelector('.dv-usb-go').textContent = G.t('desk.usb.on');
+    }
     if (q('run').textContent !== runT) q('run').textContent = runT;
     q('run').classList.toggle('off', !run);
     q('ana').textContent = G.t('dev.top.ana', { r: F.rate(st.dev.total * runMul) });

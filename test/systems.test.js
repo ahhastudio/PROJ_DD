@@ -81,9 +81,9 @@ test('codex records items once owned', () => {
 
 // ── 튜토리얼 조건 ──
 test('tutorial advances step by step as conditions are met', () => {
-  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
-  assert.equal(G.Guide.step(w).id, 'openGame');
-  w.wm.wins.xiuxian = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openDev');
+  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 }; G.Usb.newGame(w);
+  assert.equal(G.Guide.step(w).id, 'plugUsb');   // 책상 장면: 새 게임은 핸드폰이 빠져 있다
+  G.Usb.plug(w); G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'openDev');
   w.wm.wins.devtools = { open: true }; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'assignPay');   // 결제 우회(첫 카드)
   w.dev.slots[0].p = 'payBypass'; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'buyClock');
   w.dev.nodes['spd.clock'] = 1; G.Guide.update(w); assert.equal(G.Guide.step(w).id, 'assignSpeed');
@@ -92,12 +92,11 @@ test('tutorial advances step by step as conditions are met', () => {
   w.xiu.minor = 1; G.Guide.update(w); assert.notEqual(G.Guide.step(w).id, 'firstLayer');
   for (const s of G.Guide.STEPS) for (const l of ['zh', 'ko', 'en']) assert.ok(G.LANG[l][s.key], `${l}:${s.key}`);
 });
-test('tutorial openGame also completes when only the fantasy window is opened', () => {
-  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 };
-  w.wm.wins.fantasy = { open: true }; G.Guide.update(w);
-  assert.notEqual(G.Guide.step(w).id, 'openGame');
-  const w2 = G.Save.newWorld(1); w2.wm = { wins: { fantasy: { open: false } }, topZ: 0 }; G.Guide.update(w2);
-  assert.equal(G.Guide.step(w2).id, 'openGame');   // 닫힌 창은 세지 않는다
+test('tutorial plugUsb: old saves (no usb field) count as connected, a new game waits for the cable', () => {
+  const w = G.Save.newWorld(1); w.wm = { wins: {}, topZ: 0 }; G.Guide.update(w);
+  assert.notEqual(G.Guide.step(w).id, 'plugUsb');
+  const w2 = G.Save.newWorld(1); w2.wm = { wins: {}, topZ: 0 }; G.Usb.newGame(w2); G.Guide.update(w2);
+  assert.equal(G.Guide.step(w2).id, 'plugUsb');
 });
 test('choice result log line renders as text, not an object', () => {
   // view_panel.logText는 화면 모듈이라 여기선 같은 변환 규칙만 확인: sum 객체 → effectText

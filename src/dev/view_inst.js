@@ -98,7 +98,7 @@ G.DevInst = G.DevInst || {};
     if (!nx) return { id: null };
     const gate = Dev().gated(w, id, nx.step);
     // v2: 칸 = 진행 바. 개발 속도는 시간으로만(게임 창이 돌거나 메모리 로거가 있을 때)
-    const run = !!(G.Clock && G.Clock.fanRunning(w)), rate = gate ? 0 : Dev().slotRate(w, i, id) * Dev().runMul(w, run);
+    const run = !!(G.Clock && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w))), rate = gate ? 0 : Dev().slotRate(w, i, id) * Dev().runMul(w, run);
     return { id, nx, gate, pts: (dev.prog && dev.prog[nx.key]) || 0, rate, on: rate > 0 };
   };
   const render = (i, w) => {

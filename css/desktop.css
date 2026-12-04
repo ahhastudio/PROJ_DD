@@ -358,3 +358,11 @@ body.framed #desktop[data-screen="wide"] { border-radius: 2px; box-shadow: 0 0 0
 @keyframes specSweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 #desktop.env-8 .desk-env { border-color: rgba(255,120,220,.55); box-shadow: 0 0 22px rgba(255,90,200,.3), 0 0 40px rgba(80,200,255,.18); }
 @media (prefers-reduced-motion: reduce) { .de-g, #desktop .taskbar::before, .crt::before, .crt::after, #desktop .wall-deco::after { animation: none !important; } }
+/* 키보드 축 고르기(내 PC 패널 · 개발 도구 「내 PC」 칩) — 책상 구도 설계서 5절 */
+.de-kbd { margin-top: 8px; }
+.de-kbd > small { display: block; opacity: .75; margin-bottom: 4px; }
+.de-sws { display: flex; flex-wrap: wrap; gap: 4px; }
+.de-sw { border: 1px solid rgba(255,255,255,.28); background: rgba(0,0,0,.28); color: inherit; border-radius: 999px; padding: 2px 8px; font: inherit; font-size: 11px; cursor: pointer; }
+.de-sw:hover:not(:disabled) { border-color: rgba(255,255,255,.6); }
+.de-sw.on { background: #ffb347; border-color: #ffb347; color: #2a1a08; font-weight: 700; }
+.de-sw.lock { opacity: .38; cursor: not-allowed; text-decoration: line-through; }

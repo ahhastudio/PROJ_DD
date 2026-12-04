@@ -10,7 +10,12 @@
     world.wm = G.WM.newState();
     const nav = (navigator.language || 'zh').toLowerCase();
     world.lang = nav.startsWith('en') ? 'en' : 'ko';   // 개발 중 기본은 한국어 · 영어 (2026-12-01 사용자 요청). 중국어는 언어 선택에서
+    if (G.Usb) G.Usb.newGame(world);   // 책상 장면: 새 게임은 핸드폰이 빠져 있다(옛 저장은 꽂힘)
   }
+  // 책상 장면(2026-12-04 설계서): 방치 용사단은 핸드폰 화면에 늘 떠 있다(창이 아님 — ext). ?nodesk=1이면 예전 바탕화면 창
+  const desk = !!G.Desk && !q.get('nodesk');
+  if (desk) world.wm.wins.fantasy = Object.assign({ x: 0, y: 0, w: 360, h: 640, z: 0 }, world.wm.wins.fantasy || {}, { open: true, min: false, ext: true });
+  else if (world.wm.wins.fantasy) delete world.wm.wins.fantasy.ext;
   G.Desktop.legacy = !!q.get('legacy');   // 숨긴 앱(수선 · 풍령야영 · 디펜스)을 다시 본다
   G.setLang(world.lang);
   document.documentElement.lang = { zh: 'zh-CN', ko: 'ko', en: 'en' }[G.lang];
@@ -26,7 +31,7 @@
   G.WM.register(G.XiuView.app);
   G.WM.register(G.TRView.app);
   G.WM.register(G.SettingsView.app);
-  G.WM.register(G.FanView.app);
+  if (!desk) G.WM.register(G.FanView.app);
   if (G.MPView) G.WM.register(G.MPView.app);
   if (G.DevView && world.dev) G.WM.register(G.DevView.app);
   if (G.DevInst && world.dev) for (let i = 1; i <= G.DevInst.MAX; i++) G.WM.register(G.DevInst.app(i));   // 다중 실행기 작은 창 devinst1~7
@@ -37,7 +42,9 @@
   const off = G.Offline.apply(world, away);
   const devOff = world.dev && G.Dev && G.Dev.offline ? G.Dev.offline(world, away) : null;   // 개발 도구 돈 · 개발(밤샘 인턴 뒤, 실제 시각, 상한 있음)
   G.Clock.fanAuto(world, Date.now(), null, []);   // 판타지 자동 관리: 불러올 때(오프라인 정산) 한 번 — 창이 열린 채 꺼졌을 때만 · 터져도 시작은 계속(C.fanAuto가 잡는다)
+  const deskEls = desk ? G.Desk.mount(world, save, { intro: first }) : null;
   G.Desktop.mount(document.getElementById('desktop'), world, save);
+  if (deskEls) { G.FanView.mount(deskEls.fan, world); G.Desk.layout(); }
   if (G.DevInst && world.dev) G.DevInst.sync(world);   // 칸이 있는데 한 번도 안 연 작은 창이 있으면 연다
   // 수선 · 풍령야영을 숨긴 출시판에서는 그쪽 알림(해금 · 병목 · 발각 · 업적)을 띄우지 않는다(?legacy=1이면 그대로)
   const xiuOn = () => !G.Desktop.isHidden('xiuxian');
@@ -73,6 +80,7 @@
     if (G.DevView && world.dev) G.DevView.onEvents(events, world);
     if (xiuOn()) for (const a of G.Ach.check(world)) { G.Desktop.toast('✦ ' + G.t(a.key) + ' — +' + G.fmt(a.mp) + ' MP', 'toast-ach'); G.Sfx.play('ach'); }
     G.WM.renderAll();
+    if (desk) { G.FanView.render(world); G.Desk.render(world); }
     if (G.MPCrash) G.MPCrash.render(world);
     G.Desktop.render();
     G.GuideView.render(world);

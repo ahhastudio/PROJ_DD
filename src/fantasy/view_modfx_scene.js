@@ -96,8 +96,8 @@ G.FanModFx = G.FanModFx || {};
     // 위쪽 재화 칸(골드 0 · 경험치 1)의 가운데를 캔버스 좌표로. 못 찾으면 캔버스 위쪽 가운데
     const V = G.FanView, el = V && V.root && V.root.querySelectorAll('.fan-top .fan-cur')[which];
     if (!el || !cv.getBoundingClientRect) return { x: cv.width / 2, y: -20 * dpr, el: null };
-    const a = cv.getBoundingClientRect(), b = el.getBoundingClientRect();
-    return { x: (b.left + b.width / 2 - a.left) * dpr, y: (b.top + b.height / 2 - a.top) * dpr, el };
+    const a = cv.getBoundingClientRect(), b = el.getBoundingClientRect(), k = G.uiScale ? G.uiScale(cv) : 1;   // 책상 장면 핸드폰 배율
+    return { x: (b.left + b.width / 2 - a.left) / k * dpr, y: (b.top + b.height / 2 - a.top) / k * dpr, el };
   };
   const roll = (el, delay) => {
     if (!el) return;

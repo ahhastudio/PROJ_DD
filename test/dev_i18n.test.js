@@ -10,7 +10,7 @@ const G = loadAll();
 
 function need() {
   const keys = new Set(['dev.title', 'dev.name', 'app.devtools', 'mp.f.gameSpeed', 'mp.f.gameSpeed.d', 'mp.src.dev', 'mp.why.develop', 'mp.why.broken',
-    'dev.off.title', 'dev.off.sub', 'dev.off.money', 'dev.off.dev', 'dev.off.devNone', 'guide.openGame', 'guide.openDev', 'guide.buyClock', 'guide.assignSpeed', 'guide.turnOnSpeed']);
+    'dev.off.title', 'dev.off.sub', 'dev.off.money', 'dev.off.dev', 'dev.off.devNone', 'guide.plugUsb', 'guide.openDev', 'guide.buyClock', 'guide.assignSpeed', 'guide.turnOnSpeed']);
   for (const n of G.Dev.NODES) { keys.add('dev.n.' + n.id); keys.add('dev.n.' + n.id + '.d'); }
   for (const e of G.Dev.EVENTS) {
     keys.add('dev.ev.' + e.id); keys.add('dev.ev.' + e.id + '.d');

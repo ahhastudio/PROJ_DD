@@ -194,7 +194,7 @@ G.MPView = G.MPView || {};
     if (!V.el) return;
     const mp = w.mp2;
     if (!mp) return;
-    const t = now(), halted = MP.halted(mp, t), run = !!w.fan && G.Clock.fanRunning(w), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
+    const t = now(), halted = MP.halted(mp, t), run = !!w.fan && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w)), block = MP.blockWhy(w, t), cat = MP.catOf(mp);
     const wl = MP.wallet(w), src = MP.source(mp);
     const ch = w.fan ? G.Fan.chapterOf(w.fan) : 0;
     const sig = JSON.stringify([G.lang, mp.owned, mp.on, mp.values, mp.caps, cat, halted, run, wl && wl.n, ch, devSig(w), mp.broken, Object.keys((w.fan && w.fan.heroes) || {}), MP.devAll, w.dev && w.dev.fresh, G.MPAuto ? G.MPAuto.sig(w) : '']);
@@ -215,7 +215,7 @@ G.MPView = G.MPView || {};
     }
     // 프레임마다: 연결 · 잔고 · 게이지
     V.el.conn.className = 'mp-conn ' + (run ? 'ok' : 'bad');
-    V.el.conn.textContent = run ? '● ' + G.t('mp.connected') : '○ ' + G.t('mp.noGame');
+    V.el.conn.textContent = run ? '● ' + G.t('mp.connected') : '○ ' + G.t(G.Usb && !G.Usb.on(w) ? 'mp.noUsb' : 'mp.noGame');
     V.el.dot.className = 'mp-dot' + (run ? ' ok' : '');
     V.el.wallet.replaceChildren(
       h('small', { text: G.t('mp.src') + ' · ' + (src ? G.t(src.labelKey) : '—') }),

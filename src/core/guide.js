@@ -10,9 +10,9 @@ G.Guide = G.Guide || {};
   const payTried = w => !!(w.fan && w.fan.vip && w.fan.vip.fakeN >= 1);
   const payStarted = w => !!((w.mp2 && w.mp2.owned && w.mp2.owned.payBypass) || (w.dev && ((w.dev.slots || []).some(s => s && s.p === 'payBypass') || (w.dev.ready || []).includes('payBypass'))));
   U.STEPS = [
-    // 1) 게임 열기 → 개발 도구 열기 → 첫 배속 노드 사기 → 배속 카드 배정 → ModPal에서 배속 켜기 (모두 클릭만)
-    // 어느 게임 창(판타지 · 수선)이든 열면 끝 — 한 가지만 하는 사람에게 안내가 계속 남지 않게
-    { id: 'openGame', target: '.di-fantasy', done: w => open(w, 'fantasy') || open(w, 'xiuxian') },
+    // 1) USB 꽂기 → 개발 도구 열기 → 첫 배속 노드 사기 → 배속 카드 배정 → ModPal에서 배속 켜기 (모두 클릭만)
+    // 책상 장면(2026-12-04): 핸드폰을 USB로 꽂는 것이 첫 단계(트레이너가 게임에 붙는 순간). 칸이 없는 옛 저장은 꽂힘 → 넘어간다
+    { id: 'plugUsb', target: '.dk-usb-btn', done: w => !G.Usb || G.Usb.on(w) },
     // 결제 우회(2026-12-04 설계서): 판타지 구매 팝업이 한 번 실패한 뒤(wait) 개발 도구로 이끈다 → 첫 카드 「결제 우회」(배포하면 저절로 켜진다)
     { id: 'openDev', target: '.di-devtools', wait: w => payTried(w) || open(w, 'devtools'), done: w => open(w, 'devtools') || lv(w, 'spd.clock') >= 1 },
     { id: 'assignPay', target: w => (w.dev && w.dev.ui && w.dev.ui.tab === 'tree' ? '.dv-tabs .dv-tab:not(.on)' : '.dvb-card[data-id="payBypass"]'), done: w => payStarted(w) },

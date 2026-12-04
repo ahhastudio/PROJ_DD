@@ -91,7 +91,7 @@ G.WM = G.WM || {};
 
   W.top = s => {
     let best = null, z = -1;
-    for (const id in s.wins) { const w = s.wins[id]; if (w.open && !w.min && w.z > z) { z = w.z; best = id; } }
+    for (const id in s.wins) { const w = s.wins[id]; if (w.open && !w.min && !w.ext && w.z > z) { z = w.z; best = id; } }   // ext = 창이 아닌 앱(책상 장면의 핸드폰 게임)
     return best;
   };
 
@@ -128,10 +128,12 @@ G.WM = G.WM || {};
     // 제목줄 끌기
     head.addEventListener('pointerdown', e => {
       if (e.target.closest('button') || W.isMobile()) return;
-      const w = st.wins[id], sx = e.clientX - w.x, sy = e.clientY - w.y;
+      // 화면 배율(책상 장면 앉은 시점의 3D 모니터 안): 손가락이 움직인 만큼 창이 따라오게 나눈다(평평하면 1)
+      const k = G.uiScale ? G.uiScale(W.root) : 1;
+      const w = st.wins[id], sx = e.clientX / k - w.x, sy = e.clientY / k - w.y;
       head.setPointerCapture(e.pointerId);
       // 자리(상태)는 바로 바뀌고, 그림만 사양 따라 끊긴다(G.Lag.drag — 낡은 PC는 초당 몇 번만 다시 그림). 놓으면 제자리
-      const mv = ev => { W.move(st, id, ev.clientX - sx, ev.clientY - sy, W.root.clientWidth, W.root.clientHeight); if (!G.Lag || G.Lag.drag(ev.timeStamp)) W.place(id); };
+      const mv = ev => { W.move(st, id, ev.clientX / k - sx, ev.clientY / k - sy, W.root.clientWidth, W.root.clientHeight); if (!G.Lag || G.Lag.drag(ev.timeStamp)) W.place(id); };
       const up = () => { head.removeEventListener('pointermove', mv); head.removeEventListener('pointerup', up); W.place(id); W.onChange(); };
       head.addEventListener('pointermove', mv); head.addEventListener('pointerup', up);
     });
@@ -148,6 +150,11 @@ G.WM = G.WM || {};
   };
 
   W.openApp = id => {
+    // 책상 장면: 방치 용사단은 핸드폰 — 아이콘 · 안내 단추는 핸드폰 초점으로. 핸드폰을 보다가 PC 앱을 열면 모니터로
+    if (G.Desk && G.Desk.on) {
+      if (id === 'fantasy') { G.Desk.focus('phone'); return; }
+      if (G.Desk.mode === 'phone') G.Desk.focus('monitor');
+    }
     const app = W.apps[id]; if (!app) return;
     // 첫 실행 안내 토스트는 창이 열리면 치운다(출석 팝업을 가리지 않게)
     document.querySelectorAll('.toast[data-key^="app.hint"]').forEach(t => t.remove());

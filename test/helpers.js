@@ -11,7 +11,7 @@ const ORDER = ['src/core/ns.js', 'src/core/i18n.js', 'src/lang/zh.js', 'src/lang
   'src/core/overload.js', 'src/modpal/features.js', 'src/modpal/modpal.js', 'src/modpal/source_pal.js', 'src/modpal/view_auto.js', 'src/dev/data_projects.js', 'src/dev/data_tree.js', 'src/dev/dev.js', 'src/dev/econ.js', 'src/dev/tree.js', 'src/dev/source_dev.js', 'src/dev/patch.js', 'src/dev/story.js', 'src/dev/env.js', 'src/desktop/spec.js', 'src/dev/explain.js', 'src/dev/novelty.js', 'src/dev/data_code.js', 'src/dev/view_code.js', 'src/dev/view_nov.js', 'src/fantasy/view_modfx.js', 'src/fantasy/view_modfx_scene.js',
   'src/fantasy/art_draw.js', 'src/fantasy/art_monsters.js', 'src/fantasy/art_companions.js', 'src/fantasy/hero_looks.js', 'src/fantasy/paperdoll.js', 'src/fantasy/battle_bg.js', 'src/fantasy/view_icons.js',
   'src/trainer/features.js', 'src/trainer/trainer.js', 'src/core/clock.js', 'src/core/save.js',
-  'src/core/offline.js', 'src/core/ach.js', 'src/core/guide.js', 'src/core/keys.js'];
+  'src/core/offline.js', 'src/core/ach.js', 'src/core/guide.js', 'src/core/keys.js', 'src/core/desk_rules.js', 'src/desktop/desk.js'];
 const loadAll = () => load(ORDER.filter(f => fs.existsSync(path.join(ROOT, f))));
 module.exports = { load, P, loadAll, ORDER };
 
