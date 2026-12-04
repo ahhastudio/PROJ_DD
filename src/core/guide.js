@@ -13,7 +13,7 @@ G.Guide = G.Guide || {};
     { id: 'openGame', target: '.di-fantasy', done: w => open(w, 'fantasy') || open(w, 'xiuxian') },
     { id: 'openDev', target: '.di-devtools', done: w => open(w, 'devtools') || lv(w, 'spd.clock') >= 1 },
     { id: 'buyClock', target: '.dvm-node[data-id="spd.clock"]', done: w => lv(w, 'spd.clock') >= 1 },
-    { id: 'assignSpeed', target: w => (w.dev && w.dev.ui && w.dev.ui.tab === 'tree' ? '.dv-tabs .dv-tab:not(.on)' : '.dvb-card[data-id="gameSpeed"]'), done: w => !!(w.dev && w.dev.slots && w.dev.slots.some(s => s && s.p === 'gameSpeed')) || !!(w.mp2 && w.mp2.on && w.mp2.on.gameSpeed) },
+    { id: 'assignSpeed', target: w => (w.dev && w.dev.ui && (w.dev.ui.tab === 'tree' || w.dev.ui.side === 'files') ? '.dv-actbar .dv-ab:nth-child(2)' : '.dvb-card[data-id="gameSpeed"]'), done: w => !!(w.dev && w.dev.slots && w.dev.slots.some(s => s && s.p === 'gameSpeed')) || !!(w.mp2 && w.mp2.on && w.mp2.on.gameSpeed) },
     { id: 'turnOnSpeed', target: w => (open(w, 'modpal') ? '.mp-card[data-id="gameSpeed"]' : '.di-modpal'), done: w => !!(w.mp2 && w.mp2.on && w.mp2.on.gameSpeed) },
     // 2) 옛 수선 · 풍령야영 단계 — 숨긴 앱이면 건너뛴다
     { id: 'firstLayer', app: 'xiuxian', target: '.xiu-bar', done: w => w.xiu.minor >= 1 || w.xiu.realm >= 1 },

@@ -176,7 +176,9 @@ G.Dev = G.Dev || {};
   };
   // 남은 초(0 = 안 두드림). 벽시계가 뒤로 튀어도 TAP_MS를 넘지 않는다
   Dev.tapLeft = (w, now) => { const u = w && w.dev ? TAP.get(w.dev) : null; return u && now < u ? Math.min(Dev.TAP_MS, u - now) / 1000 : 0; };
-  Dev.tapMul = (w, now) => (Dev.tapLeft(w, now) > 0 ? Dev.TAP_MUL : 1);
+  // 배율은 함수로 읽는다 — 나중에 노드 업그레이드(예: fam(dev, 'tap.mul'))가 여기만 바꾸면 된다. 지금은 늘 TAP_MUL
+  Dev.tapBoost = w => Dev.TAP_MUL;
+  Dev.tapMul = (w, now) => (Dev.tapLeft(w, now) > 0 ? Dev.tapBoost(w) : 1);
   // 그 기능이 다 될 때까지 남은 초(돌고 있을 때). 칸에 있으면 그 칸, 없으면 빈 칸(없으면 칸 2 — 집중 모드 없이)
   Dev.etaOf = (w, id) => {
     const dev = w && w.dev, nx = Dev.next(w, id);

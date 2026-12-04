@@ -163,6 +163,7 @@ G.DevView = G.DevView || {};
     if (!dev.ui || typeof dev.ui !== 'object') dev.ui = {};
     const u = dev.ui;
     if (u.tab !== 'board' && u.tab !== 'tree') u.tab = 'board';
+    if (u.side !== 'files' && u.side !== 'board') u.side = 'board';   // 편집기 옆 사이드바: 탐색기(칸 · 대기열) / 요청 게시판
     if (u.sel != null && !Dev().NODE[u.sel]) u.sel = null;
     if (u.hl != null && !BR.includes(u.hl)) u.hl = null;
     if (u.focus != null && !Dev().PROJ[u.focus]) u.focus = null;
@@ -180,6 +181,7 @@ G.DevView = G.DevView || {};
 
   // ── 조작 ──
   V.setTab = tab => { uiOf(V.world.dev).tab = tab; G.Sfx && G.Sfx.play('click'); changed(); };
+  V.setSide = side => { const u = uiOf(V.world.dev); u.tab = 'board'; u.side = side; G.Sfx && G.Sfx.play('click'); changed(); };
   V.setHl = br => { const u = uiOf(V.world.dev); u.hl = u.hl === br ? null : br; changed(); };
   V.toggleStats = () => { const u = uiOf(V.world.dev); u.stats = !u.stats; changed(); };
   // 카드 누르기: 빈 칸이 있으면 배정. 칸이 다 차 있으면 첫 누름은 고르기(속성 패널), 같은 카드를 한 번 더 누르면 대기열(없으면 칸 1 교체)
@@ -261,8 +263,8 @@ G.DevView = G.DevView || {};
     for (const u of ui) {
       if (u.indexOf('node:') === 0) add(E.pane, `.dvm-node[data-id="${u.slice(5)}"]`);
       else if (u.indexOf('card:') === 0) {
-        add(E.pane, `.dvb-card[data-id="${u.slice(5)}"]`);
-        if (uiOf(w.dev).tab !== 'board') add(E.tabs, '.dv-tab:first-child');
+        add(E.side, `.dvb-card[data-id="${u.slice(5)}"]`);
+        if (uiOf(w.dev).tab !== 'board' || uiOf(w.dev).side !== 'board') add(E.act, '.dv-ab:nth-child(2)');
       }
       else if (u === 'queue') { const q = E.side.querySelectorAll('.dvs-q.free'); if (q.length) els.push(q[q.length - 1]); }
       else if (u === 'slots') E.side.querySelectorAll('.dvs-slot').forEach((el, i) => { if (i >= slots0) els.push(el); });
@@ -299,13 +301,13 @@ G.DevView = G.DevView || {};
     if (!w || !w.dev) return;
     G.WM.openApp('devtools');
     const u = uiOf(w.dev);
-    u.tab = 'board';
+    u.tab = 'board'; u.side = 'board';
     if (featureId && Dev().PROJ[featureId]) u.focus = featureId;
     V.flash = featureId || null;
     clearTimeout(V.flashT);
     V.flashT = setTimeout(() => { V.flash = null; V.sig = null; }, 2600);
     changed();
-    const el = V.el && V.el.pane.querySelector(`.dvb-card[data-id="${featureId}"]`);
+    const el = V.el && V.el.side.querySelector(`.dvb-card[data-id="${featureId}"]`);
     if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' });
   };
   // 맵 칸 크기 지켜보기: 창을 닫으면 끊고, 다시 열면(render) 다시 잇는다
@@ -389,6 +391,8 @@ G.DevView = G.DevView || {};
     stats: '<svg viewBox="0 0 24 24"><path d="M17 5H7l6 7-6 7h10"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2"/></svg>',
   };
+  ICON.files = '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>';
+  ICON.code = '<svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 4l-3 16"/></svg>';
   ICON.lock = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   ICON.mail = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6l8.5 7 8.5-7"/></svg>';
   ICON.bolt = '<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
@@ -414,7 +418,7 @@ G.DevView = G.DevView || {};
     E.pane = h('div.dv-pane');
     E.term = h('div.dv-term');
     E.code = G.DevCode ? G.DevCode.mount() : h('div');
-    E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.code, E.note, E.pane, E.term);
+    E.ed = h('section.dv-ed', null, E.tabs, E.bar, E.note, E.code, E.pane, E.term);   // 편집기 탭: 코드(칸 1 패치) · 작업실 맵
     // 판매 대시보드(KPI): 돈 · 수익/초 · 사용자(+N/분) · 별점 — 창 맨 위, 늘 보인다
     const kpi = (k, cls) => h('div.dvk' + (cls ? '.' + cls : ''), { 'data-k': k }, h('small.dvk-l'), h('b.dvk-v'), h('span.dvk-s'), k === 'users' ? h('i.dvk-bar', null, h('i')) : null);
     E.chip = h('button.dvk-pc', { type: 'button', title: G.t('dev.chip.open'), 'aria-label': G.t('dev.chip.open'), 'aria-expanded': 'false', onclick: () => V.pcToggle() });
@@ -474,7 +478,12 @@ G.DevView = G.DevView || {};
     ];
   };
 
-  // ── 가운데: 요청 게시판 ──
+  // ── 사이드바: 요청 게시판(편집기 옆 목록 — 카드 한 줄, 고르면 오른쪽 속성 패널) ──
+  const boardSide = (w, cards) => [
+    h('div.dv-cap', null, h('span', { text: G.t('dev.tab.board') })),
+    h('p.dvb-hint', { text: '// ' + G.t('dev.board.hint') }),
+    h('div.dvb', null, ...boardView(w, cards)),
+  ];
   const stateLabel = (c, dev) => {
     const qi = dev.queue.indexOf(c.id);
     if (qi >= 0) return ['queued', G.t('dev.card.st.queued', { n: qi + 1 })];
@@ -675,23 +684,32 @@ G.DevView = G.DevView || {};
       Math.floor(Math.log2(Dev().income(w) * 3600 + 1) * 2)]);   // 1시간 수입(두 번 누르기 문턱)은 굵게만 — 프레임마다 다시 그리지 않게
     if (sig !== V.sig) {
       V.sig = sig;
-      E.root.className = 'dv tab-' + u.tab + (u.stats ? ' stats-on' : '') + (list ? ' tree-list' : '');
+      E.root.className = 'dv tab-' + u.tab + ' side-' + u.side + (u.stats ? ' stats-on' : '') + (list ? ' tree-list' : '');
+      const nReady = (dev.ready || []).filter(id => Dev().PROJ[id]).length;
       E.act.replaceChildren(
-        h('button.dv-ab' + (u.tab === 'board' ? '.on' : ''), { title: G.t('dev.tab.board'), 'aria-label': G.t('dev.tab.board'), onclick: () => V.setTab('board') }, ico('board')),
+        h('button.dv-ab' + (u.tab === 'board' && u.side === 'files' ? '.on' : ''), { title: G.t('dev.side.title'), 'aria-label': G.t('dev.side.title'), onclick: () => V.setSide('files') }, ico('files'),
+          nReady ? h('i.dv-ab-badge', { text: nReady + '' }) : null),
+        h('button.dv-ab' + (u.tab === 'board' && u.side === 'board' ? '.on' : ''), { title: G.t('dev.tab.board'), 'aria-label': G.t('dev.tab.board'), onclick: () => V.setSide('board') }, ico('board')),
         h('button.dv-ab' + (u.tab === 'tree' ? '.on' : ''), { title: G.t('dev.tab.tree'), 'aria-label': G.t('dev.tab.tree'), onclick: () => V.setTab('tree') }, ico('tree')),
         h('span.dv-ab-sp'),
         h('button.dv-ab' + (u.stats ? '.on' : ''), { title: G.t('dev.stats.btn'), 'aria-label': G.t('dev.stats.btn'), onclick: () => V.toggleStats() }, ico('stats')));
-      E.tabs.replaceChildren(...['board', 'tree'].map(t => h('button.dv-tab' + (u.tab === t ? '.on' : ''), { onclick: () => V.setTab(t) },
-        ico(t === 'board' ? 'board' : 'tree', 'sm'), h('span', { text: G.t('dev.tab.' + t) }), h('em', { text: t === 'board' ? '.req' : '.map' }))),
+      // 편집기 탭: 칸 1이 고치는 파일(개발 중이면 ● 수정됨) · 작업실 맵
+      const busy = !!(dev.slots[0] && dev.slots[0].p);
+      E.tabs.replaceChildren(
+        h('button.dv-tab.code' + (u.tab === 'board' ? '.on' : '') + (busy ? '.dirty' : ''), { onclick: () => V.setTab('board') },
+          ico('code', 'sm'), h('span', { text: G.DevCode ? G.DevCode.tabName(w) : 'sim.js' }), h('em.dv-dot', { text: busy ? '●' : '' })),
+        h('button.dv-tab' + (u.tab === 'tree' ? '.on' : ''), { onclick: () => V.setTab('tree') }, ico('tree', 'sm'), h('span', { text: G.t('dev.tab.tree') }), h('em', { text: '.map' })),
         h('span.dv-tabs-sp'), ...(u.tab === 'tree' ? treeChips(u) : []));
-      E.side.replaceChildren(...sideView(w));
+      const sideKeep = E.side.scrollTop, sideWas = E.side.dataset.v, sideNow = u.tab === 'board' && u.side === 'board' ? 'board' : 'files';
+      E.side.replaceChildren(...(sideNow === 'board' ? boardSide(w, cards) : sideView(w)));
+      E.side.dataset.v = sideNow;
+      if (sideWas === sideNow) E.side.scrollTop = sideKeep;
       // 안내 한 줄: 첫 노드 안내 > 칸 1 비어 있음(게시판) > 게시판 사용법. 트리 탭은 첫 노드 안내만
       const first = !((dev.nodes || {})['spd.clock'] > 0), idle = !(dev.slots[0] && dev.slots[0].p);
       if (first) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
         ...(u.tab !== 'tree' ? [h('button.dv-go', { onclick: () => { const x = uiOf(V.world.dev); x.tab = 'tree'; x.sel = 'spd.clock'; changed(); } }, G.t('dev.tab.tree') + ' →')] : []));
-      else if (u.tab === 'board') E.bar.replaceChildren(h('span.dv-tip-t', { text: idle ? G.t('dev.code.idle') : '// ' + G.t('dev.board.hint') }));
       else E.bar.replaceChildren();
-      E.bar.className = 'dv-tip' + (first ? ' hint' : idle && u.tab === 'board' ? ' idle' : '');
+      E.bar.className = 'dv-tip' + (first ? ' hint' : '');
       // 알림 띠: 오프라인 수입
       E.note.replaceChildren();
       if (V.offline) {
@@ -726,11 +744,7 @@ G.DevView = G.DevView || {};
         const map = h('div.dvt-map', null, G.DevTree.render(views, u, hint, V.pickNode, { w: psz[0] - 12, h: psz[1] - 8 }));
         E.pane.replaceChildren(map, legend());
         V.scrollMap(map, keep);
-      } else {
-        const keep = E.pane.scrollTop;
-        E.pane.replaceChildren(h('div.dvb', null, ...boardView(w, cards)));
-        E.pane.scrollTop = keep;
-      }
+      } else E.pane.replaceChildren();   // 게시판은 사이드바로 옮겼다 — 가운데는 코드 편집기(E.code)
       // 속성 패널
       let insp;
       if (u.tab === 'tree') insp = u.sel ? nodeInsp(w, u.sel, views[u.sel]) : [h('p.dvi-none', { text: G.t('dev.insp.none') })];
@@ -743,7 +757,7 @@ G.DevView = G.DevView || {};
       // 상태 표시줄: 게임 연결 · 개발 속도만(돈 · 수익 · 사용자 · 별점은 위 대시보드에만)
       E.status.replaceChildren(
         h('span.dvst.attach', { 'data-k': 'run' }), statusItem('ana'),
-        h('span.dvst-sp'), statusItem('offline', 'dim'),
+        h('span.dvst-sp'), statusItem('pos', 'dim'), statusItem('offline', 'dim'),
         ...(dev.ended ? [h('button.dvst.btn.end', { onclick: () => V.endOpen(true) }, '⚑ ' + G.t('dev.end.reopen'))] : []),
         h('button.dvst.btn' + (u.stats ? '.on' : ''), { onclick: () => V.toggleStats() }, 'Σ ' + G.t('dev.stats.btn')));
       E.end.replaceChildren(...(dev.ended && u.endOpen ? [endView(w)] : []));
@@ -766,14 +780,14 @@ G.DevView = G.DevView || {};
       el.querySelector('[data-k=rate]').textContent = r > 0 ? G.t('dev.slot.perSec', { n: F.rate(r) }) + ' · ' + F.eta(Math.max(0, nx.need - pts) / r) : G.t('dev.slot.stop');
     });
     if (u.tab === 'board') for (const id in cards) {
-      const c = cards[id], el = c.pts > 0 && E.pane.querySelector(`.dvb-card[data-id="${id}"] [data-k=fill]`);
+      const c = cards[id], el = c.pts > 0 && E.side.querySelector(`.dvb-card[data-id="${id}"] [data-k=fill]`);
       if (el) el.style.width = Math.min(100, c.pts / c.need * 100).toFixed(1) + '%';
     }
     // 1초마다: 카드 예상 줄(남은 시간이 준다) · 패치 미리 보기 시간
     if (Date.now() - (V.fcAt || 0) > 1000) {
       V.fcAt = Date.now();
       if (u.tab === 'board') for (const id in cards) {
-        const el = E.pane.querySelector(`.dvb-card[data-id="${id}"] [data-k=fc]`);
+        const el = E.side.querySelector(`.dvb-card[data-id="${id}"] [data-k=fc]`);
         if (el) el.textContent = F.forecast(Dev().forecast(w, id));
       }
       const pe = E.note.querySelector('[data-k=pvt]');
@@ -811,6 +825,8 @@ G.DevView = G.DevView || {};
       const id = lv.getAttribute('data-id'), x = Dev().NODE[id] && Dev().explain(w, id);
       if (x) { const rows = liveRows(F.explain(x).live), key = rows.map(r => r.textContent).join('|'); if (key !== lv.dataset.key) { lv.dataset.key = key; lv.replaceChildren(...rows); } }
     }
+    const cp = G.DevCode && G.DevCode.st && G.DevCode.st.pos, pt = (cp ? G.t('dev.code.pos', { ln: cp.ln, col: cp.col }) + ' · ' : '') + 'UTF-8 · JavaScript';
+    if (q('pos').textContent !== pt) q('pos').textContent = pt;
     q('offline').textContent = G.t('dev.top.offline', { h: Dev().CFG.offlineH + Dev().fam(dev, 'offline.h') });
     // 산 직후: 바뀐 칸은 잠깐 「전 → 후」로 반짝, 터미널에 빌드 줄
     const tn = Date.now();
@@ -843,7 +859,7 @@ G.DevView = G.DevView || {};
     const toastRaw = toast;
     for (const e of events) {
       const toast = nov.has(e) ? () => {} : toastRaw;
-      if ((e.type === 'devReady' || e.type === 'devDone') && G.DevCode) G.DevCode.done(e.id);
+      if ((e.type === 'devReady' || e.type === 'devDone') && G.DevCode) G.DevCode.done(e.id, e);
       if (e.type === 'devReady') {
         toast(G.t('dev.toast.ready', { name: F.featName(e.id) + (e.step > 1 ? ' ' + F.stepText(e.id, e.step) : '') }), 'unlock');
         G.Sfx && G.Sfx.play('unlock');
