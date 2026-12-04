@@ -72,8 +72,21 @@ G.FanVipView = G.FanVipView || {};
   A.register('shop', SV);
 
   // ───────── 가짜 결제 오류 ─────────
+  // 결제 우회(view_pay.js · pay.js)가 켜져 있으면 VIP 충전 · 수첩 프리미엄은 결제 팝업(₩0 연출)을 띄운다. 아니면 농담 오류
   SV.fail = (V, offerId) => {
-    const r = G.Fan.fakePurchase(V.world.fan, offerId);
+    if (G.FanPayView && G.FanPayView.on(V) && (offerId === 'topup' || offerId === 'journal')) { SV.showOffer(V, offerId); return; }
+    SV.failModal(V, G.Fan.fakePurchase(V.world.fan, offerId));
+  };
+  // 결제 우회로 이끄는 한 줄: 없으면 개발 도구로 · 꺼졌으면 ModPal에서 켜기 · 패치로 깨졌으면 고치기
+  const payHint = V => {
+    const mp = V.world.mp2;
+    if (!mp || !mp.owned || !G.MP) return null;
+    const k = !mp.owned.payBypass ? 'fan.pay.hintDev' : G.MP.isBroken(mp, 'payBypass') ? 'fan.pay.hintBroken' : 'fan.pay.hintOn';
+    const app = k === 'fan.pay.hintOn' ? 'modpal' : 'devtools';
+    return h('div.fan-payhint', null, h('i', null, '◆'), h('span', null, G.t(k)),
+      G.WM && G.WM.openApp ? h('button', { onclick: () => G.WM.openApp(app) }, (k === 'fan.pay.hintOn' ? G.t('app.modpal') : G.t('fan.pay.goDev')) + ' →') : null);
+  };
+  SV.failModal = (V, r) => {
     G.Desktop.save();
     G.Sfx && G.Sfx.play('break_fail');
     const code = 'E-' + String(1000 + (V.world.fan.vip.fakeN * 7919) % 9000);
@@ -82,14 +95,20 @@ G.FanVipView = G.FanVipView || {};
       h('b', null, G.t('fan.pay.fail')),
       h('p', null, G.t(r.err)),
       h('div.fan-sub', null, G.t('fan.pay.code', { code })),
+      payHint(V),
       h('button.fan-btn.y.wide', { onclick: () => close() }, G.t('fan.pay.ok'))), { cls: 'err' });
   };
 
   // ───────── 가짜 결제 팝업 ─────────
   // ev = 'lose' | 'chapter' | 'awakenShort'. 창이 안 보이거나 이미 떠 있으면 건너뛴다(빈도 · 끄기는 offerTrigger가 지킨다)
-  SV.offer = (V, ev) => {
+  //   결제 우회 첫 만남: 아직 한 번도 결제를 못 해 봤으면(fakeN 0) 가려져서 못 띄운 팝업을 몇 초 뒤 다시 시도한다(첫 실패는 꼭 본다)
+  SV.offer = (V, ev, tries = 0) => {
     const fan = V.world.fan;
-    if (!V.shown() || V.root.querySelector('.fan-ov') || G.Fan.offerBlocked(fan)) return;
+    if (!V.shown() || V.root.querySelector('.fan-ov') || G.Fan.offerBlocked(fan)) {
+      const first = !(fan.vip && fan.vip.fakeN > 0) && !(V.world.mp2 && V.world.mp2.owned && V.world.mp2.owned.payBypass);
+      if (first && tries < 40) setTimeout(() => SV.offer(V, ev, tries + 1), 3000);
+      return;
+    }
     const id = G.Fan.offerTrigger(fan, ev, G.FanView.gnow());
     G.Desktop.save();
     if (!id) return;
@@ -97,7 +116,7 @@ G.FanVipView = G.FanVipView || {};
   };
   // 상품 그림: 재화 아이콘 더미(상품마다 다르게)
   const OFFER_ART = { growth: ['up', 'dia', 'xp'], monthly: ['checkin', 'dia', 'gold'], firstx2: ['dia', 'dia', 'star'], chapterPack: ['map', 'flyer', 'chest'],
-    limitedHero: ['heroes', 'crown', 'flyer'], dustBag: ['dust', 'dust', 'bag'] };
+    limitedHero: ['heroes', 'crown', 'flyer'], dustBag: ['dust', 'dust', 'bag'], journal: ['book', 'medal', 'star'], topup: ['dia', 'vip', 'dia'] };
   SV.showOffer = (V, id) => {
     const fan = V.world.fan, o = G.Fan.OFFERS.find(x => x.id === id), was = G.Fan.offerWas(id);
     if (!o) return;
@@ -105,19 +124,30 @@ G.FanVipView = G.FanVipView || {};
     const clock = h('b.cd', null, V.dur(left));
     const t = setInterval(() => { left = left > 0 ? left - 1 : 59 * 60 + 59; clock.textContent = V.dur(left); }, 1000);
     const icons = OFFER_ART[id] || ['dia'];
-    const box = h('div.fan-offer', null,
+    const PV = G.FanPayView, on = !!(PV && PV.on(V));
+    // 버튼: 지금 우회가 켜져 있으면 ₩0 결제(받은 상품이면 알림), 아니면 농담 오류
+    const buyNow = () => { if (PV && PV.on(V)) PV.buy(V, id, close); else { close(); SV.fail(V, id); } };
+    const el = {};
+    el.off = h('span.off', null, '-' + o.off + '%');
+    el.was = h('s', null, money(was.krw, was.usd));
+    el.now = h('b', null, money(o.krw, o.usd));
+    el.pr = h('div.pr', null, el.was, el.now);
+    el.buy = h('button.fan-btn.r.wide.buy', { onclick: buyNow }, G.t('fan.pay.buy', { p: money(o.krw, o.usd) }));
+    el.box = h('div.fan-offer', null,
       h('div.rib', null, G.t('fan.pay.limited')),
       h('button.x', { title: G.t('fan.pay.close'), onclick: () => close() }, '✕'),
-      h('div.art', null, h('div.rays'), ...icons.map((ic, i) => h('span.oi.i' + i, null, V.icon(ic, 'big'))), h('span.off', null, '-' + o.off + '%')),
+      h('div.art', null, h('div.rays'), ...icons.map((ic, i) => h('span.oi.i' + i, null, V.icon(ic, 'big'))), el.off),
       h('div.nm', null, G.t('fan.offer.' + id)),
       h('div.ds', null, G.t('fan.offer.d.' + id)),
-      h('div.pr', null, h('s', null, money(was.krw, was.usd)), h('b', null, money(o.krw, o.usd))),
+      el.pr,
       h('div.tm', null, V.icon('clock'), G.t('fan.pay.only'), clock),
-      h('button.fan-btn.r.wide.buy', { onclick: () => SV.fail(V, id) }, G.t('fan.pay.buy', { p: money(o.krw, o.usd) })),
-      h('div.mute', null,
+      el.buy,
+      o.on.length ? h('div.mute', null,
         h('button', { onclick: () => { G.Fan.offerMute(fan, id); G.Desktop.save(); close(); V.toast(G.t('fan.pay.mutedOne')); } }, G.t('fan.pay.muteOne')),
-        h('button', { onclick: () => { G.Fan.offerMute(fan, null); G.Desktop.save(); close(); V.toast(G.t('fan.pay.mutedAll')); } }, G.t('fan.pay.muteAll'))));
-    const close = V.modal(box, { cls: 'offer', onClose: () => clearInterval(t) });
+        h('button', { onclick: () => { G.Fan.offerMute(fan, null); G.Desktop.save(); close(); V.toast(G.t('fan.pay.mutedAll')); } }, G.t('fan.pay.muteAll'))) : null);
+    let stop = () => {};
+    const close = V.modal(el.box, { cls: 'offer', onClose: () => { clearInterval(t); stop(); } });
+    if (on) stop = PV.arm(V, el, o);
   };
 
   // ───────── VIP ─────────

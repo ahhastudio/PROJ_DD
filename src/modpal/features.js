@@ -11,6 +11,9 @@ G.MP.CATS = ['res', 'fight', 'luck', 'grow', 'show', 'auto'];
   G.MP.FEATURES = [
     { id: 'master', kind: 'master', key: null, cat: null, tier: 0, risk: 0, hotkey: 'Alt+Shift+M' },
     V('gameSpeed', 'res', 0, [1.25, 1.5, 2, 3, 4, 6, 8], [0, 0, .003, .006, .01, .02, .03], 'Alt+Shift+Z'),
+    // 결제 우회(2026-12-04 설계서): 개발 도구의 첫 카드. 켜져 있으면 방치 용사단의 가짜 결제가 ₩0으로 성공(src/fantasy/pay.js). 단축키 없음 · 배포하면 켜진 채로(startOn)
+    //   위험 0(켜 두어도 게이지가 차지 않는다 — 결제할 때만 쓰이는 구멍). 대신 게임사 패치가 따로 노린다(solo — dev/patch.js)
+    T('payBypass', 'res', 0, 0, null, { startOn: true, solo: true }),
     V('gold', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+O'),
     V('xp', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+X'),
     V('idle', 'res', 1, [1.5, 2, 3, 5, 10, 20], [0, .005, .01, .02, .05, .1], 'Alt+Shift+L'),

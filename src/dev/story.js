@@ -199,6 +199,9 @@ G.Dev = G.Dev || {};
       return ev;
     }
     if (!(num(dev.stats && dev.stats.done, 0) >= 1)) return ev;   // 첫 배포 전에는 사건이 없다
+    // 사용자를 끌지 않는 기능(결제 우회)만 배포했으면 아직 — 사건은 트레이너 사용자들 이야기다
+    const own = w && w.mp2 && w.mp2.owned ? Object.keys(w.mp2.owned).filter(id => Dev.PROJ[id]) : [];
+    if (own.length && own.every(id => !(Dev.PROJ[id].users > 0))) return ev;
     // 첫 사건은 eventFirst분 뒤(템포: 첫 배포 뒤 빈 구간을 메운다), 그 뒤는 eventMin 사이 무작위
     if (!(s.nextAt > 0)) { s.nextAt = t + (s.n === 0 && CFG().eventFirst > 0 ? CFG().eventFirst * 60 : roll(dev)); return ev; }
     if (t >= s.nextAt) show(dev, pickEvent(dev).id, ev);

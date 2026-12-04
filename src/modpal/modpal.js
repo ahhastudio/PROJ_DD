@@ -41,6 +41,8 @@ G.MP = G.MP || {};
     mp.owned[id] = srcName(source);
     if (f.kind === 'value') { mp.caps[id] = 0; mp.values[id] = f.steps[0]; }
     else if (f.kind === 'edit') mp.values[id] = f.min;
+    // startOn(결제 우회): 배포하면 켜진 채로 시작한다 — 마스터도 함께 켠다(꺼 둔 마스터 탓에 「켜졌는데 안 먹는」 일이 없게)
+    if (f.startOn && mp.on) { mp.on[id] = true; mp.on.master = true; }
     return true;
   };
   MP.raise = (mp, id, source, now, w, events) => {

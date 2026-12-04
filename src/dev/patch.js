@@ -45,12 +45,16 @@ G.Dev = G.Dev || {};
     const stage = Math.max(1, Math.min(CFG().patchMin.length - 1, dev.stage | 0));
     const rng = G.rng(((num(dev.seed, 1) | 0) + num(st.n, 0) * 7919 + 1) >>> 0);
     const broken = (mp && mp.broken) || {};
-    const pool = Object.keys((mp && mp.owned) || {}).filter(id => id !== 'master' && broken[id] !== true && G.MP.feat(id));
+    const owned = Object.keys((mp && mp.owned) || {}).filter(id => id !== 'master' && broken[id] !== true && G.MP.feat(id));
+    // solo(결제 우회): 게임사가 따로 노리는 구멍 — 다른 기능 뽑기와 섞지 않고 패치마다 따로 굴린다(soloBreak × patch.break). 다른 기능이 깨지는 순서는 그대로
+    const pool = owned.filter(id => !G.MP.feat(id).solo), solo = owned.filter(id => G.MP.feat(id).solo);
     const want = Math.min(CFG().patchBreak[stage], pool.length), p = fam(dev, 'patch.break'), ids = [];
     for (let i = 0; i < want; i++) {
       const id = pool.splice(Math.floor(rng.next() * pool.length), 1)[0];
       if (rng.next() < p) ids.push(id);
     }
+    const r2 = G.rng(((num(dev.seed, 1) | 0) + num(st.n, 0) * 104729 + 7) >>> 0);
+    for (const id of solo) if (r2.next() < p * num(CFG().soloBreak, 0)) ids.push(id);
     return ids;
   };
   // 버전 비교기(pt.diff 깃발): 다음 패치 미리 보기 { in: 남은 접속 초, ids: 깨질 기능 } — 깃발이 없거나 패치가 아직 없으면 null

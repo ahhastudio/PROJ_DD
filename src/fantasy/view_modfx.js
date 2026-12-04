@@ -3,7 +3,7 @@
 // 말투: ModPal 초록(#3ddc97) + 살짝 깨지는 글리치 + MOD 딱지 — 원래 게임 효과와 한눈에 구분되게.
 G.FanModFx = G.FanModFx || {};
 (() => {
-  const FX = G.FanModFx, ORDER = ['speed', 'gold', 'xp', 'idle', 'enemyHp', 'god', 'ult', 'ks', 'feed', 'coin', 'ssr', 'vip', 'duel', 'journal'];
+  const FX = G.FanModFx, ORDER = ['speed', 'gold', 'xp', 'idle', 'enemyHp', 'god', 'ult', 'ks', 'feed', 'coin', 'ssr', 'vip', 'duel', 'journal', 'pay'];
 
   // ── 순수(시험됨): mods → 효과 값. 꺼진 효과는 0 / false ──
   FX.state = m => {
@@ -12,7 +12,7 @@ G.FanModFx = G.FanModFx || {};
     const eh = m.mul('enemyHp');
     const dn = k => { const v = m.mul(k); return v > 0 && v < 1 ? v : 0; };
     return { speed: sp, sid: up('gameSpeed') >= up('battleSpeed') ? 'gameSpeed' : 'battleSpeed', gold: up('gold'), xp: up('xp'), idle: up('idle'), enemyHp: eh < 1 ? eh : 0, god: m.flag('godMode'), ult: m.flag('ultInstant'),
-      ks: dn('ksCost'), feed: dn('feedCost'), coin: up('modeCoin'), ssr: m.flag('ssr100'), vip: m.flag('vipEdit'), duel: m.flag('duelWin') ? 'duelWin' : m.flag('duelTop') ? 'duelTop' : false, journal: m.flag('journalPremium') };
+      ks: dn('ksCost'), feed: dn('feedCost'), coin: up('modeCoin'), ssr: m.flag('ssr100'), vip: m.flag('vipEdit'), duel: m.flag('duelWin') ? 'duelWin' : m.flag('duelTop') ? 'duelTop' : false, journal: m.flag('journalPremium'), pay: m.flag('payBypass') };
   };
   FX.active = m => { const st = FX.state(m); return ORDER.filter(k => !!st[k]); };
   FX.added = (prev, cur) => cur.filter(k => !prev.includes(k));
@@ -21,7 +21,7 @@ G.FanModFx = G.FanModFx || {};
   FX.cardTags = s => ({ delve: coin(s), hunt: coin(s), duel: coin(s) || (s.duel ? 'MOD' : ''),
     familiar: s.feed ? 'MOD ' + pct(s.feed) : '', journal: s.journal ? 'MOD' : '', vip: s.vip ? 'MOD' : '' });
   // ── 크게 보이기(순수 · 시험됨): 오버레이 줄 · 주입 머리글 · 파티클 수 · 배속 세기 ──
-  const FID = { gold: 'gold', xp: 'xp', idle: 'idle', enemyHp: 'enemyHp', god: 'godMode', ult: 'ultInstant', ks: 'ksCost', feed: 'feedCost', coin: 'modeCoin', ssr: 'ssr100', vip: 'vipEdit', journal: 'journalPremium' };
+  const FID = { gold: 'gold', xp: 'xp', idle: 'idle', enemyHp: 'enemyHp', god: 'godMode', ult: 'ultInstant', ks: 'ksCost', feed: 'feedCost', coin: 'modeCoin', ssr: 'ssr100', vip: 'vipEdit', journal: 'journalPremium', pay: 'payBypass' };
   const fid = (k, s) => (k === 'speed' ? s.sid : k === 'duel' ? s.duel : FID[k]);
   const val = (k, s) => { const v = s[k]; return v === true || typeof v === 'string' ? 'ON' : v < 1 ? pct(v) : '×' + v; };
   FX.lineText = (k, s) => G.t('mp.f.' + fid(k, s)) + ' ' + val(k, s);

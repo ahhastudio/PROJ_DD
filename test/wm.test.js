@@ -76,7 +76,8 @@ test('hidden app windows from an old save are closed at start, state kept', () =
   DK.legacy = true; GD.WM.open(s, 'xiuxian'); DK.closeHidden({ wm: s }); assert.equal(s.wins.xiuxian.open, true); DK.legacy = false;
 });
 test('guide skips legacy xiuxian/trainer steps when those apps are hidden', () => {
-  const w = { tut: 5, wm: { wins: {} }, xiu: { minor: 0, realm: 0, alloc: {}, techs: [] }, tr: { owned: {}, on: {} }, dev: { nodes: {}, slots: [] }, mp2: { on: {} } };
+  // 첫 옛 앱 단계부터(결제 우회 단계가 앞에 들어와 번호가 밀린다)
+  const w = { tut: GD.Guide.STEPS.findIndex(s => s.app), wm: { wins: {} }, xiu: { minor: 0, realm: 0, alloc: {}, techs: [] }, tr: { owned: {}, on: {} }, dev: { nodes: {}, slots: [] }, mp2: { on: {} } };
   GD.Guide.update(w);
   assert.equal(GD.Guide.step(w), null);
 });

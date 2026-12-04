@@ -8,7 +8,7 @@ G.DevView = G.DevView || {};
   const V = G.DevView, h = (...a) => G.h(...a);
   const Dev = () => G.Dev;
   const BR = ['S', 'A', 'Q', 'P', 'U'];
-  const GRPS = ['spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3', 'auto'];
+  const GRPS = ['pay', 'spd', 'res', 'idle', 'fight', 'luck', 'show', 'duel', 'skip', 'quest', 's3', 'auto'];
 
   // ── DOM 없는 글 도우미(시험 대상) ──
   const F = V.fmt = {};
@@ -403,6 +403,8 @@ G.DevView = G.DevView || {};
   ICON.moon = '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
   const ico = (k, cls) => { const s = h('span.dv-ico' + (cls ? '.' + cls : '')); s.innerHTML = ICON[k]; return s; };
 
+  // 결제 우회가 아직 손대지 않은 첫 요청인가(배포 · 개발 칸 · 배포 대기 어디에도 없다)
+  const payFirst = w => !!(Dev().PROJ.payBypass && w.mp2 && w.mp2.owned && !w.mp2.owned.payBypass && !(w.dev.slots || []).some(s => s && s.p === 'payBypass') && !(w.dev.ready || []).includes('payBypass'));
   // ── 틀 ──
   V.mount = (body, w) => {
     V.world = w;
@@ -410,7 +412,8 @@ G.DevView = G.DevView || {};
     const u = uiOf(w.dev);
     // 처음: 첫 노드(클럭 조작)를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
     // 맨 처음 한 번만(그 뒤는 저장된 탭 그대로): 첫 노드를 아직 안 샀으면 도구 트리를 열고 그 노드를 고른다
-    if (!u.seen) { u.seen = true; if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; } }
+    //   결제 우회(2026-12-04 설계서)가 아직이면 먼저 요청 게시판의 그 카드(첫 카드)
+    if (!u.seen) { u.seen = true; if (payFirst(w)) { u.tab = 'board'; u.focus = 'payBypass'; } else if (!((w.dev.nodes || {})['spd.clock'] > 0)) { u.tab = 'tree'; u.sel = 'spd.clock'; } }
     const E = V.el = {};
     E.act = h('nav.dv-actbar');
     E.side = h('aside.dv-side');
@@ -707,11 +710,13 @@ G.DevView = G.DevView || {};
       E.side.dataset.v = sideNow;
       if (sideWas === sideNow) E.side.scrollTop = sideKeep;
       // 안내 한 줄: 첫 노드 안내 > 칸 1 비어 있음(게시판) > 게시판 사용법. 트리 탭은 첫 노드 안내만
-      const first = !((dev.nodes || {})['spd.clock'] > 0), idle = !(dev.slots[0] && dev.slots[0].p);
-      if (first) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
+      const first = !((dev.nodes || {})['spd.clock'] > 0), idle = !(dev.slots[0] && dev.slots[0].p), pay = payFirst(w);
+      if (pay) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.pay', { name: F.featName('payBypass') }) }),
+        ...(u.tab !== 'board' ? [h('button.dv-go', { onclick: () => { const x = uiOf(V.world.dev); x.tab = 'board'; x.focus = 'payBypass'; changed(); } }, G.t('dev.tab.board') + ' →')] : []));
+      else if (first) E.bar.replaceChildren(h('span.dv-tip-ic', { text: '▸' }), h('span.dv-tip-t', { text: G.t('dev.hint.first', { name: G.t('dev.n.spd.clock') }) }),
         ...(u.tab !== 'tree' ? [h('button.dv-go', { onclick: () => { const x = uiOf(V.world.dev); x.tab = 'tree'; x.sel = 'spd.clock'; changed(); } }, G.t('dev.tab.tree') + ' →')] : []));
       else E.bar.replaceChildren();
-      E.bar.className = 'dv-tip' + (first ? ' hint' : '');
+      E.bar.className = 'dv-tip' + (first || pay ? ' hint' : '');
       // 알림 띠: 오프라인 수입
       E.note.replaceChildren();
       if (V.offline) {

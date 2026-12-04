@@ -18,7 +18,7 @@ G.GuideView = G.GuideView || {};
     const step = G.Guide.update(w);
     document.querySelectorAll('.guide-target').forEach(e => e.classList.remove('guide-target'));
     // 판타지 첫 실행 튜토리얼이 도는 동안은 숨는다(끝나면 이어서 개발 도구 쪽으로)
-    V.el.hidden = !step || G.Guide.paused(w);
+    V.el.hidden = !step || G.Guide.paused(w) || G.Guide.waiting(w);
     if (V.el.hidden) return;
     V.reflow();
     V.el.querySelector('.guide-text').textContent = G.t(step.key);
