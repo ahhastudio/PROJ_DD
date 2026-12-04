@@ -54,6 +54,7 @@ G.Fan = G.Fan || {};
     { id: 'limitedHero', krw: 29900, usd: 24.99, off: 85, on: ['lose', 'awakenShort'] },
     { id: 'dustBag', krw: 3300, usd: 2.99, off: 60, on: ['awakenShort'] },
     { id: 'journal', krw: 9900, usd: 7.99, off: 50, on: [] },   // 수첩 프리미엄 줄: 수첩 화면에서만 보인다(사건으로는 안 뜬다)
+    { id: 'topup', krw: 49000, usd: 39.99, off: 50, on: [] },   // VIP 충전: 결제 우회(pay.js)가 켜져 있을 때 VIP 화면 「충전하기」가 띄운다
   ];
   // 가짜 「원래 가격」(off % 할인 전): 원화는 ×900원 꼴, 달러는 .99 꼴로 올려 그럴듯하게
   Fan.offerWas = id => {
@@ -91,6 +92,7 @@ G.Fan = G.Fan || {};
     if (!pool.length) return null;
     const o = pool[(v.fakeN + v.shown) % pool.length];   // 정해진 순서로 돌려 같은 것만 뜨지 않게
     v.shown++;
+    if (Fan.payReopen) Fan.payReopen(fan, o.id);   // 결제 우회: 다시 뜬 상품은 다시 살 수 있다
     return o.id;
   };
   // id가 null이면 전체, 아니면 그 상품만 다시 보지 않기

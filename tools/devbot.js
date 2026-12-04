@@ -60,6 +60,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     if (!c || (c.state !== 'open' && c.state !== 'dev')) return -Infinity;
     const f = Dev.forecast(w, id);
     if (!f || !(f.sec > 0)) return -Infinity;
+    if (id === 'payBypass') return 1e9;   // 결제 우회(2026-12-04 설계서): 게시판 맨 앞 첫 요청 — 사람처럼 먼저 누른다(수리도 먼저)
     return (c.fix ? 1e6 : 0) + (f.money + 1e-6) / f.sec;   // 수익 0이면 빨리 끝나는 것
   };
   // review: 정리 때(10분마다) 지금 칸의 점수가 가장 좋은 다른 카드의 절반도 안 되면 바꾼다(진행은 남는다)

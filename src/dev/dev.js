@@ -28,7 +28,7 @@ G.Dev = G.Dev || {};
   //   dev를 주면 개발량 곡선(Dev.needAt)만큼 커진다 — key(진행 칸 이름)를 주면 그 카드를 시작할 때 고정한 배율
   Dev.needOf = (id, step, dev, key) => {
     const P = Dev.PROJ[id];
-    return Math.round(CFG().need[P.need] * Math.pow(CFG().needStep, step - 1) * (dev ? Dev.needAt(dev, key) : 1));
+    return Math.round(CFG().need[P.need] * (P.needMul || 1) * Math.pow(CFG().needStep, step - 1) * (dev ? Dev.needAt(dev, key) : 1));
   };
   // ── 개발량 곡선(2026-12-04 부품 구매 설계서 2차) ── 누적 매출이 늘수록 요청 기능이 커진다(CFG.needCurve: [누적 매출, 배율], log-log 사이 보간).
   //   부품이 나오거나 사는 것과는 상관없다. 카드는 처음 진행이 들어가는 순간의 배율로 고정(dev.nlock)되어 진행 중엔 절대 커지지 않는다 —
@@ -175,7 +175,10 @@ G.Dev = G.Dev || {};
       if (c && c.state === 'open') { s.p = dev.queue[i]; dev.queue.splice(i, 1); return; }
     }
     const c = Dev.card(w, id);
-    if (c && c.state === 'open') s.p = id;
+    if (c && c.state === 'open') { s.p = id; return; }
+    // 이어 붙이기(PROJ.then — 결제 우회 → 게임 배속): 칸을 비우지 않고 다음 요청을 올린다
+    const nx = Dev.PROJ[id] && Dev.PROJ[id].then, c2 = nx && slotOf(dev, nx) < 0 && Dev.card(w, nx);
+    if (c2 && c2.state === 'open') s.p = nx;
   };
 
   // 개발 칸 수 = 다중 실행기 단계([1, 2, 4, 8]). 칸 1+ = 작은 창(진행 바만)
