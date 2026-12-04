@@ -109,9 +109,9 @@ test('pay_deploy_turns_on', () => {
   assert.ok(r.ok);
   assert.ok(w.mp2.on.payBypass && w.mp2.on.master, '배포하면 켜진 채로(마스터도)');
   assert.ok(Fan.payOn(MP.mods(w.mp2, t)));
-  // 사용자를 끌지 않는 기능만 있으면 사건은 아직
-  for (let i = 0; i < 30; i++) { t += 60000; Dev.tick(w, 60, t, true); }
-  assert.ok(!(w.dev.ev && w.dev.ev.cur), '결제 우회만으로는 사건이 오지 않는다');
+  // 첫 실행 흐름(2026-12-04): 결제 우회가 첫 작업 — 배포하면 첫 사용자 · 첫 수입이 생긴다(「배포해서 돈 버는 걸로」)
+  for (let i = 0; i < 60; i++) { t += 1000; Dev.tick(w, 1, t, true); }
+  assert.ok(w.dev.users > 0 && Dev.income(w) > 0, '첫 사용자 · 첫 수입: ' + w.dev.users + ' · ' + Dev.income(w));
 });
 
 test('pay_then_chain', () => {

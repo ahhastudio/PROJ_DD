@@ -54,8 +54,8 @@ G.Dev.CFG = {
   const THEN = { payBypass: 'gameSpeed' };
   const P = {};
   // 자동 관리(편의 매크로)는 사용자를 절반만 끈다 — 봇으로 맞춘 값(1이면 배속 단계를 밀어내 엔딩 5:12 · 큰 순간 공백 43분)
-  //   결제 우회는 판타지 쪽 선물이라 사용자를 끌지 않는다(0) — 첫 배속 · 메모리 로거까지의 돈 흐름이 그대로
-  const USERS_OVR = { payBypass: 0, autoClaim: 0.5, autoOps: 0.5, autoGrow: 0.5, autoSide: 0.5 };
+  //   결제 우회: 첫 작업(첫 실행 흐름 — IDE에서 바로 개발 · 배포)이라 배포하면 첫 사용자 · 첫 수입이 생긴다(1 = 게임 배속과 같은 가중). 1차 값 — 템포는 끝에 맞춘다(2026-12-04)
+  const USERS_OVR = { payBypass: 1, autoClaim: 0.5, autoOps: 0.5, autoGrow: 0.5, autoSide: 0.5 };
   for (const g in G1) for (const id of G1[g]) { const t = TIER[id]; P[id] = { grp: g, gate: GATE[id] || null, need: t, users: USERS_OVR[id] != null ? USERS_OVR[id] : USERS[t], ask: ASK[id] || 0 }; if (NEED_MUL[id]) P[id].needMul = NEED_MUL[id]; if (THEN[id]) P[id].then = THEN[id]; }
   G.Dev.PROJ = P;
 }

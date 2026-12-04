@@ -3084,7 +3084,7 @@
     "web.t.autoOps": "Run check-in, shop and recruit for me",
     "web.t.autoGrow": "Can it level up and upgrade on its own?",
     "web.t.autoSide": "Side content on auto too = endgame",
-    "guide.openWeb": "First deploy done — the payment bypass is in ModPal! The checkout popup on your phone now costs ₩0. Pick your next job in the \"Nuripane\" browser on the desktop. Trainer users post requests on the \"Kkomsu Yard\" community.",
+    "guide.openWeb": "First deploy! Users are showing up and money is starting to come in. The checkout popup on your phone now costs ₩0 too. Pick your next job in the \"Nuripane\" browser on the desktop — trainer users post requests on the \"Kkomsu Yard\" community.",
     "guide.shipPay": "Connected! Your first job, \"Payment bypass\", is being typed in dev slot 1. Tap the screen to speed it up. When it's done, press Deploy in the Explorer.",
   });
   G.LANG.zh = L;
