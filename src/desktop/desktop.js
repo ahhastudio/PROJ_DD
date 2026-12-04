@@ -31,7 +31,7 @@ G.Desktop = G.Desktop || {};
     DK.world = world; DK.save = save;
     root.replaceChildren();
     const wall = h('div.wallpaper', null, h('div.wall-deco'));
-    const envEl = h('div.desk-env', { 'aria-hidden': 'true' });   // 내 PC(사양 업그레이드): 지금 사양 · 가짜 FPS · 주변기기
+    const envEl = h('div.desk-env');   // 내 PC(사양 업그레이드): 지금 사양 · 가짜 FPS · 다음 부품(구매) · 주변기기
     const crt = h('div.crt', { 'aria-hidden': 'true' });            // 브라운관 겹(주사선 · 둥근 가장자리 · 색 번짐) — 맨 위, 누르기는 통과
     const bg = G.Assets.img('bg_desktop'); if (bg) wall.style.backgroundImage = `url(${bg.src})`;
     const icons = h('div.desk-icons');
@@ -88,7 +88,7 @@ G.Desktop = G.Desktop || {};
   DK.applyEnv = () => {
     if (!DK.el || !DK.el.env) return;
     const v = DK.envNow();
-    DK.envKey = (v ? DK.world.dev.env : -1) + ':' + G.lang;
+    DK.envKey = DK.envSig();
     const stage = v ? v.stage : 0;
     if (DK.specShown == null || stage < DK.specShown) DK.applySpec(stage, false);
     else if (stage > DK.specShown && DK.specWant !== stage) {
@@ -104,7 +104,40 @@ G.Desktop = G.Desktop || {};
     clearTimeout(DK.specTm); DK.specWant = null;
     DK.applySpec(stage, true);
   };
-  // 내 PC 패널: 보이는 단계 이름 + 가짜 FPS + 모은 주변기기. 같은 조각을 개발 도구 「내 PC」 칩(펼침)도 쓴다(DK.shelfNodes)
+  // 내 PC 패널을 다시 그릴 때: 걸음 · 산 부품 · 다음 부품을 살 수 있나 · 언어가 바뀌면
+  DK.envSig = () => {
+    const dev = DK.world && DK.world.dev;
+    if (!dev || !DK.envNow()) return '-1:' + G.lang;
+    const nx = G.Dev.partNext ? G.Dev.partNext(DK.world) : null;
+    return [dev.env, dev.parts, nx ? (nx.ok ? 2 : nx.open ? 1 : 0) : 3, G.lang].join(':');
+  };
+  // 다음 큰 부품 사기(패널 · 칩의 「구매」) — 사건은 개발 도구 창이 받아 큰 순간(사양 업그레이드)으로
+  DK.buyPart = () => {
+    const w = DK.world, r = G.Dev && G.Dev.buyPart ? G.Dev.buyPart(w) : null;
+    if (!r || !r.ok) { G.Sfx && G.Sfx.play('click'); return r; }
+    G.Sfx && G.Sfx.play('buy');
+    if (G.DevView && G.DevView.onEvents) G.DevView.onEvents([r.ev], w);
+    if (G.DevView) G.DevView.sig = null;
+    DK.save && DK.save();
+    DK.render();
+    if (G.DevView && G.DevView.render && w.wm && w.wm.wins && w.wm.wins.devtools && w.wm.wins.devtools.open) G.DevView.render(w);
+    return r;
+  };
+  // 다음 부품 줄: 이름 · 개발 속도 ×10 · 값 [구매](살 수 있으면 빛남) / 아직 안 나옴(나오는 누적 매출) / 다 삼
+  DK.partRow = () => {
+    const w = DK.world, Dev = G.Dev, nx = Dev && Dev.partNext ? Dev.partNext(w) : null;
+    if (!w || !w.dev || !Dev.partNext) return [];
+    const fx = n => (n < 1e4 ? Math.round(n).toLocaleString('en-US') : G.fmtS(n));   // ×1,000 · ×100만 · $3990만
+    const mulRow = h('div.de-mul', null, h('span', { text: G.t('dev.part.speed', { x: fx(Dev.devMul(w.dev)) }) }));
+    if (!nx) return [mulRow, h('div.de-buy.done', null, h('span.de-bt', null, h('b', { text: G.t('dev.part.done') })))];
+    const sub = nx.open ? G.t('dev.part.mul', { x: nx.mul }) + ' · $' + fx(nx.price) : G.t('dev.part.soon', { n: '$' + fx(nx.at) });
+    const btn = h('button.de-bb', { type: 'button', disabled: !nx.ok, onclick: e => { e.stopPropagation(); DK.buyPart(); } }, G.t('dev.part.buy'));
+    return [mulRow, h('div.de-buy' + (nx.ok ? '.ok' : nx.open ? '.poor' : '.soon'), null,
+      h('span.de-bg', { text: Dev.ENV_BY[nx.id].glyph }),
+      h('span.de-bt', null, h('small', { text: G.t('dev.part.next') }), h('b', { text: G.t('dev.env.' + nx.id) }), h('i', { text: sub })),
+      nx.open ? btn : null)];
+  };
+  // 내 PC 패널: 보이는 단계 이름 + 가짜 FPS + 다음 부품 + 모은 주변기기. 같은 조각을 개발 도구 「내 PC」 칩(펼침)도 쓴다(DK.shelfNodes)
   DK.renderShelf = () => {
     const v = DK.envNow();
     DK.el.env.hidden = !v;
@@ -121,7 +154,7 @@ G.Desktop = G.Desktop || {};
     const P = G.Spec.PARTS[st], P0 = st > 0 ? G.Spec.PARTS[st - 1] : P;
     const val = k => (k === 'gpu' || k === 'cpu' ? G.t('dev.spec.' + k + '.' + P[k]) : P[k]);
     const parts = h('div.de-parts', null, ...G.Spec.PART_KEYS.map(k => h('span.de-p' + (P[k] !== P0[k] ? '.new' : ''), null, h('small', { text: G.t('dev.spec.' + k) }), h('b', { text: val(k) }))));
-    return [head, parts, ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : [])];
+    return [head, parts, ...DK.partRow(), ...(v.gear.length ? [h('div.de-gear', null, ...v.gear.map(e => h('span.de-g', { title: G.t('dev.env.' + e.id), text: e.glyph })))] : [])];
   };
   // 단계 적용: 클래스 · 끊김 · 화면 틀(넓은 화면만 작게) · 창 다시 맞추기. anim = 업그레이드 순간(CRT 꺼짐 → 화면 커짐)
   DK.specScreen = null;
@@ -232,7 +265,7 @@ G.Desktop = G.Desktop || {};
 
   DK.render = () => {
     const ev = DK.envNow();
-    if ((ev ? DK.world.dev.env : -1) + ':' + G.lang !== DK.envKey) DK.applyEnv();
+    if (DK.envSig() !== DK.envKey) DK.applyEnv();
     DK.el.mp.textContent = G.fmt(Math.floor(DK.world.tr.mp)) + ' MP';
     DK.el.mp.title = G.t('tr.mp');
     const d = new Date(), loc = { ko: 'ko-KR', en: 'en-US', zh: 'zh-CN' }[G.lang] || 'ko-KR';

@@ -40,28 +40,30 @@ test('env_tick_emits_each_step_once', () => {
   assert.strictEqual(Dev.envTick(w).length, 0, 'nothing at start');
   w.dev.stats.earned = Dev.ENV[2].at;
   const ev = Dev.envTick(w);
-  assert.deepStrictEqual([...ev.map(e => e.id)], [...Dev.ENV.slice(0, 3).map(e => e.id)]);
-  assert.ok(ev.every(e => e.type === 'devEnv'));
+  const steps = e => e.type === 'devEnv' || e.type === 'devPartOpen';
+  assert.deepStrictEqual([...ev.filter(steps).map(e => e.id)], [...Dev.ENV.slice(0, 3).map(e => e.id)]);
+  // 2026-12-04: 큰 부품은 「나옴」(devPartOpen — 사는 건 Dev.buyPart), 소품은 그대로 devEnv
+  assert.ok(ev.filter(steps).every(e => e.type === (Dev.ENV_BY[e.id].big ? 'devPartOpen' : 'devEnv')));
   assert.strictEqual(w.dev.env, 3);
   assert.strictEqual(Dev.envTick(w).length, 0, 'once');
-  // 단계(stage)는 그 걸음까지의 큰 단계 수
   w.dev.stats.earned = 1e15;
-  const all = Dev.envTick(w);
+  const all = Dev.envTick(w).filter(steps);
   assert.strictEqual(all.length, Dev.ENV.length - 3);
-  assert.strictEqual(all[all.length - 1].stage, Dev.ENV_STAGES.length - 1);
-  assert.strictEqual(Dev.envStage(w.dev), Dev.ENV_STAGES.length - 1);
+  // 화면 단계 = 산 부품 수(나오기만 하면 0 그대로), 개발량 단계 = 나온 수
+  assert.strictEqual(Dev.envStage(w.dev), 0);
+  assert.strictEqual(Dev.partsOpen(w.dev), Dev.ENV_STAGES.length - 1);
 });
 
 test('env_runs_inside_dev_tick_and_offline', () => {
   const w = world();
   w.dev.stats.earned = Dev.ENV[0].at;
   const ev = Dev.tick(w, 1, NOW, true);
-  assert.ok(ev.some(e => e.type === 'devEnv' && e.id === Dev.ENV[0].id), 'tick raises env');
+  assert.ok(ev.some(e => (e.type === 'devEnv' || e.type === 'devPartOpen') && e.id === Dev.ENV[0].id), 'tick raises env');
   // 오프라인 수입으로 넘어도 정산 사건에 들어간다(돌아오면 카드)
   const w2 = world();
   w2.dev.users = 1000; w2.dev.stats.earned = Dev.ENV[1].at - 1;
   const r = Dev.offline(w2, 3600000, NOW);
-  assert.ok(r.ev.some(e => e.type === 'devEnv'), 'offline income raises env');
+  assert.ok(r.ev.some(e => e.type === 'devEnv' || e.type === 'devPartOpen'), 'offline income raises env');
 });
 
 test('env_novelty_kind', () => {
@@ -98,7 +100,7 @@ test('env_save_roundtrip_and_old_save_derives', () => {
   const w2 = G.Save.deserialize(G.Save.serialize(w), NOW);
   assert.strictEqual(w2.dev.env, 4);
   // 옛 저장(env 없음): 누적 매출로 단계를 정하고, 카드는 다시 띄우지 않는다
-  const o = JSON.parse(G.Save.serialize(w)); delete o.dev.env; o.dev.stats.earned = Dev.ENV[5].at;
+  const o = JSON.parse(G.Save.serialize(w)); delete o.dev.env; delete o.dev.pb; o.dev.stats.earned = Dev.ENV[5].at;
   const w3 = G.Save.deserialize(JSON.stringify(o), NOW);
   assert.strictEqual(w3.dev.env, 6);
   assert.strictEqual(Dev.envTick(w3).length, 0);

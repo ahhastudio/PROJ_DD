@@ -1,71 +1,127 @@
 'use strict';
-// 사양 업그레이드(2026-12-03 템포 설계서 2차 → 「작업 환경 → 사양 업그레이드로 변경」) — 번 돈으로 가짜 PC 사양이 오른다. DOM 없음.
+// 내 PC · 본편 규모(2026-12-04 「뻥튀기 경제 · PC 부품 구매」 설계서). DOM 없음.
 //   단계 → 화면 효과(CRT · 화면 크기 · 끊김)는 src/desktop/spec.js, 그림은 desktop.js · lag.js · css/desktop.css.
-//   Dev.ENV           걸음 목록(누적 매출 at 순서). big = 사양 업그레이드(큰 순간), 나머지 = 주변기기 · 부품(새로운 것)
-//   Dev.ENV_STAGES    단계 이름 0~8: 낡은 PC + 브라운관 → LCD 모니터(≈10분) → 메모리 → CPU(끊김 거의 끝) → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 메모리 32GB → 최고 사양
-//                     (모니터 · 사양을 번갈아. 시각은 2차 작업 환경 문턱 그대로 — 템포 · 엔딩 불변)
-//   dev.env           닿은 걸음 수(저장). 옛 저장 · 깨진 값은 누적 매출(stats.earned)로 다시 정한다(카드는 다시 안 뜬다)
-//   Dev.envTick(w)    누적 매출이 다음 걸음을 넘으면 { type: 'devEnv', id, i, big, stage } — Dev.tick · Dev.offline이 부른다
-// 게임 효과는 없다(화면만) — 그래서 문턱을 옮겨도 봇의 다른 시각은 그대로다. 문턱은 봇 seed 1 누적 매출 곡선에서
-//   「새로운 것」 공백(≤ 6분)과 큰 순간 공백(≤ 35분)을 메우는 자리로 골랐다(tools/devbot.js --tempo).
-//   무작위 사건 시각이 시드마다 달라서 seed 1은 ≤ 6분, 나머지 7시드도 ≤ 8분이 되게 자리를 더했다(남는 자리는 뺐다).
+//   Dev.ENV           걸음 목록(누적 매출 at 순서). big = 큰 부품 8개, 나머지 = 소품(주변기기 · 화면만, 닿으면 저절로 놓인다)
+//                     큰 부품은 at에 「나오고」(살 수 있게 될 뿐 — 아무것도 느려지지 않는다) price로 산다(개발 속도 ×PART_MUL, 진짜로 빨라진다). 순서 고정 · 다음 것 하나만
+//                     개발량이 커지는 건 부품과 상관없이 누적 매출 곡선(dev.js Dev.needCurve, 카드를 시작할 때 고정)이다
+//   Dev.ENV_STAGES    단계 이름 0~8: 낡은 PC + 브라운관 → LCD 모니터 → 메모리 → CPU → 그래픽카드 → 와이드 모니터 → 빠른 저장 장치 → 메모리 32GB → 최고 사양
+//   dev.env           닿은 걸음 수(저장) — 나온 큰 부품 수(Dev.partsOpen)
+//   dev.parts         산 큰 부품 수(저장) — 화면 단계(spec.js) · 개발 속도 배율(Dev.devMul)
+//   Dev.PB · dev.pb   본편(방치 용사단) 플레이어 수 단계: 누적 매출 at를 넘으면 플레이어 n명 — 입소문 → … → 글로벌 히트(1억).
+//                     사용자 쪽 수(기능당 사용자 · 상한 · 요청 문턱 · 사용률 단계)가 n / 6만 배 → 수입이 그만큼 커진다(노드 값은 tree.js 시대 배율)
+//   옛 저장: dev.env는 그대로 쓰고(깨지면 누적 매출로), parts가 없으면 닿은 큰 단계를 산 것으로
+//   Dev.envTick(w)    누적 매출이 다음 걸음 · 플레이어 단계를 넘으면 사건 — 소품 { type: 'devEnv', big: false } · 부품 나옴 { type: 'devPartOpen' } ·
+//                     플레이어 { type: 'devPb' }. Dev.tick · Dev.offline이 부른다
+//   Dev.buyPart(w)    다음 큰 부품 사기 → { ok, ev: { type: 'devEnv', id, big: true, stage } }(사양 업그레이드 연출은 그대로)
+// 문턱은 봇 seed 1 누적 매출 곡선에서 골랐다(tools/devbot.js --tempo): 걸음은 옛 시각 그대로(새 매출 크기로 옮김),
+//   부품 값은 나온 직후 수입 1~2분치(봇이 곧 산다), 플레이어 단계는 노드 시대가 바뀌는 무렵(tree.js nodeInf와 짝).
 G.Dev = G.Dev || {};
 (() => {
   const Dev = G.Dev;
   Dev.ENV_STAGES = ['old', 'lcd', 'ram', 'cpu', 'gpu', 'wide', 'ssd', 'ram2', 'top'];
-  const S = (id, at, glyph) => ({ id, at, glyph, big: true });
+  Dev.PART_MUL = 10;
+  const S = (id, at, price, glyph) => ({ id, at, price, glyph, big: true });
   const T = (id, at, glyph) => ({ id, at, glyph });
-  // 2026-12-03 자동 관리 4장 추가 뒤 봇 공백 맞춤: keycaps 139k → 131k · mechkbd 2.35M → 2.56M · standdesk 2.66M → 2.74M · goldmouse 3.2M → 3.12M · rack 3.28M → 3.21M
   Dev.ENV = [
-    S('lcd', 40, '▭'), S('ram', 500, '▥'), T('ballmouse', 3840, '◔'), T('mousepad', 4770, '▭'), S('cpu', 15000, '◇'), T('headset', 87000, '♪'), T('webcam', 106000, '◉'), T('hub', 121000, '⚟'),
-    T('keycaps', 131000, '⌨'), T('riser', 157000, '▤'), T('optical', 235000, '➹'), S('gpu', 250000, '▣'), T('speakers', 295000, '♫'), T('tablet', 334000, '✎'),
-    T('mic', 362000, '◎'), T('lightbar', 545000, '☼'), S('wide', 603000, '⇔'), T('casefan', 637000, '✇'), T('rgbstrip', 676000, '❖'), T('psu', 770000, '⚡'),
-    T('dock', 1050000, '⊞'), T('deskmat', 1090000, '▬'), T('arm', 1120000, '⌐'), T('gamepad', 1160000, '✚'), S('ssd', 1200000, '»'), T('portrait', 1260000, '▯'),
-    T('wheel', 1330000, '◍'), T('qi', 1370000, '◐'), T('vmouse', 1560000, '◖'), T('capture', 1630000, '◙'), T('glasscase', 1680000, '◫'), T('heatsink', 1720000, '≡'),
-    T('vr', 1820000, '◑'), T('calib', 1860000, '◈'), T('router', 1910000, '⚑'), S('ram2', 2040000, '▥'), T('mechkbd', 2560000, '⌨'), T('standdesk', 2740000, '⇕'),
-    S('top', 2910000, '★'), T('goldmouse', 3120000, '♛'), T('rack', 3210000, '⚙'),
+    S('lcd', 1, 8, '▭'), T('ballmouse', 158, '◔'), S('ram', 665, 130, '▥'), T('mousepad', 996, '▭'), T('headset', 1350, '♪'), T('webcam', 1760, '◉'),
+    T('hub', 6190, '⚟'), S('cpu', 15900, 2200, '◇'), T('keycaps', 29800, '⌨'), T('riser', 55600, '▤'), T('optical', 726000, '➹'), T('speakers', 969000, '♫'),
+    T('tablet', 1300000, '✎'), T('mic', 1400000, '◎'), T('lightbar', 1520000, '☼'), T('casefan', 1770000, '✇'), T('rgbstrip', 1990000, '❖'), S('gpu', 2540000, 79000, '▣'),
+    T('psu', 3150000, '⚡'), T('dock', 4520000, '⊞'), T('deskmat', 7730000, '▬'), S('wide', 18900000, 450000, '⇔'), T('arm', 23000000, '⌐'), T('gamepad', 24800000, '✚'),
+    T('portrait', 26600000, '▯'), T('wheel', 29100000, '◍'), T('qi', 43500000, '◐'), S('ssd', 47200000, 710000, '»'), T('vmouse', 55100000, '◖'), T('capture', 56700000, '◙'),
+    T('glasscase', 58300000, '◫'), T('heatsink', 91100000, '≡'), S('ram2', 114000000, 5820000, '▥'), T('vr', 457000000, '◑'), T('calib', 486000000, '◈'), T('router', 517000000, '⚑'),
+    S('top', 735000000, 39900000, '★'), T('mechkbd', 1030000000, '⌨'), T('standdesk', 1280000000, '⇕'), T('goldmouse', 1390000000, '♛'), T('rack', 1500000000, '⚙'),
   ];
   Dev.ENV_BY = {};
   for (const e of Dev.ENV) Dev.ENV_BY[e.id] = e;
+  Dev.PARTS = Dev.ENV.filter(e => e.big);
+  // 본편 플레이어 수 단계(0 = 출시 6만): at = 누적 매출 문턱
+  Dev.PB = [
+    { at: 0, n: 60000 }, { at: 50, n: 120000 }, { at: 14000, n: 300000 }, { at: 120000, n: 1000000 }, { at: 3400000, n: 3000000 },
+    { at: 74300000, n: 10000000 }, { at: 103000000, n: 30000000 }, { at: 546000000, n: 100000000 },
+  ];
 
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
-  // 누적 매출 → 닿은 걸음 수
+  const okN = (v, max) => Number.isInteger(v) && v >= 0 && v <= max;
+  // 누적 매출 → 닿은 걸음 수 · 플레이어 단계
   Dev.envStepsOf = earned => {
     const m = num(earned, 0);
     let n = 0;
     while (n < Dev.ENV.length && Dev.ENV[n].at <= m) n++;
     return n;
   };
-  // 걸음 수 → 단계(그때까지의 업그레이드 수)
+  Dev.pbOf = earned => {
+    const m = num(earned, 0);
+    let s = 0;
+    while (s + 1 < Dev.PB.length && Dev.PB[s + 1].at <= m) s++;
+    return s;
+  };
+  // 걸음 수 → 그때까지 나온 큰 부품 수
   Dev.envStageOf = steps => {
     let s = 0;
     for (let i = 0; i < Math.min(steps, Dev.ENV.length); i++) if (Dev.ENV[i].big) s++;
     return s;
   };
-  const valid = v => Number.isInteger(v) && v >= 0 && v <= Dev.ENV.length;
-  // 저장 정리: 없거나 깨진 값은 누적 매출로(save.js가 부른다)
+  const stepsOf = dev => (dev && okN(dev.env, Dev.ENV.length) ? dev.env : 0);
+  const pbIdx = dev => (dev && okN(dev.pb, Dev.PB.length - 1) ? dev.pb : 0);
+  const partsOf = dev => (dev && okN(dev.parts, Dev.PARTS.length) ? dev.parts : 0);
+  const openOf = dev => Dev.envStageOf(stepsOf(dev));
+  Dev.partsOpen = openOf;
+  // 본편 플레이어 수 · 사용자 쪽 배율(n / 6만) · 개발 속도 배율(PART_MUL^산 부품 수)
+  Dev.basePlayersOf = w => Dev.PB[pbIdx(w && w.dev)].n;
+  Dev.pbMul = dev => Dev.PB[pbIdx(dev)].n / Dev.PB[0].n;
+  Dev.devMul = dev => Math.pow(Dev.PART_MUL, partsOf(dev));
+
+  // 저장 정리(save.js가 부른다): 걸음이 깨지면 누적 매출로(카드는 다시 안 뜬다). parts가 없는 옛 저장은 나온 큰 부품을 산 것으로.
+  //   플레이어 단계가 없거나 깨지면 매출로
   Dev.envFix = dev => {
     if (!dev || typeof dev !== 'object') return dev;
-    if (!valid(dev.env)) dev.env = Dev.envStepsOf(dev.stats && dev.stats.earned);
+    if (!okN(dev.env, Dev.ENV.length)) dev.env = Dev.envStepsOf(dev.stats && dev.stats.earned);
+    if (!okN(dev.parts, Dev.PARTS.length)) dev.parts = openOf(dev);
+    if (dev.parts > openOf(dev)) dev.parts = openOf(dev);
+    if (!okN(dev.pb, Dev.PB.length - 1)) dev.pb = Dev.pbOf(dev.stats && dev.stats.earned);
     return dev;
   };
-  Dev.envStage = dev => Dev.envStageOf(dev && valid(dev.env) ? dev.env : 0);
+  Dev.envStage = dev => partsOf(dev);
   // 지금 단계 이름 · 놓인 소품(그림용)
   Dev.envView = dev => {
-    const n = dev && valid(dev.env) ? dev.env : 0, got = Dev.ENV.slice(0, n);
-    return { stage: Dev.envStageOf(n), name: Dev.ENV_STAGES[Dev.envStageOf(n)], gear: got.filter(e => !e.big) };
+    const st = partsOf(dev);
+    return { stage: st, name: Dev.ENV_STAGES[st], gear: Dev.ENV.slice(0, stepsOf(dev)).filter(e => !e.big) };
   };
 
+  // 다음 큰 부품(없으면 null): { id, i(0~7), price, mul, open(나왔나), at(나오는 누적 매출), ok(나왔고 돈이 되나) }
+  Dev.partNext = w => {
+    const dev = w && w.dev, i = partsOf(dev), P = Dev.PARTS[i];
+    if (!dev || !P) return null;
+    const open = openOf(dev) > i;
+    return { id: P.id, i, price: P.price, mul: Dev.PART_MUL, open, at: P.at, ok: open && num(dev.money, 0) >= P.price };
+  };
+  Dev.buyPart = w => {
+    const dev = w && w.dev, nx = Dev.partNext(w);
+    if (!nx) return { ok: false, why: { key: dev ? 'dev.why.max' : 'dev.why.unknown', vars: {} } };
+    if (!nx.open) return { ok: false, why: { key: 'dev.why.partSoon', vars: { n: nx.at } } };
+    if (!nx.ok) return { ok: false, why: { key: 'dev.why.poor', vars: {} } };
+    dev.money = num(dev.money, 0) - nx.price;
+    dev.parts = nx.i + 1;
+    return { ok: true, ev: { type: 'devEnv', id: nx.id, i: nx.i, big: true, stage: dev.parts } };
+  };
+
+  // 누적 매출 → 걸음(소품 놓기 · 큰 부품 나옴 = 살 수 있게 됨) · 플레이어 단계
   Dev.envTick = w => {
     const ev = [], dev = w && w.dev;
     if (!dev || typeof dev !== 'object') return ev;
-    if (!valid(dev.env)) dev.env = 0;
-    const to = Dev.envStepsOf(dev.stats && dev.stats.earned);
+    const earned = dev.stats && dev.stats.earned;
+    if (!okN(dev.env, Dev.ENV.length)) dev.env = 0;
+    if (!okN(dev.parts, Dev.PARTS.length)) dev.parts = 0;
+    const to = Dev.envStepsOf(earned);
     while (dev.env < to) {
       const e = Dev.ENV[dev.env];
       dev.env++;
-      ev.push({ type: 'devEnv', id: e.id, i: dev.env - 1, big: !!e.big, stage: Dev.envStageOf(dev.env) });
+      if (e.big) ev.push({ type: 'devPartOpen', id: e.id, i: Dev.PARTS.indexOf(e) });
+      else ev.push({ type: 'devEnv', id: e.id, i: dev.env - 1, big: false, stage: partsOf(dev) });
     }
+    if (!okN(dev.pb, Dev.PB.length - 1)) dev.pb = 0;
+    const p = Dev.pbOf(earned);
+    while (dev.pb < p) { dev.pb++; ev.push({ type: 'devPb', stage: dev.pb, n: Dev.PB[dev.pb].n }); }
     return ev;
   };
 })();

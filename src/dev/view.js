@@ -364,11 +364,13 @@ G.DevView = G.DevView || {};
     const E = V.el, DK = G.Desktop, v = DK && DK.envNow ? DK.envNow() : null;
     E.chip.hidden = !v;
     if (!v) { E.pc.hidden = true; return; }
-    const st = DK.shownStage(v), c = G.Spec.chip(st, DK.fxOff()), key = [G.lang, st, c.fps, w.dev.env, V.pcOpen].join(':');
+    const st = DK.shownStage(v), c = G.Spec.chip(st, DK.fxOff()), nx = Dev().partNext ? Dev().partNext(w) : null;
+    const key = [G.lang, st, c.fps, DK.envSig ? DK.envSig() : w.dev.env, V.pcOpen].join(':');
     if (E.chip.dataset.key === key) return;
     E.chip.dataset.key = key;
-    E.chip.replaceChildren(ico('pc', 'pc'), h('b', { text: G.t('dev.chip.pc') }), h('small', { text: G.t(c.stageKey) }),
-      c.fps ? h('span.de-fps.' + c.cls, { text: c.fps + ' FPS' }) : null, h('i.dvk-pc-car', { text: V.pcOpen ? '▴' : '▾' }));
+    E.chip.replaceChildren(...[ico('pc', 'pc'), h('b', { text: G.t('dev.chip.pc') }), h('small', { text: G.t(c.stageKey) }),
+      c.fps ? h('span.de-fps.' + c.cls, { text: c.fps + ' FPS' }) : null, nx && nx.ok ? h('span.dvk-pc-buy', { text: '$' }) : null, h('i.dvk-pc-car', { text: V.pcOpen ? '▴' : '▾' })].filter(Boolean));
+    E.chip.classList.toggle('can', !!(nx && nx.ok));   // 다음 부품을 살 수 있으면 칩이 빛난다
     E.chip.setAttribute('aria-expanded', V.pcOpen ? 'true' : 'false');
     E.chip.title = G.t('dev.chip.open'); E.chip.setAttribute('aria-label', G.t('dev.chip.open'));
     E.chip.classList.toggle('open', V.pcOpen);
@@ -786,14 +788,14 @@ G.DevView = G.DevView || {};
       if (!el) return;
       const set = (sel, t) => { const x = el.querySelector(sel); if (x.textContent !== t) x.textContent = t; };
       set('.dvk-l', l); set('.dvk-v', v); set('.dvk-s', sub);
-      const pp = V.pops && V.pops[k], c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '') + (pp && Date.now() < pp.until ? ' pop' : '');
+      const pp = V.pops && V.pops[k], c = 'dvk' + (k === 'money' ? ' big' : '') + (cls ? ' ' + cls : '') + (pp && Date.now() < pp.until ? ' pop' : '') + (v.length >= 10 ? ' long' : '');   // 긴 수(뻥튀기 경제)는 글자를 줄인다
       if (el.className !== c) el.className = c;
     };
     const ur = Dev().usersRate(w) * 60, tgt = Dev().usersTarget(w);
     kp('money', G.t('dev.kpi.money'), F.money(dev.money || 0), G.t('dev.kpi.earned', { n: F.money((dev.stats && dev.stats.earned) || 0) }));
     kp('income', G.t('dev.kpi.income'), '+' + F.cash(st.money.total) + G.t('dev.top.perSec'), G.t('dev.kpi.price', { n: F.cash(st.money.price) }));
     // 사용률 칸: 본편 플레이어 중 내 트레이너를 쓰는 비율(100% = 엔딩) · 작은 줄 = 사용자 / 본편 · 변화/분 · 얇은 막대
-    const us = F.usage(dev.users || 0, Dev().CFG.basePlayers);
+    const us = F.usage(dev.users || 0, Dev().basePlayersOf ? Dev().basePlayersOf(w) : Dev().CFG.basePlayers);
     kp('users', G.t('dev.kpi.users'), us.v,
       us.sub + (us.pct < 100 && Math.abs(ur) >= 0.5 ? ' · ' + (ur > 0 ? '+' : '−') + G.fmt(Math.round(Math.abs(ur))) + G.t('dev.kpi.perMin') : ''), us.pct < 100 && ur >= 0.5 ? 'up' : ur <= -0.5 ? 'down' : '');
     const ue = E.kpi.querySelector('[data-k=users]'), bar = ue && ue.querySelector('.dvk-bar > i'), tip = G.t('dev.kpi.target', { n: G.fmt(Math.round(tgt)) });

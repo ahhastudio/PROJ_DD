@@ -9,12 +9,15 @@ G.Dev = G.Dev || {};
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   const clampR = r => Math.max(1, Math.min(5, r));
 
+  // 본편 플레이어 수(env.js 단계 — 없으면 CFG.basePlayers) · 사용자 쪽 배율(플레이어 수 / 6만: 기능당 사용자 · 상한이 함께 커진다)
+  const baseOf = w => (Dev.basePlayersOf ? Dev.basePlayersOf(w) : CFG().basePlayers);
+  const pbMul = w => (Dev.pbMul ? Dev.pbMul(w && w.dev) : 1);
   // 사용자는 본편 플레이어 수를 넘지 못한다
-  const capB = v => Math.min(v, CFG().basePlayers);
+  const capB = (v, w) => Math.min(v, baseOf(w));
   Dev.capUsers = capB;
   // 사용률(0~1): 사용자 / 본편 플레이어. 목표에 점점 다가가므로 usageDone(99.5%) 이상은 100%로 본다
   Dev.usage = w => {
-    const u = num(w && w.dev && w.dev.users, 0), r = Math.max(0, u) / CFG().basePlayers;
+    const u = num(w && w.dev && w.dev.users, 0), r = Math.max(0, u) / baseOf(w);
     return r >= CFG().usageDone ? 1 : r;
   };
   const ratingF = dev => 0.4 + 0.15 * (clampR(num(dev && dev.rating, CFG().rating0)) - 1);
@@ -25,15 +28,15 @@ G.Dev = G.Dev || {};
     if (mp && mp.owned) for (const id in mp.owned) {
       const P = Dev.PROJ[id];
       if (!P) continue;
-      let part = CFG().usersPerFeat * P.users * Math.pow(1.5, (mp.caps && mp.caps[id]) || 0);
+      let part = CFG().usersPerFeat * pbMul(w) * P.users * Math.pow(1.5, (mp.caps && mp.caps[id]) || 0);
       if (mp.broken && mp.broken[id] === true) part *= 1 - fam(dev, 'patch.loss');   // 깨진 기능: 그 몫이 빠진다(pt.hotfix가 줄인다)
       sum += part;
     }
     const top = fam(dev, 'users.top');   // us.thatapp: 상한까지 함께 키운다(막힌 ×2는 죽은 노드)
-    return capB(Math.min(sum * fam(dev, 'users.mul') * top * ratingF(dev), CFG().usersCap * fam(dev, 'users.cap') * top));
+    return capB(Math.min(sum * fam(dev, 'users.mul') * top * ratingF(dev), CFG().usersCap * pbMul(w) * fam(dev, 'users.cap') * top), w);
   };
   // 사용자 상한(판매 가지 · us.thatapp) — 본편 플레이어 수를 넘지 않는다
-  Dev.usersCapOf = w => capB(CFG().usersCap * fam(w && w.dev, 'users.cap') * fam(w && w.dev, 'users.top'));
+  Dev.usersCapOf = w => capB(CFG().usersCap * pbMul(w) * fam(w && w.dev, 'users.cap') * fam(w && w.dev, 'users.top'), w);
   // 1인당 초당 단가: price0 × price × price.pro(별점 4 미만이면 price.pro 효과 절반 — us.proplus)
   Dev.unitPrice = w => {
     const dev = w && w.dev;
@@ -55,13 +58,13 @@ G.Dev = G.Dev || {};
     const burst = Math.min(1, fam(dev, 'users.burst'));
     if (burst > 0) {
       const gap = Dev.usersTarget(w) - u0;
-      if (gap > 0) { dev.users = capB(u0 + gap * burst); ev.push({ type: 'devBurst', id, n: gap * burst }); }
+      if (gap > 0) { dev.users = capB(u0 + gap * burst, w); ev.push({ type: 'devBurst', id, n: gap * burst }); }
     }
     if (fam(dev, 'vote')) {
       let best = 0;
       for (const o in Dev.PROJ) if (o !== id && Dev.next(w, o)) best = Math.max(best, Dev.PROJ[o].users);
       if (P.users >= best) {
-        const v0 = Math.max(0, num(dev.users, 0)), n = Math.max(0, capB(v0 + CFG().usersPerFeat * P.users * fam(dev, 'users.mul')) - v0);
+        const v0 = Math.max(0, num(dev.users, 0)), n = Math.max(0, capB(v0 + CFG().usersPerFeat * pbMul(w) * P.users * fam(dev, 'users.mul'), w) - v0);
         dev.users = v0 + n;
         ev.push({ type: 'devVote', id, n });
       }
@@ -83,7 +86,7 @@ G.Dev = G.Dev || {};
     const users = Math.max(0, t1 - t0);
     const out = { sec: Dev.etaOf ? Dev.etaOf(w, id) : null, users, money: users * Dev.unitPrice(w), step: nx.step };
     if (t1 >= cap - 1e-6) out.capped = true;
-    if (t1 >= CFG().basePlayers - 1e-6) out.full = true;   // 본편 플레이어 전원 — 상한을 올려도 더 못 늘어난다
+    if (t1 >= baseOf(w) - 1e-6) out.full = true;   // 본편 플레이어 전원 — 상한을 올려도 더 못 늘어난다
     if (nx.fix) out.fix = true;
     return out;
   };
@@ -125,7 +128,7 @@ G.Dev = G.Dev || {};
     if (before - r >= 0.1 - 1e-9) ev.push({ type: 'devRating', d: before - r });
     if (sec > 0) {
       const tgt = Dev.usersTarget(w), u = num(dev.users, 0);
-      dev.users = capB(u + (tgt - u) * Math.min(1, sec * fam(dev, 'users.grow') / C.usersEase));
+      dev.users = capB(u + (tgt - u) * Math.min(1, sec * fam(dev, 'users.grow') / C.usersEase), w);
       // us.lifetime: 최고 기록을 넘은 새 사용자마다 일시금(단가 × users.lump초). 노드가 없어도 기록은 따라간다
       const peak = num(dev.stats.peak, 0);
       if (dev.users > peak) {
@@ -167,7 +170,7 @@ G.Dev = G.Dev || {};
     const r = Dev.offlineDev ? Dev.offlineDev(w, devSec, typeof now === 'number' ? now : Date.now()) : { pts: 0, ev: [] };
     for (const e of r.ev) if (e.type === 'devFixed') fixed.push(e.id);
     const done = r.ev.filter(e => e.type === 'devDone' || e.type === 'devReady').map(e => e.id);
-    if (Dev.envTick) r.ev.push(...Dev.envTick(w));   // 작업 환경: 오프라인 수입으로 넘은 걸음도 돌아오면 카드
+    if (Dev.envTick) r.ev.push(...Dev.envTick(w));   // 오프라인 수입으로 넘은 플레이어 단계 · 소품도 돌아오면 카드
     return { sec, money, pts: r.pts, devSec, done, fixed, ev: r.ev };   // ev: 템포 카드(새로운 것)가 오프라인 배포도 센다
   };
 })();

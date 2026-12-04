@@ -18,7 +18,7 @@ test('econ_income_users_price', () => {
   w.mp2.caps.gold = 0;
   const aim = Dev.CFG.ratingAim; Dev.CFG.ratingAim = 4.0;   // 별점 회복을 막아 4.0(ratingF 0.85)에 고정
   try { for (let i = 0; i < 400; i++) Dev.tick(w, 10, NOW, false); } finally { Dev.CFG.ratingAim = aim; }
-  const want = Dev.CFG.usersPerFeat * 0.85 * Dev.CFG.price0;
+  const want = Dev.CFG.usersPerFeat * Dev.pbMul(w.dev) * 0.85 * Dev.CFG.price0;   // 본편 플레이어 단계(누적 매출)만큼 사용자가 커진다(2026-12-04)
   assert.ok(Math.abs(Dev.income(w) - want) / want < 0.01, 'income ' + Dev.income(w));
   assert.ok(w.dev.money > 0 && w.dev.stats.earned === w.dev.money);
 });

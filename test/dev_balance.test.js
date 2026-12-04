@@ -40,4 +40,17 @@ test('dev_balance_pacing', () => {
   }
   const shipAt = id => r.nov.find(x => x.k === 'feat:' + id).min;
   for (let i = 1; i < AUTO.length; i++) assert.ok(shipAt(AUTO[i]) > shipAt(AUTO[i - 1]), '순서 ' + AUTO.map(shipAt));
+  // 뻥튀기 경제 · PC 부품 구매(2026-12-04 설계서): 봇이 큰 부품 8개를 순서대로 엔딩 전에 산다. 첫 부품(LCD)은 10분 안
+  const G2 = require('./helpers').loadAll();
+  assert.deepStrictEqual(r.parts.map(p => p.id), [...G2.Dev.PARTS.map(e => e.id)], '부품 순서 ' + JSON.stringify(r.parts));
+  assert.ok(r.parts.every(p => p.min <= r.endMin), '부품은 엔딩 전에');
+  assert.ok(r.parts[0].min <= 10, 'LCD ≤ 10분: ' + r.parts[0].min);
+  // 본편 플레이어 단계를 모두 지나 1억에서 엔딩
+  assert.strictEqual(r.nov.filter(x => x.kind === 'pb').length, G2.Dev.PB.length - 1, '플레이어 단계 모두');
+  // 초당 수입은 지수처럼 큰다(설계서 「만든 것」 기준): 10분에 첫 배포 시세($0.32)의 1.5배 이상(처음 10분 안에 오른다),
+  //   4시간 ≥ 10분 × 1000, 그리고 1시간마다 앞 시간의 1.3배 이상(정체 없이 계속 커진다 — 2:20~4:15 플레이어 단계 사이가 가장 느리다)
+  const inc = m => (r.incs.find(x => x.min === m) || {}).inc;
+  assert.ok(inc(10) >= 0.5, '10분 수입: ' + inc(10));
+  assert.ok(inc(240) >= 1000 * inc(10), '4시간 ≥ 10분 × 1000: ' + inc(240) + ' / ' + inc(10));
+  for (const h of [120, 180, 240, 300]) assert.ok(inc(h) >= 1.3 * inc(h - 60), h + '분 수입이 한 시간 전의 1.3배 이상: ' + inc(h) + ' / ' + inc(h - 60));
 });

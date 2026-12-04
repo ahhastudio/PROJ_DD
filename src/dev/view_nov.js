@@ -24,7 +24,7 @@ G.DevBig = G.DevBig || {};
     return !(G.WM && G.WM.isMobile && G.WM.isMobile()) || G.WM.top(w.wm) === 'devtools';
   };
   // 큰 카드 꾸밈: 배지 글자 · 색
-  N.bigLook = it => (it.kind === 'spd' ? { badge: '×' + it.x, tone: 'spd' } : it.kind === 'stage' ? { badge: it.pct + '%', tone: 'stage' } : { badge: it.glyph || it.badge || '★', tone: it.tone || 'env' });
+  N.bigLook = it => (it.kind === 'spd' ? { badge: '×' + it.x, tone: 'spd' } : it.kind === 'stage' ? { badge: it.pct + '%', tone: 'stage' } : it.kind === 'pb' ? { badge: '×' + G.fmtS(it.n / Dev().PB[it.stage - 1].n), tone: 'stage' } : { badge: it.glyph || it.badge || '★', tone: it.tone || 'env' });
 
   N.q = null;
   N.busy = false;

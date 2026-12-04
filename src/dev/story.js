@@ -90,7 +90,7 @@ G.Dev = G.Dev || {};
   };
   // 사용자 문턱으로 본 단계: 단계 5(사용률 100% = 99.5% 이상)는 us.thatapp을 가진 때만
   Dev.stageOf = w => {
-    const dev = w && w.dev, U = CFG().stageUsers, u = Dev.usage(w) >= 1 ? CFG().basePlayers : num(dev && dev.users, 0);
+    const dev = w && w.dev, k = Dev.pbMul ? Dev.pbMul(dev) : 1, U = CFG().stageUsers.map(x => x * k), u = Dev.usage(w) >= 1 ? U[U.length - 1] : num(dev && dev.users, 0);
     let i = 0;
     for (let k = 0; k < U.length; k++) if (u >= U[k]) i = k;
     return fam(dev, 'thatapp') ? i : Math.min(i, U.length - 2);
@@ -110,7 +110,7 @@ G.Dev = G.Dev || {};
     }
     if (users) {
       const u0 = Math.max(0, num(dev.users, 0));
-      dev.users = Dev.capUsers(Math.max(0, u0 * (1 + users)));
+      dev.users = Dev.capUsers(Math.max(0, u0 * (1 + users)), w);
       out.users = dev.users - u0;
     }
     if (rating) {
@@ -126,7 +126,7 @@ G.Dev = G.Dev || {};
         const nx = s && s.p != null && Dev.PROJ[s.p] && Dev.next(w, s.p);
         if (!nx || Dev.gated(w, s.p, nx.step)) continue;
         const cur = num(dev.prog[nx.key], 0), nv = Math.max(0, Math.min(nx.need, cur + nx.need * eff.pts));
-        dev.prog[nx.key] = nv; sum += nv - cur;
+        Dev.setProg(dev, nx.key, nv); sum += nv - cur;
       }
       out.pts = sum;
     }

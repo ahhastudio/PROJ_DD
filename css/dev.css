@@ -609,3 +609,11 @@
   .dvk.big .dvk-v { font-size: 19px; }
   .dv-pc { left: 6px; right: 6px; width: auto; }
 }
+
+/* 「내 PC」 칩: 다음 부품을 살 수 있으면 빛남 + $ 표시. 펼친 표의 부품 줄(desktop.css .de-buy)은 어두운 판에 맞춘다 */
+.dvk.long .dvk-v { font-size: 15px; } .dvk.big.long .dvk-v { font-size: 19px; }   /* 긴 수: $2436.62만 · +$24.21만/초 */
+.dvk-pc.can { box-shadow: inset 0 0 0 1px rgba(255,209,102,.75); }
+.dvk-pc-buy { font: 800 11px var(--mono); color: #10202a; background: #ffd166; border-radius: 4px; padding: 0 5px; }
+.dv-pc .de-buy { background: rgba(255,255,255,.06); }
+.dv-pc .de-bg { background: rgba(255,255,255,.12); }
+.dv-pc .de-bb:disabled { background: rgba(255,255,255,.14); color: rgba(255,255,255,.55); }
