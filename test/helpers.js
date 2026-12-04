@@ -1,5 +1,6 @@
 'use strict';
 // 시험 공용 도우미. 이후 Task가 필요한 것을 덧붙인다.
+// 시험 명령: 작업 중엔 npm run test:fast(느린 봇 · 밸런스 시험 빼고), 밸런스는 프로젝트 끝에 npm run test:balance(목록 tools/test_split.js SLOW), 전체는 npm test
 const fs = require('fs'), path = require('path');
 const { load, ROOT, P } = require('./load');
 // index.html과 같은 순서 (DOM 없는 파일만)
