@@ -8,7 +8,7 @@
 //   · 접속 중엔 판타지 창을 열어 두고 fanbot 정책(makePlayer.manage)으로 플레이 — 접속 처음과 10분마다
 //   · 1분마다 「개발 도구」 확인: 사건은 a · 배포 대기는 「배포」 클릭 · 빈 칸(막힌 칸 포함)에 카드 예상 줄로 가장 이득인 카드
 //     (수리 카드 먼저, 그다음 예상 수익 ÷ 개발 시간이 큰 것, 수익이 같으면 빨리 끝나는 것) · 대기열도 같은 순서 ·
-//     돈이 되는 대로 가장 싼 살 수 있는 노드부터 산다(사기 = 맵 클릭/패널 버튼)
+//     돈이 되는 대로 가장 싼 살 수 있는 노드부터 산다(사기 = 맵 클릭/패널 버튼). 두드리기 가속 노드는 안 산다(두드리지 않으니 — --buytap이면 산다)
 //   · 큰 부품(2026-12-04 설계서 · 「내 PC」 구매 단추): 나왔으면 노드보다 먼저 산다 — 돈이 모자라면 노드를 사지 않고 모은다(사면 지금 카드부터 ×10)
 //   · v2: 개발은 시간으로만 — 판타지 행동은 개발에 쓰이지 않는다(봇도 VIP 버튼 같은 「개발용 클릭」을 하지 않는다)
 //   · ModPal: 마스터를 켜고, 소유 기능 중 위험 합이 다음 확인까지 게이지를 70 아래로 두는 조합을 켠다(배속은 늘 최고 단계).
@@ -31,7 +31,7 @@ function applyTune(G, tune) {
   }
 }
 
-function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH = 8, sliceMs = 2000, tune, verbose = false, trace = null, hook = null } = {}) {
+function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH = 8, sliceMs = 2000, tune, verbose = false, trace = null, hook = null, buyTap = false } = {}) {
   const G = loadAll();
   applyTune(G, tune);
   const Fan = G.Fan, FD = G.FD, Dev = G.Dev, MP = G.MP, C = G.Clock;
@@ -86,6 +86,8 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
   const shipAll = () => { for (const id of [...(dev.ready || [])]) { const r = Dev.ship(w, id, t); if (r.ok) onEvents(r.ev); } };
 
   // ── 사기: 가장 싼 살 수 있는 노드부터 ──
+  // 두드리기 가속 노드(tap.mul · tap.ms만 올리는 노드): 봇은 두드리지 않으니 사지 않는다(사람도 안 두드리면 안 산다). buyTap = 그래도 다 사 보는 시험용
+  const TAP_ONLY = n => n.eff.every(e => e.fam === 'tap.mul' || e.fam === 'tap.ms');
   const AHA_NODE = { 'ana.logger': 'logger', 'ana.queue': 'queue', 'ana.deploy': 'deploy', 'ana.intern': 'intern' };
   let repairCm = 0;
   // 큰 부품(2026-12-04 설계서): 살 수 있으면 노드보다 먼저 산다. 나왔는데 돈이 모자라면 노드를 사지 않고 모은다
@@ -105,7 +107,7 @@ function runDevBot({ seed = 1, hours = 12, on = 40, off = 20, awake = 16, nightH
     if (!buyParts()) return;
     for (let guard = 0; guard < 500; guard++) {
       let best = null, bc = Infinity;
-      for (const n of Dev.NODES) { const v = Dev.nodeView(w, n.id); if (v.state === 'buyable' && v.cost < bc) { bc = v.cost; best = n.id; } }
+      for (const n of Dev.NODES) { if (!buyTap && TAP_ONLY(n)) continue; const v = Dev.nodeView(w, n.id); if (v.state === 'buyable' && v.cost < bc) { bc = v.cost; best = n.id; } }
       if (!best) return;
       const r = Dev.buy(w, best);
       if (!r.ok) return;
@@ -252,13 +254,13 @@ if (require.main === module) {
   const seeds = range(arg('seeds') || '1-8'), hours = +(arg('hours') || 12);
   const [on, off] = (arg('session') || '40/20').split('/').map(Number);
   const awake = +(arg('awake') || 16), sliceMs = +(arg('slice') || 2000), verbose = process.argv.includes('--verbose');
-  const tune = process.env.TUNE ? JSON.parse(process.env.TUNE) : undefined;
+  const tune = process.env.TUNE ? JSON.parse(process.env.TUNE) : undefined, buyTap = process.argv.includes('--buytap');
   const h = m => (m == null ? '  -  ' : (Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0')).padStart(5));
   console.log(`devbot seeds ${seeds.join(',')} · 접속 상한 ${hours}시간 · 접속 ${on}분/휴식 ${off}분 · 깨어 ${awake}시간 · 조각 ${sliceMs}ms`);
   console.log('시드 |  엔딩(날) | 첫자동 | 장(안쪽 엔딩) | 빈 구간 | 오프개발h | 아하 간격 중앙/최대 | ' + AHA_KEYS.join(' '));
   const runs = [], G0 = loadAll();
   for (const seed of seeds) {
-    const r = runDevBot({ seed, hours, on, off, awake, sliceMs, tune, verbose });
+    const r = runDevBot({ seed, hours, on, off, awake, sliceMs, tune, verbose, buyTap });
     runs.push(r);
     const g = gapsOf(r.aha), at = k => { const a = r.aha.find(x => x.k === k); return a ? h(a.min) : '  -  '; };
     console.log(`${String(seed).padStart(4)} | ${h(r.endMin)}(${r.endDay == null ? '-' : r.endDay.toFixed(1)}) | ${h(r.logger)} | ${String(r.ch).padStart(2)}(${h(r.innerEnd)}) | ${String(Math.round(r.dead.min)).padStart(4)}분 | ${String(r.offDevH).padStart(6)} | ${String(median(g)).padStart(5)}/${String(Math.max(...g)).padStart(5)} | ` + AHA_KEYS.map(at).join(' '));

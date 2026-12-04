@@ -211,7 +211,7 @@ G.DevCode = G.DevCode || {};
     S.ro = h('div.dvc-ro');
     S.body = h('div.dvc-body', null, S.lines, ...S.trails);
     S.crumbs = h('div.dvc-crumbs');
-    S.turbo = h('span.dvc-turbo', { text: G.t('dev.tap.badge') });
+    S.turbo = h('span.dvc-turbo', { text: G.t('dev.tap.badge', { x: 2 }) });
     S.state = h('span.dvc-st');
     S.tabT = h('button.dvc-pt', { onclick: () => { S.panel = 'term'; S.termKey = null; } });
     S.tabP = h('button.dvc-pt', { onclick: () => { S.panel = 'prob'; S.termKey = null; } });
@@ -324,6 +324,7 @@ G.DevCode = G.DevCode || {};
     const t = now(), dt = Math.min(1, Math.max(0, (t - (S.at || t)) / 1000));
     S.at = t;
     const tapMul = Dev.tapMul ? Dev.tapMul(w, Date.now()) : 1;
+    if (tapMul > 1 && S.turbo) { const bt = G.t('dev.tap.badge', { x: tapMul }); if (S.turbo.textContent !== bt) S.turbo.textContent = bt; }
     let rate = 0, gate = null, pts = 0, run = !!(G.Clock && (G.Clock.attached ? G.Clock.attached(w) : G.Clock.fanRunning(w)));
     if (nx) {
       gate = Dev.gated(w, id, nx.step);

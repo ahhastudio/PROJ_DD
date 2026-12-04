@@ -459,7 +459,7 @@ G.DevView = G.DevView || {};
       const win = i > 0 && G.DevInst ? h('button.dvs-win', { title: G.t('dev.inst.open'), 'aria-label': G.t('dev.inst.open'), onclick: () => G.DevInst.show(i) }, '▣') : null;
       if (!id || !nx) return h('div.dvs-slot.empty', null, h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('span.dvs-sp'), win), h('p.dvs-empty', { text: G.t(i > 0 ? 'dev.slot.emptyMini' : 'dev.slot.empty') }));
       return h('div.dvs-slot' + (gate ? '.stall' : '') + (i > 0 ? '.mini' : '') + (i === 0 && Dev().fam(dev, 'dev.focus') > 1 ? '.focus' : ''), { 'data-slot': i },
-        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-turbo', { text: G.t('dev.tap.badge') }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
+        h('div.dvs-sh', null, h('span.dvs-n', { text: G.t('dev.slot.n', { n: i + 1 }) }), h('b.dvs-name', { text: F.featName(id) }), h('span.dvs-turbo', { text: G.t('dev.tap.badge', { x: Dev().tapBoost ? Dev().tapBoost(w) : 2 }) }), h('span.dvs-step', { text: nx.fix ? G.t('dev.card.fix', { step: F.stepText(id, nx.step) }) : F.stepText(id, nx.step) }),
           win, h('button.dvs-x', { title: G.t('dev.slot.clear'), 'aria-label': G.t('dev.slot.clear'), onclick: () => V.assign(i, null) }, '×')),
         h('div.dv-prog', null, h('i', { 'data-k': 'fill' })),
         h('div.dvs-nums', null, h('span', { 'data-k': 'pts' }), h('span', { 'data-k': 'rate' })),
@@ -777,6 +777,7 @@ G.DevView = G.DevView || {};
     // ── 프레임마다 ──
     const tapMul = Dev().tapMul ? Dev().tapMul(w, Date.now()) : 1, runMul = Dev().runMul(w, run) * tapMul;
     E.root.classList.toggle('turbo', tapMul > 1 && runMul > 0);
+    if (tapMul > 1) { const bt = G.t('dev.tap.badge', { x: tapMul }); for (const el of E.root.querySelectorAll('.dvs-turbo')) if (el.textContent !== bt) el.textContent = bt; }   // ×2 → ×3 → ×4(두드리기 노드)
     // 처음 한 번: 칸에서 개발이 돌기 시작하면 「두드리면 빨라져요」
     if (!u.tapHint && runMul > 0 && dev.slots.some(s => s && s.p) && (dev.nodes || {})['spd.clock'] > 0 && E.root.offsetParent !== null) {
       u.tapHint = true; save();

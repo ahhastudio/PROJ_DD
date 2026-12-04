@@ -203,16 +203,18 @@ G.Dev = G.Dev || {};
   //   개발 진행에만 곱한다(수입 · 사용자 · 시계는 그대로) · 오프라인 개발엔 없다 · 저장하지 않는다(실행 상태, dev 객체에 묶인 WeakMap). 봇은 두드리지 않는다
   Dev.TAP_MS = 3000; Dev.TAP_MUL = 2;
   const TAP = new WeakMap();
+  // 노드로 강해진다(data_tree.js ana.tap · ana.tapcap = tap.mul 가족, ana.tapsec = tap.ms 가족): 배율 ×2 → ×3 → ×4, 시간 3초 → 6초
+  Dev.tapMs = w => Dev.TAP_MS + Math.max(0, fam(w && w.dev, 'tap.ms'));
   Dev.tap = (w, now) => {
     const dev = w && w.dev;
     if (!dev || typeof dev !== 'object' || !(typeof now === 'number' && isFinite(now))) return false;
-    TAP.set(dev, now + Dev.TAP_MS);
+    TAP.set(dev, now + Dev.tapMs(w));
     return true;
   };
-  // 남은 초(0 = 안 두드림). 벽시계가 뒤로 튀어도 TAP_MS를 넘지 않는다
-  Dev.tapLeft = (w, now) => { const u = w && w.dev ? TAP.get(w.dev) : null; return u && now < u ? Math.min(Dev.TAP_MS, u - now) / 1000 : 0; };
-  // 배율은 함수로 읽는다 — 나중에 노드 업그레이드(예: fam(dev, 'tap.mul'))가 여기만 바꾸면 된다. 지금은 늘 TAP_MUL
-  Dev.tapBoost = w => Dev.TAP_MUL;
+  // 남은 초(0 = 안 두드림). 벽시계가 뒤로 튀어도 지속 시간을 넘지 않는다
+  Dev.tapLeft = (w, now) => { const u = w && w.dev ? TAP.get(w.dev) : null; return u && now < u ? Math.min(Dev.tapMs(w), u - now) / 1000 : 0; };
+  // 배율 = TAP_MUL + tap.mul 가족(노드)
+  Dev.tapBoost = w => Dev.TAP_MUL + Math.max(0, fam(w && w.dev, 'tap.mul'));
   Dev.tapMul = (w, now) => (Dev.tapLeft(w, now) > 0 ? Dev.tapBoost(w) : 1);
   // 그 기능이 다 될 때까지 남은 초(돌고 있을 때). 칸에 있으면 그 칸, 없으면 빈 칸(없으면 칸 2 — 집중 모드 없이)
   Dev.etaOf = (w, id) => {

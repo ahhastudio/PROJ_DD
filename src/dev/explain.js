@@ -133,6 +133,8 @@ G.Dev = G.Dev || {};
     else if (e && e.fam === 'halt.ms') vars.v = Math.abs(a) / 1000;
     else if (e && e.fam === 'offline.h') vars.v = Math.round(a * 60);
     else if (e && e.fam === 'users.lump') vars.v = a;
+    else if (e && e.fam === 'tap.mul') { vars.v = a; vars.x = Dev.tapBoost ? Dev.tapBoost(Dev.bumped(w, n.id, nl)) : 2 + a; }   // 두드리기 가속(산 뒤 배율)
+    else if (e && e.fam === 'tap.ms') { vars.v = a / 1000; vars.s = Dev.tapMs ? Dev.tapMs(Dev.bumped(w, n.id, nl)) / 1000 : 3 + a / 1000; }
     else if (e && e.fam === 'fix.idle') vars.v = Math.round(a * num(CFG().autofixRate, 0) * num(CFG().devRate, 1) * 100) / 100;
     else if (e && /^need\.(new|step|fix|reuse)$/.test(e.fam)) {   // 필요량 −x% = 속도 +(1/(1−x) − 1)
       const now = Dev.fam(w.dev, e.fam), after = Dev.fam(Dev.bumped(w, n.id, nl).dev, e.fam);

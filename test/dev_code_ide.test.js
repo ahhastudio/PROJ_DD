@@ -128,6 +128,37 @@ test('code_scrub_reuses_tap_rule_and_boost_hook', () => {
   assert.strictEqual(Dev.tapBoost(w), Dev.TAP_MUL);
 });
 
+test('tap_boost_nodes_raise_mul_and_duration', () => {
+  const Dev = G.Dev, t = 1e6, N = Dev.NODE;
+  for (const id of ['ana.tap', 'ana.tapcap', 'ana.tapsec']) assert.ok(N[id], id);
+  const w = { dev: Dev.newState() };
+  assert.strictEqual(Dev.tapBoost(w), 2); assert.strictEqual(Dev.tapMs(w), 3000);
+  w.dev.nodes['ana.tap'] = 1; assert.strictEqual(Dev.tapBoost(w), 2.5);
+  w.dev.nodes['ana.tap'] = 2; assert.strictEqual(Dev.tapBoost(w), 3, '받침대 Lv2 = ×3');
+  w.dev.nodes['ana.tapcap'] = 2; assert.strictEqual(Dev.tapBoost(w), 3.5);
+  w.dev.nodes['ana.tapcap'] = 4; assert.strictEqual(Dev.tapBoost(w), 4, '연습 키캡 Lv4 = ×4');
+  w.dev.nodes['ana.tapsec'] = 3; assert.strictEqual(Dev.tapMs(w), 6000, '메트로놈 Lv3 = 6초');
+  Dev.tap(w, t);
+  assert.strictEqual(Dev.tapMul(w, t + 5000), 4, '6초 동안 ×4');
+  assert.ok(Dev.tapLeft(w, t + 1) <= 6 && Dev.tapLeft(w, t + 1) > 5.9);
+  assert.strictEqual(Dev.tapMul(w, t + 6001), 1);
+  // 시간 연장은 처음 두드린 그 순간 지속 시간으로(노드를 사면 다음 두드림부터)
+  assert.strictEqual(Dev.tapLeft(w, t - 1e9), 6, '벽시계가 뒤로 튀어도 지속 시간까지만');
+  // 선행 · 값: 받침대는 포스트잇 다음, 곁 노드는 받침대 Lv1 다음. 시대 3(1:00 무렵 살 만한 값)
+  assert.strictEqual(N['ana.tap'].pre.join(), 'ana.postit');
+  assert.strictEqual(N['ana.tapcap'].pre.join(), 'ana.tap'); assert.strictEqual(N['ana.tapsec'].pre.join(), 'ana.tap');
+  const w2 = { dev: Dev.newState() };
+  for (const id of ['ana.tap', 'ana.tapcap', 'ana.tapsec']) { assert.strictEqual(Dev.nodeEra(id, 0), 3, id); assert.ok(Dev.cost(w2.dev, id) <= 40000, id + ' ' + Dev.cost(w2.dev, id)); }
+  // 효과 글: 산 뒤 배율 · 초
+  G.setLang('ko');
+  const e = Dev.explain({ dev: Dev.newState() }, 'ana.tap');
+  assert.strictEqual(e.what.key + ' ' + e.what.vars.x, 'dev.x.ana.tap 2.5');
+  const e2 = Dev.explain({ dev: Dev.newState() }, 'ana.tapsec');
+  assert.strictEqual(e2.what.vars.v + ' ' + e2.what.vars.s, '1 4');
+  for (const l of ['ko', 'en', 'zh']) for (const id of ['ana.tap', 'ana.tapcap', 'ana.tapsec']) for (const k of ['dev.n.' + id, 'dev.n.' + id + '.d', 'dev.ns.' + id, 'dev.x.' + id]) assert.ok(G.LANG[l][k], l + ':' + k);
+  assert.ok(G.LANG.ko['dev.tap.badge'].includes('{x}'));
+});
+
 test('code_build_terminal_lines', () => {
   G.setLang('ko');
   const d = C.doc('gameSpeed'), a = C.buildLines(d, 1, false, 0), b = C.buildLines(d, 1, true, 1350);

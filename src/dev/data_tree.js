@@ -54,6 +54,11 @@ G.Dev = G.Dev || {};
     N('ana.focus', 'A', 12, 7, 3, 2, ['ana.logger'], [{ fam: 'dev.focus', add: 0.3 }]),   // 칸 1(첫 칸)만
     N('ana.chair', 'A', 13, 7, 3, 0, ['ana.focus'], [{ fam: 'dev.focus', add: 0.2 }]),
     N('ana.deploy', 'A', 12, 3, 1, 4, ['ana.focus'], [{ flag: 'autoDeploy' }]),   // 완성하면 저절로 배포
+    // 두드리기 가속 강화(2026-12-04 polish): 개발 도구를 누르거나 치면 ×2 · 3초 → 손목 받침대 ×3 → 연습용 키캡 ×4, 메트로놈 +1초씩(최대 6초).
+    //   값은 시대 3(1:00 무렵 살 만한 값 — 두드리는 사람은 일찍 산다). 봇은 두드리지 않으니 이 노드들을 사지 않는다(tools/devbot.js TAP_ONLY, 템포 그대로)
+    N('ana.tap', 'A', 15, 15, 2, 2, ['ana.postit'], [{ fam: 'tap.mul', add: 0.5 }], { era: 3 }),
+    N('ana.tapcap', 'A', 16, 15, 4, 0, ['ana.tap'], [{ fam: 'tap.mul', add: 0.25 }], { era: 3 }),
+    N('ana.tapsec', 'A', 12, 15, 3, 1, ['ana.tap'], [{ fam: 'tap.ms', add: 1000 }], { era: 3 }),
     // 다중 실행기 = 동시 개발 칸 1 → 2 · 4 · 8
     N('ana.multi', 'A', 9, 7, 3, 3, ['ana.focus'], [{ fam: 'slots', add: [1, 2, 4] }],
       { lvPre: { 2: ['qa.buffer'], 3: [{ id: 'qa.changelog', lv: 3 }] } }),
@@ -140,7 +145,7 @@ G.Dev = G.Dev || {};
     'gauge.rate': 'cut', 'gauge.lump': 'cut', 'gauge.decay': 'mul', 'halt.ms': 'add', 'rating.hit': 'cut', 'rating.rec': 'mul', 'event.hit': 'cut',
     'patch.break': 'cut', 'patch.loss': 'cut', 'patch.rating': 'cut', 'fix.idle': 'add',
     'users.mul': 'mul', 'users.top': 'mul', 'users.cap': 'mul', 'users.grow': 'mul', 'users.burst': 'add', 'users.lump': 'add',
-    price: 'mul', 'price.pro': 'mul', 'offline.h': 'add',
+    price: 'mul', 'price.pro': 'mul', 'offline.h': 'add', 'tap.mul': 'add', 'tap.ms': 'add',
   });
   for (const n of G.Dev.NODES) for (const e of n.eff) if (e.flag) G.Dev.FAMS[e.flag] = 'flag';
 }
